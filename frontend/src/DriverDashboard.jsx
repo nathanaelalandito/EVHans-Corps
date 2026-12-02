@@ -16,6 +16,7 @@ import {
   FiCheck,
   FiCopy,
   FiCrosshair,
+  FiDownload,
   FiEye,
   FiEyeOff,
   FiFilter,
@@ -1375,6 +1376,36 @@ export default function DriverDashboard({
     }, 2000);
   };
 
+  /** Mengunduh PDF invoice langsung ke perangkat pengguna. */
+  const handleDownloadInvoice = () => {
+    if (!selectedInvoice) return;
+
+    try {
+      const blob = createInvoicePdf(selectedInvoice);
+      const fileName = invoicePdfName(selectedInvoice);
+
+      if (window.navigator?.msSaveOrOpenBlob) {
+        window.navigator.msSaveOrOpenBlob(blob, fileName);
+        setInvoiceActionMessage("PDF invoice berhasil diunduh.");
+        return;
+      }
+
+      const downloadUrl = URL.createObjectURL(blob);
+      const downloadLink = document.createElement("a");
+      downloadLink.href = downloadUrl;
+      downloadLink.download = fileName;
+      downloadLink.rel = "noopener";
+      downloadLink.style.display = "none";
+      document.body.appendChild(downloadLink);
+      downloadLink.click();
+      downloadLink.remove();
+      window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 60000);
+      setInvoiceActionMessage("PDF invoice berhasil diunduh.");
+    } catch {
+      setInvoiceActionMessage("PDF invoice belum dapat diunduh. Coba gunakan tombol Cetak.");
+    }
+  };
+
   /** Membagikan PDF invoice melalui fitur perangkat atau mengunduhnya sebagai fallback. */
   const handleShareInvoice = async () => {
     if (!selectedInvoice) return;
@@ -1394,15 +1425,7 @@ export default function DriverDashboard({
         return;
       }
 
-      const downloadUrl = URL.createObjectURL(file);
-      const downloadLink = document.createElement("a");
-      downloadLink.href = downloadUrl;
-      downloadLink.download = file.name;
-      document.body.appendChild(downloadLink);
-      downloadLink.click();
-      downloadLink.remove();
-      window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 60000);
-      setInvoiceActionMessage("PDF diunduh karena fitur berbagi file tidak tersedia di browser ini.");
+      handleDownloadInvoice();
     } catch (error) {
       if (error?.name === "AbortError") return;
       setInvoiceActionMessage("PDF belum dapat dibagikan. Coba gunakan tombol Cetak.");
@@ -1607,7 +1630,7 @@ export default function DriverDashboard({
                   </p>
                 </div>
                 <div className="home-header-actions">
-                   <NotificationsBell />
+                   <NotificationsBell toastOnNew pollIntervalMs={10000} />
                   <button
                     type="button"
                     className="home-icon-btn"
@@ -3023,6 +3046,9 @@ export default function DriverDashboard({
                 </article>
 
                 <div className="invoice-receipt-actions">
+                  <button type="button" className="invoice-download-button" onClick={handleDownloadInvoice}>
+                    <FiDownload aria-hidden="true" /> Unduh PDF
+                  </button>
                   <button type="button" className="invoice-print-button" onClick={handlePrintInvoice}>
                     <FiPrinter aria-hidden="true" /> Cetak
                   </button>

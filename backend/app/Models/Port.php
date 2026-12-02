@@ -68,6 +68,22 @@ class Port extends Model
         return self::CONNECTOR_LABELS[$this->tipe_konektor] ?? (string) $this->tipe_konektor;
     }
 
+    /** Menentukan nomor port berikutnya dari nomor numerik terbesar pada charger. */
+    public static function nextNumberFor(int $idCharger): string
+    {
+        $maxNumber = static::where('id_charger', $idCharger)
+            ->pluck('nomor_port')
+            ->reduce(function (int $max, string $nomorPort): int {
+                if (preg_match('/^Port\s+(\d+)$/i', trim($nomorPort), $matches)) {
+                    return max($max, (int) $matches[1]);
+                }
+
+                return $max;
+            }, 0);
+
+        return 'Port '.($maxNumber + 1);
+    }
+
     /** Apakah konektor port ini cocok dengan konektor kendaraan? */
     public function matchesConnector(?string $vehicleConnector): bool
     {

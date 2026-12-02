@@ -86,7 +86,7 @@ export default function ProfilOps({
         try {
             const token = getStoredToken();
             const reason = alertItem.message || `Tindak lanjut gangguan pada ${kode}`;
-            await axios.post(`http://127.0.0.1:8000/api/operator/charger/${idCharger}/reboot`, { alasan: `Tindak lanjut laporan: ${reason}`.slice(0, 500) }, {
+            await axios.post(`http://127.0.0.1:8000/api/operator/charger/${idCharger}/maintenance`, { alasan: `Tindak lanjut laporan: ${reason}`.slice(0, 500) }, {
                 headers: { Authorization: `Bearer ${token}` }
             });
 

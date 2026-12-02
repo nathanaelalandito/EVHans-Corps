@@ -669,6 +669,9 @@
 .ops-payment-form .ops-inline-fields { grid-template-columns: repeat(2,minmax(0,1fr)); }
 
 .ops-operator-fields { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }
+.ops-shell .ops-email-input { display: flex; min-width: 0; align-items: stretch; }
+.ops-shell .ops-email-input > input { flex: 1 1 auto; border-radius: var(--ev-radius-sm,9px) 0 0 var(--ev-radius-sm,9px); border-right: 0; }
+.ops-shell .ops-email-input > span { flex: 0 0 auto; display: flex; align-items: center; padding: 0 11px; border: 1px solid var(--ops-line); border-left: 0; border-radius: 0 var(--ev-radius-sm,9px) var(--ev-radius-sm,9px) 0; background: var(--ev-bg,#f6f8f7); color: var(--ops-muted); font-size: 12px; font-weight: 650; white-space: nowrap; }
 .ops-assignment-field { min-width: 0; margin: 0; padding: 12px; border: 1px solid var(--ops-line); border-radius: 11px; }
 .ops-assignment-field legend { padding: 0 5px; color: var(--ops-muted); font-size: 12px; font-weight: 600; }
 .ops-checkbox-grid { max-height: 170px; overflow-y: auto; display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }

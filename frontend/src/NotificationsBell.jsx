@@ -20,6 +20,7 @@ import './notificationsBell.css';
 
 const TYPE_META = {
     charging_selesai: { icon: FiCheckCircle, tone: 'success', label: 'Charging', group: 'charging' },
+    charging_dihentikan_operator: { icon: FiAlertTriangle, tone: 'warning', label: 'Charging', group: 'charging' },
     operator_baru: { icon: FiUser, tone: 'info', label: 'Operator', group: 'other' },
     station_baru: { icon: FiMapPin, tone: 'info', label: 'Station', group: 'other' },
     charging_gagal: { icon: FiAlertTriangle, tone: 'danger', label: 'Charging', group: 'charging' },
@@ -85,7 +86,7 @@ function startOfDay(date) {
 }
 
 /** Komponen bell notifikasi dengan polling, panel modal, dan tandai baca. */
-export default function NotificationsBell({ toastOnNew = false }) {
+export default function NotificationsBell({ toastOnNew = false, pollIntervalMs = 25000 }) {
     const [open, setOpen] = useState(false);
     const [items, setItems] = useState([]);
     const [unread, setUnread] = useState(0);
@@ -187,7 +188,7 @@ export default function NotificationsBell({ toastOnNew = false }) {
 
     useEffect(() => {
         const initialFetch = setTimeout(fetchUnread, 0);
-        timerRef.current = setInterval(fetchUnread, 25000);
+        timerRef.current = setInterval(fetchUnread, pollIntervalMs);
         const onVisibility = () => {
             if (!document.hidden) fetchUnread();
         };
@@ -197,7 +198,7 @@ export default function NotificationsBell({ toastOnNew = false }) {
             clearInterval(timerRef.current);
             document.removeEventListener('visibilitychange', onVisibility);
         };
-    }, [fetchUnread]);
+    }, [fetchUnread, pollIntervalMs]);
 
     useEffect(() => {
         if (!open) return undefined;

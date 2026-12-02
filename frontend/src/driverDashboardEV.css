@@ -1856,10 +1856,17 @@
   cursor: pointer;
 }
 
-.invoice-receipt-actions .invoice-share-button {
+.invoice-receipt-actions .invoice-download-button {
+  grid-column: 1 / -1;
   border-color: var(--ev-primary);
   background: var(--ev-primary);
   color: #fff;
+}
+
+.invoice-receipt-actions .invoice-share-button {
+  border-color: var(--ev-border-strong);
+  background: var(--ev-surface);
+  color: var(--ev-primary);
 }
 
 .invoice-action-message {

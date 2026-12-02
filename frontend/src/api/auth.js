@@ -1,5 +1,7 @@
 import api from './client';
 
+export const USER_UPDATED_EVENT = 'ev:user-updated';
+
 /** Menghapus konteks yang melekat pada akun, bukan preferensi tampilan pengguna. */
 export function clearUserScopedStorage() {
     ['ev_token', 'ev_user', 'ev_active_station_id', 'ev_active_vehicle'].forEach((key) => localStorage.removeItem(key));
@@ -32,6 +34,13 @@ export async function logout() {
     } finally {
         clearUserScopedStorage();
     }
+}
+
+/** Menyimpan perubahan identitas akun agar sesi yang sedang aktif ikut diperbarui. */
+export function updateStoredUser(user) {
+    localStorage.setItem('ev_user', JSON.stringify(user));
+    window.dispatchEvent(new CustomEvent(USER_UPDATED_EVENT, { detail: user }));
+    return user;
 }
 
 /** Membaca data akun yang disimpan saat login, atau null jika belum login. */

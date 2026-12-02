@@ -429,7 +429,6 @@ class OperationsController extends Controller
         $this->ensureStaff($request);
         $this->ensureStationAccess($request, Location::findOrFail($charger->id_location));
         $data = $request->validate([
-            'nomor_port' => ['required', 'string', 'max:50'],
             'tipe_konektor' => ['required', 'string', 'max:50'],
             'tipe_charging' => ['required', Rule::in(['AC', 'DC'])],
             'daya_maks_kw' => ['required', 'numeric', 'min:1'],
@@ -438,7 +437,12 @@ class OperationsController extends Controller
         $reason = $data['alasan'];
         unset($data['alasan']);
         $port = DB::transaction(function () use ($data, $reason, $request, $charger): Port {
-            $port = Port::create($data + ['id_charger' => $charger->id_charger, 'status_port' => Port::AVAILABLE]);
+            DB::table('charger')->where('id_charger', $charger->id_charger)->lockForUpdate()->first();
+            $port = Port::create($data + [
+                'id_charger' => $charger->id_charger,
+                'nomor_port' => Port::nextNumberFor($charger->id_charger),
+                'status_port' => Port::AVAILABLE,
+            ]);
             AuditLog::create(['id_user' => $request->user()->id_user, 'id_location' => $charger->id_location, 'aksi' => 'buat_port', 'entitas' => 'port', 'id_entitas' => (string) $port->id_port, 'data_sebelum' => [], 'data_sesudah' => $port->only(['nomor_port', 'tipe_konektor', 'tipe_charging', 'daya_maks_kw', 'status_port']), 'alasan' => $reason]);
 
             return $port;
@@ -516,7 +520,6 @@ class OperationsController extends Controller
         $this->ensureStationAccess($request, Location::findOrFail($charger->id_location));
 
         $data = $request->validate([
-            'nomor_port' => ['sometimes', 'string', 'max:50'],
             'tipe_konektor' => ['sometimes', 'string', 'max:50'],
             'tipe_charging' => ['sometimes', Rule::in(['AC', 'DC'])],
             'daya_maks_kw' => ['sometimes', 'numeric', 'min:1'],

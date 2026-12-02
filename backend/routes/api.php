@@ -106,8 +106,8 @@ Route::middleware(['auth:sanctum', 'role:driver'])->group(function () {
     Route::post('/charging-sessions/{session}/finish', [ChargingSessionController::class, 'finish']);
     Route::post('/charging-sessions/{session}/stop', [ChargingSessionController::class, 'stop']); // alias finish
     Route::post('/charging-sessions/{session}/interrupt', [ChargingSessionController::class, 'interrupt']);
-Route::post('/charging-sessions/{session}/pause', [ChargingSessionController::class, 'pause']);
-Route::post('/charging-sessions/{session}/resume', [ChargingSessionController::class, 'resume']);
+    Route::post('/charging-sessions/{session}/pause', [ChargingSessionController::class, 'pause']);
+    Route::post('/charging-sessions/{session}/resume', [ChargingSessionController::class, 'resume']);
     // Top up checkout (QR / Virtual Account)
     Route::get('/topup/methods', [TopupController::class, 'methods']);
     Route::post('/topup', [TopupController::class, 'store']);
@@ -130,7 +130,7 @@ Route::middleware(['auth:sanctum', 'role:operator,admin'])->group(function () {
     Route::get('/operator/chargers/{id}', [OperatorController::class, 'getChargerDetail']); // <-- SUDAH DITAMBAHKAN /operator
     Route::post('/operator/charger/{id}/start', [OperatorController::class, 'startCharger']);
     Route::post('/operator/charger/{id}/stop', [OperatorController::class, 'stopCharger']);
-    Route::post('/operator/charger/{id}/reboot', [OperatorController::class, 'rebootCharger']);
+    Route::post('/operator/charger/{id}/maintenance', [OperatorController::class, 'maintenanceCharger']);
     Route::delete('/operator/delchargers/{id}', [OperatorController::class, 'destroyCharger']);
 
     Route::get('/operator/ports', [OperatorController::class, 'getPorts']);

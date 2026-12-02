@@ -7,6 +7,7 @@ use App\Models\AuditLog;
 use App\Models\Charger;
 use App\Models\ChargingSession;
 use App\Models\Location;
+use App\Models\Port;
 use App\Models\Tarif;
 use App\Services\NotificationService;
 use App\Services\TariffScheduleService;
@@ -458,10 +459,10 @@ class OperatorController extends Controller
         return $this->updateChargerStatus($request, $id, 'Offline', 'Mesin charger berhasil dihentikan (Offline).');
     }
 
-    /** Mengirim perintah restart untuk unit charger. */
-    public function rebootCharger(Request $request, $id)
+    /** Mengalihkan unit charger ke mode maintenance. */
+    public function maintenanceCharger(Request $request, $id)
     {
-        return $this->updateChargerStatus($request, $id, 'Maintenance', 'Perangkat berhasil direboot dan dialihkan ke mode maintenance.');
+        return $this->updateChargerStatus($request, $id, 'Maintenance', 'Charger berhasil dialihkan ke mode maintenance.');
     }
 
     /** Menyelesaikan sesi aktif beserta hold sebelum mengubah status unit charger. */
@@ -571,6 +572,13 @@ class OperatorController extends Controller
             return response()->json(['message' => 'Tidak dapat menghapus mesin karena masih memiliki port terdaftar. Hapus port terlebih dahulu.'], 400);
         }
 
+        $hasActiveSession = ChargingSession::where('id_charger', $id)
+            ->where('status', 'Berlangsung')
+            ->exists();
+        if ($hasActiveSession) {
+            return response()->json(['message' => 'Tidak dapat menghapus mesin karena masih ada sesi charging aktif.'], 409);
+        }
+
         DB::table('charger')->where('id_charger', $id)->delete();
 
         return response()->json(['status' => 'success', 'message' => 'Mesin charger berhasil dihapus.']);
@@ -601,7 +609,6 @@ class OperatorController extends Controller
     {
         $data = $request->validate([
             'id_charger' => 'required|exists:charger,id_charger',
-            'nomor_port' => 'required|string|max:50',
             'tipe_konektor' => 'required|string|max:50',
             'tipe_charging' => 'required|in:AC,DC',
             'daya_maks_kw' => 'required|numeric',
@@ -624,7 +631,6 @@ class OperatorController extends Controller
 
         $portValues = [
             'id_charger' => $data['id_charger'],
-            'nomor_port' => $data['nomor_port'],
             'tipe_konektor' => $data['tipe_konektor'],
             'tipe_charging' => $data['tipe_charging'],
             'daya_maks_kw' => $data['daya_maks_kw'],
@@ -633,6 +639,8 @@ class OperatorController extends Controller
             'updated_at' => now(),
         ];
         $portId = DB::transaction(function () use ($request, $charger, $data, $portValues): int {
+            DB::table('charger')->where('id_charger', $data['id_charger'])->lockForUpdate()->first();
+            $portValues['nomor_port'] = Port::nextNumberFor($data['id_charger']);
             $id = DB::table('ports')->insertGetId($portValues);
             AuditLog::create([
                 'id_user' => $request->user()->id_user,
@@ -675,14 +683,13 @@ class OperatorController extends Controller
         }
 
         $data = $request->validate([
-            'nomor_port' => 'sometimes|string|max:50',
             'tipe_konektor' => 'sometimes|string|max:50',
             'tipe_charging' => 'sometimes|in:AC,DC',
             'daya_maks_kw' => 'sometimes|numeric',
             'alasan' => 'sometimes|string|min:5|max:500',
         ]);
         $after = [
-            'nomor_port' => $data['nomor_port'] ?? $port->nomor_port,
+            'nomor_port' => $port->nomor_port,
             'tipe_konektor' => $data['tipe_konektor'] ?? $port->tipe_konektor,
             'tipe_charging' => $data['tipe_charging'] ?? $port->tipe_charging,
             'daya_maks_kw' => $data['daya_maks_kw'] ?? $port->daya_maks_kw,
@@ -827,6 +834,13 @@ class OperatorController extends Controller
 
         if (! $port) {
             return response()->json(['message' => 'Port tidak ditemukan.'], 404);
+        }
+
+        $hasActiveSession = ChargingSession::where('id_port', $id)
+            ->where('status', 'Berlangsung')
+            ->exists();
+        if ($hasActiveSession) {
+            return response()->json(['message' => 'Port masih memiliki sesi charging aktif. Selesaikan sesi terlebih dahulu.'], 409);
         }
 
         DB::table('ports')->where('id_port', $id)->delete();
@@ -1054,19 +1068,33 @@ class OperatorController extends Controller
         ]);
     }
 
-    /** Mengubah data kontak operator tanpa membuka perubahan identitas, role, email, atau penugasan. */
+    /** Mengubah profil operator sendiri tanpa membuka perubahan role atau penugasan station. */
     public function updateProfile(Request $request)
     {
+        $user = $request->user();
         $data = $request->validate([
+            'nama_lengkap' => ['sometimes', 'required', 'string', 'max:255'],
+            'email' => ['sometimes', 'required', 'email', 'max:255', 'unique:users,email,'.$user->id_user.',id_user'],
             'nomor_telepon' => ['required', 'string', 'regex:/^[0-9]{8,15}$/'],
             'alamat' => 'nullable|string|max:1000',
         ], [
+            'email.unique' => 'Email sudah digunakan.',
             'nomor_telepon.regex' => 'Nomor telepon 8 sampai 15 digit angka.',
         ]);
-        DB::table('user_profile')->updateOrInsert(
-            ['id_user' => $request->user()->id_user],
-            $data + ['updated_at' => now(), 'created_at' => now()]
-        );
+
+        DB::transaction(function () use ($data, $user) {
+            if (array_key_exists('email', $data) && $data['email'] !== $user->email) {
+                $user->email = $data['email'];
+                $user->email_verified_at = now();
+                $user->save();
+            }
+
+            $profileData = array_intersect_key($data, array_flip(['nama_lengkap', 'nomor_telepon', 'alamat']));
+            DB::table('user_profile')->updateOrInsert(
+                ['id_user' => $user->id_user],
+                $profileData + ['updated_at' => now(), 'created_at' => now()]
+            );
+        });
 
         return response()->json(['status' => 'success', 'message' => 'Informasi akun berhasil diperbarui.']);
     }

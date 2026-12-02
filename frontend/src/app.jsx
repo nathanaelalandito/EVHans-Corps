@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
-import { getStoredUser, getStoredToken, logout } from './api/auth';
+import { getStoredUser, getStoredToken, logout, USER_UPDATED_EVENT } from './api/auth';
 import { AUTH_EXPIRED_EVENT } from './api/client';
 
 const Welcome = lazy(() => import('./Welcome'));
@@ -47,8 +47,13 @@ export default function App() {
             setSelectedCharger(null);
             setResumeChargingContext(null);
         };
+        const handleUserUpdated = event => setUser(event.detail);
         window.addEventListener(AUTH_EXPIRED_EVENT, handleAuthExpired);
-        return () => window.removeEventListener(AUTH_EXPIRED_EVENT, handleAuthExpired);
+        window.addEventListener(USER_UPDATED_EVENT, handleUserUpdated);
+        return () => {
+            window.removeEventListener(AUTH_EXPIRED_EVENT, handleAuthExpired);
+            window.removeEventListener(USER_UPDATED_EVENT, handleUserUpdated);
+        };
     }, []);
 
     /** Menyimpan akun hasil login dan mengarahkan pengguna ke dashboard perannya. */

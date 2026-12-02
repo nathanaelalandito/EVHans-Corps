@@ -34,7 +34,7 @@ class DriverManagementTest extends TestCase
     {
         return User::create([
             'id_user' => $id,
-            'email' => strtolower($id) . '@test.ac.id',
+            'email' => strtolower($id).'@test.ac.id',
             'password' => bcrypt('password'),
             'peran' => 'admin',
             'status_akun' => 'Aktif',
@@ -45,7 +45,7 @@ class DriverManagementTest extends TestCase
     {
         return User::create([
             'id_user' => $id,
-            'email' => strtolower($id) . '@test.ac.id',
+            'email' => strtolower($id).'@test.ac.id',
             'password' => bcrypt('password'),
             'peran' => 'operator',
             'status_akun' => 'Aktif',
@@ -340,7 +340,7 @@ class DriverManagementTest extends TestCase
         ]);
 
         $response->assertForbidden()
-            ->assertJsonPath('message', 'Akun Anda sedang dinonaktifkan.');
+            ->assertJsonPath('message', 'Akun Anda tidak aktif. Hubungi admin.');
     }
 
     public function test_f_token_issued_before_deactivation_is_rejected_afterward(): void

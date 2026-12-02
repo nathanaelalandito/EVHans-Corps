@@ -25,6 +25,7 @@ class AuthController extends Controller
             'alamat' => 'required|string|max:255',
             'tanggal_lahir' => 'required|date',
         ], [
+            'email.unique' => 'Email sudah digunakan.',
             'nomor_telepon.regex' => 'Nomor telepon 8 sampai 15 digit angka.',
         ]);
 
@@ -120,7 +121,7 @@ class AuthController extends Controller
 
         if ($user->status_akun !== 'Aktif') {
             return response()->json([
-                'message' => 'Akun Anda sedang dinonaktifkan.',
+                'message' => 'Akun Anda tidak aktif. Hubungi admin.',
             ], 403);
         }
 

@@ -386,11 +386,8 @@ class ChargingSessionController extends Controller
             return $settled;
         }
 
-        $payment = $settled->payment;
-        $actualCost = $payment ? (int) $payment->total_bayar : 0;
-        $refund = max(0, (int) $settled->saldo_hold - $actualCost);
         try {
-            app(NotificationService::class)->notifySessionCompleted($settled, $actualCost, $refund);
+            app(NotificationService::class)->notifySessionStoppedByOperator($settled, $data['alasan']);
         } catch (\Throwable $e) {
             logger()->warning('Gagal mengirim notifikasi sesi: '.$e->getMessage());
         }
@@ -421,7 +418,7 @@ class ChargingSessionController extends Controller
         $actualCost = $payment ? (int) $payment->total_bayar : 0;
         $refund = max(0, (int) $settled->saldo_hold - $actualCost);
         try {
-            app(NotificationService::class)->notifySessionStoppedByOperator($settled, $actualCost, $refund, $data['alasan'] ?? null);
+            app(NotificationService::class)->notifySessionFailed($settled, $finalStatus, $actualCost, $refund);
         } catch (\Throwable $e) {
             logger()->warning('Gagal mengirim notifikasi sesi: '.$e->getMessage());
         }

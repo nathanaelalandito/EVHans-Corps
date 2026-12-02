@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import './operatorAdminDashboard.css';
-import { FaMapMarkerAlt, FaChartBar, FaUsers, FaCog, FaShieldAlt, FaBolt, FaTags, FaExclamationTriangle, FaHome, FaTimes, FaEdit, FaPlus, FaSearch } from 'react-icons/fa';
+import { FaMapMarkerAlt, FaChartBar, FaUsers, FaCog, FaShieldAlt, FaBolt, FaTags, FaExclamationTriangle, FaHome, FaTimes, FaEdit, FaPlus, FaSearch, FaDownload } from 'react-icons/fa';
 import { 
     assignOperatorStation, 
     createOperator, 
@@ -32,12 +32,15 @@ import {
     updatePaymentMethodStatus
 } from './api/operations';
 import { PHONE_MAX_DIGITS, PHONE_PATTERN, PHONE_VALIDATION_MESSAGE, normalizePhone } from './utils/phone';
+import { createOperationsReportPdf, operationsReportPdfName } from './utils/operationsReportPdf';
 import NotificationsBell from './NotificationsBell';
 import MalfunctionReportModal from './MalfunctionReportModal';
 
 const STATION_STATUS = ['Aktif', 'Nonaktif', 'Maintenance', 'Gangguan'];
 const CHARGER_STATUS = ['Active', 'Maintenance', 'Offline'];
 const DEFAULT_MAP_POINT = { latitude: -7.8014, longitude: 110.3644 };
+const OPERATOR_EMAIL_DOMAIN = '@ops.ac.id';
+const OPERATOR_EMAIL_LOCAL_PATTERN = /^[a-z0-9][a-z0-9._-]*$/;
 
 /** Memformat nominal rupiah untuk tampilan panel admin. */
 function rupiah(value) {
@@ -65,6 +68,16 @@ function paymentTypeLabel(value) {
 /** Menjaga input nomor telepon Operator hanya berisi angka, maksimal 15 digit. */
 function normalizeOperatorPhone(value) {
     return normalizePhone(value);
+}
+
+/** Mengambil bagian nama pengguna email Operator tanpa domain tetap. */
+function normalizeOperatorEmailLocalPart(value) {
+    return String(value || '').trim().toLowerCase().split('@')[0].replace(/[^a-z0-9._-]/g, '');
+}
+
+/** Menggabungkan nama pengguna dengan domain email Operator resmi. */
+function buildOperatorEmail(localPart) {
+    return `${normalizeOperatorEmailLocalPart(localPart)}${OPERATOR_EMAIL_DOMAIN}`;
 }
 
 /** Mengambil pesan validasi backend atau memakai pesan cadangan. */
@@ -513,6 +526,48 @@ export default function OperatorAdminDashboard({ user, onLogout }) {
         }
     }, [reportFilters]);
 
+    /** Menghasilkan dan mengunduh PDF laporan sesuai tampilan yang aktif. */
+    const downloadReportPdf = () => {
+        if (!reportData) {
+            setReportError('Muat laporan terlebih dahulu sebelum mengunduh PDF.');
+            return;
+        }
+
+        try {
+            const selectedStation = (data.stations ?? []).find((station) => String(station.id_location) === String(reportFilters.id_location));
+            const selectedCharger = (data.stations ?? [])
+                .flatMap((station) => station.chargers ?? [])
+                .find((charger) => String(charger.id_charger) === String(reportFilters.id_charger));
+            const blob = createOperationsReportPdf(reportData, {
+                view: reportView,
+                filters: reportFilters,
+                stationLabel: selectedStation?.nama_lokasi,
+                chargerLabel: selectedCharger?.kode_perangkat,
+            });
+            const fileName = operationsReportPdfName(reportView, reportFilters);
+
+            if (window.navigator?.msSaveOrOpenBlob) {
+                window.navigator.msSaveOrOpenBlob(blob, fileName);
+            } else {
+                const downloadUrl = URL.createObjectURL(blob);
+                const downloadLink = document.createElement('a');
+                downloadLink.href = downloadUrl;
+                downloadLink.download = fileName;
+                downloadLink.rel = 'noopener';
+                downloadLink.style.display = 'none';
+                document.body.appendChild(downloadLink);
+                downloadLink.click();
+                downloadLink.remove();
+                window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000);
+            }
+
+            setReportError('');
+            setFeedback('PDF laporan berhasil diunduh.');
+        } catch (err) {
+            setReportError(errorMessage(err, 'PDF laporan belum dapat dibuat. Coba lagi.'));
+        }
+    };
+
     /** Menyimpan nilai konfigurasi yang diubah pada panel admin. */
     const handleSaveConfig = async (e) => {
         e.preventDefault();
@@ -556,6 +611,16 @@ export default function OperatorAdminDashboard({ user, onLogout }) {
     useEffect(() => {
         fetchDashboard();
     }, []);
+
+    useEffect(() => {
+        setFeedback('');
+    }, [activeTab]);
+
+    useEffect(() => {
+        if (!feedback) return undefined;
+        const timeoutId = window.setTimeout(() => setFeedback(''), 5000);
+        return () => window.clearTimeout(timeoutId);
+    }, [feedback]);
 
     /** Menyaring daftar station berdasarkan nama/alamat dan status operasional. */
     const filteredStations = useMemo(() => {
@@ -706,7 +771,7 @@ export default function OperatorAdminDashboard({ user, onLogout }) {
         const hasSelectedOperator = stationCreationOperatorIds.length > 0;
         const newOperatorComplete = Boolean(
             stationCreationNewOperator.nama_lengkap.trim()
-                && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(stationCreationNewOperator.email.trim())
+                && OPERATOR_EMAIL_LOCAL_PATTERN.test(stationCreationNewOperator.email.trim())
             && stationCreationNewOperator.password.length >= 6
             && stationCreationNewOperator.nomor_telepon.trim()
         );
@@ -714,7 +779,7 @@ export default function OperatorAdminDashboard({ user, onLogout }) {
         const hasCompleteTariff = Boolean(stationCreationTariff.harga_per_kwh.trim() && stationCreationTariff.biaya_parkir_flat.trim());
 
         if (hasNewOperator && !newOperatorComplete) {
-            setStationCreationFeedback('Lengkapi nama, email yang valid, password minimal 6 karakter, dan nomor telepon Operator.');
+            setStationCreationFeedback('Lengkapi nama, nama pengguna email, password minimal 6 karakter, dan nomor telepon Operator.');
             setStationCreationStep(2);
             return;
         }
@@ -758,7 +823,7 @@ export default function OperatorAdminDashboard({ user, onLogout }) {
                     await assignOperatorStation(selectedOperatorId, assignments);
                 }
                 if (hasNewOperator) {
-                    await createOperator({ ...stationCreationNewOperator, email: stationCreationNewOperator.email.trim(), id_locations: [Number(stationId)] });
+                    await createOperator({ ...stationCreationNewOperator, email: buildOperatorEmail(stationCreationNewOperator.email), id_locations: [Number(stationId)] });
                 }
                 setStationCreationOperatorDone(true);
             }
@@ -1007,7 +1072,7 @@ export default function OperatorAdminDashboard({ user, onLogout }) {
         setOperatorSubmitting(true);
         const operatorName = operatorForm.nama_lengkap.trim();
         try {
-            await createOperator({ ...operatorForm, email: operatorForm.email.trim(), id_locations: operatorForm.id_locations.map(Number) });
+            await createOperator({ ...operatorForm, email: buildOperatorEmail(operatorForm.email), id_locations: operatorForm.id_locations.map(Number) });
             setOperatorForm({ nama_lengkap: '', email: '', password: '', nomor_telepon: '', id_locations: [] });
             setOperatorNotice({ type: 'success', message: `Akun Operator ${operatorName} berhasil dibuat.` });
 
@@ -1182,7 +1247,7 @@ export default function OperatorAdminDashboard({ user, onLogout }) {
                                         <div className="ops-form-title"><strong>Akun Operator baru</strong><span>Akun dan penugasannya akan dibuat bersamaan saat station disimpan.</span></div>
                                         <div className="ops-edit-grid">
                                             <label>Nama lengkap<input required value={stationCreationNewOperator.nama_lengkap} onChange={(event) => setStationCreationNewOperator((form) => ({ ...form, nama_lengkap: event.target.value }))} /></label>
-                                            <label>Email Operator<input required type="email" name="operator-email-station" autoComplete="off" autoCapitalize="none" spellCheck={false} placeholder="contoh: ops.lapangan@ops.ac.id" value={stationCreationNewOperator.email} onChange={(event) => setStationCreationNewOperator((form) => ({ ...form, email: event.target.value }))} /></label>
+                                            <label>Email Operator<div className="ops-email-input"><input required type="text" inputMode="email" name="operator-email-station" autoComplete="off" autoCapitalize="none" spellCheck={false} maxLength={64} pattern="[a-z0-9][a-z0-9._-]*" title="Gunakan huruf, angka, titik, garis bawah, atau tanda hubung." placeholder="nama.pengguna" value={stationCreationNewOperator.email} onChange={(event) => setStationCreationNewOperator((form) => ({ ...form, email: normalizeOperatorEmailLocalPart(event.target.value) }))} /><span>{OPERATOR_EMAIL_DOMAIN}</span></div></label>
                                             <label>Password awal<input required type="password" minLength="6" value={stationCreationNewOperator.password} onChange={(event) => setStationCreationNewOperator((form) => ({ ...form, password: event.target.value }))} /></label>
                                             <label>Nomor telepon<input required type="tel" inputMode="numeric" pattern={PHONE_PATTERN} maxLength={PHONE_MAX_DIGITS} title={PHONE_VALIDATION_MESSAGE} placeholder="08xxxxxxxxxx" value={stationCreationNewOperator.nomor_telepon} onChange={(event) => setStationCreationNewOperator((form) => ({ ...form, nomor_telepon: normalizeOperatorPhone(event.target.value) }))} /></label><small>{PHONE_VALIDATION_MESSAGE}</small>
                                         </div>
@@ -1438,7 +1503,7 @@ export default function OperatorAdminDashboard({ user, onLogout }) {
             {/* TAB 2: LAPORAN & UTILISASI (FR39, FR40, FR41) */}
             {activeTab === 'reports' && (
                 <section className="ops-panel">
-                    <div className="ops-page-heading"><div><span className="ops-eyebrow">ANALISIS OPERASIONAL</span><h2>Laporan</h2><p>Tinjau transaksi, utilisasi, dan gangguan perangkat berdasarkan station dan periode.</p></div></div>
+                    <div className="ops-page-heading"><div><span className="ops-eyebrow">ANALISIS OPERASIONAL</span><h2>Laporan</h2><p>Tinjau transaksi, utilisasi, dan gangguan perangkat berdasarkan station dan periode.</p></div><button type="button" className="ops-button-primary" onClick={downloadReportPdf} disabled={reportLoading || !reportData}><FaDownload aria-hidden="true" /> Unduh PDF</button></div>
                     <div className="ops-report-views" role="tablist" aria-label="Jenis laporan">
                         <button type="button" role="tab" aria-selected={reportView === 'transactions'} className={reportView === 'transactions' ? 'active' : ''} onClick={() => setReportView('transactions')}>Transaksi &amp; Utilisasi</button>
                         <button type="button" role="tab" aria-selected={reportView === 'malfunctions'} className={reportView === 'malfunctions' ? 'active' : ''} onClick={() => setReportView('malfunctions')}>Laporan Gangguan ({reportData?.summary?.malfunctions?.total ?? 0})</button>
@@ -1491,7 +1556,7 @@ export default function OperatorAdminDashboard({ user, onLogout }) {
                         {operatorNotice && <div className={`ops-operator-notice is-${operatorNotice.type}`} role={operatorNotice.type === 'error' ? 'alert' : 'status'}>{operatorNotice.message}</div>}
                         <div className="ops-operator-fields">
                             <label>Nama lengkap<input placeholder="Nama Operator" value={operatorForm.nama_lengkap} onChange={(e) => setOperatorForm((p) => ({ ...p, nama_lengkap: e.target.value }))} required /></label>
-                            <label>Email Operator<input required type="email" name="operator-email-admin" autoComplete="off" autoCapitalize="none" spellCheck={false} placeholder="contoh: ops.lapangan@ops.ac.id" value={operatorForm.email} onChange={(e) => setOperatorForm((p) => ({ ...p, email: e.target.value }))} /></label>
+                            <label>Email Operator<div className="ops-email-input"><input required type="text" inputMode="email" name="operator-email-admin" autoComplete="off" autoCapitalize="none" spellCheck={false} maxLength={64} pattern="[a-z0-9][a-z0-9._-]*" title="Gunakan huruf, angka, titik, garis bawah, atau tanda hubung." placeholder="nama.pengguna" value={operatorForm.email} onChange={(e) => setOperatorForm((p) => ({ ...p, email: normalizeOperatorEmailLocalPart(e.target.value) }))} /><span>{OPERATOR_EMAIL_DOMAIN}</span></div></label>
                             <label>Password awal<input placeholder="Minimal 6 karakter" type="password" value={operatorForm.password} onChange={(e) => setOperatorForm((p) => ({ ...p, password: e.target.value }))} required /></label>
                             <label>Nomor telepon<input type="tel" inputMode="numeric" pattern={PHONE_PATTERN} maxLength={PHONE_MAX_DIGITS} title={PHONE_VALIDATION_MESSAGE} placeholder="08xxxxxxxxxx" value={operatorForm.nomor_telepon} onChange={(e) => setOperatorForm((p) => ({ ...p, nomor_telepon: normalizeOperatorPhone(e.target.value) }))} required /></label><small>{PHONE_VALIDATION_MESSAGE}</small>
                         </div>

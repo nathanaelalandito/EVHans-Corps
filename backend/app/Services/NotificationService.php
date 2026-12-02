@@ -16,14 +16,14 @@ class NotificationService
         $this->safeCreate($session->id_user, 'charging_selesai', 'Charging selesai', "Sesi charging selesai. Biaya aktual Rp{$actualCost}, sisa hold Rp{$refund} dikembalikan.", $session->id_session, 'charging_session', "session_completed:{$session->id_session}");
     }
 
-    public function notifySessionStoppedByOperator($session, int $actualCost, int $refund, ?string $reason = null): void
+    public function notifySessionStoppedByOperator($session, ?string $reason = null): void
     {
-        $message = "Sesi charging Anda dihentikan oleh operator. Biaya aktual Rp{$actualCost}, sisa hold Rp{$refund} dikembalikan.";
+        $title = 'Charging dihentikan operator';
         if ($reason) {
-            $message .= " Alasan: {$reason}.";
+            $title .= ' — '.$reason;
         }
 
-        $this->safeCreate($session->id_user, 'charging_selesai', 'Charging dihentikan operator', $message, $session->id_session, 'charging_session', "session_stopped_by_operator:{$session->id_session}");
+        $this->safeCreate($session->id_user, 'charging_dihentikan_operator', $title, 'Sesi Charging Terhenti Oleh Operator', $session->id_session, 'charging_session', "session_stopped_by_operator:{$session->id_session}");
     }
 
     public function notifySessionFailed($session, string $status, int $actualCost, int $refund): void
@@ -94,7 +94,7 @@ class NotificationService
                 $userId,
                 'charger_gangguan',
                 'Gangguan charger',
-                "Charger {$charger->kode_perangkat} berstatus {$status}." . ($reason ? " Alasan: {$reason}." : ''),
+                "Charger {$charger->kode_perangkat} berstatus {$status}.".($reason ? " Alasan: {$reason}." : ''),
                 $charger->id_charger,
                 'charger',
                 "charger_issue:{$charger->id_charger}:{$status}:{$userId}"
@@ -121,7 +121,7 @@ class NotificationService
                 ]
             );
         } catch (\Throwable $e) {
-            Log::warning('Gagal membuat notifikasi: ' . $e->getMessage());
+            Log::warning('Gagal membuat notifikasi: '.$e->getMessage());
         }
     }
 }
