@@ -225,7 +225,7 @@ export default function DriverDashboard({
   const [pausingSession, setPausingSession] = useState(false);
   const [showInterruptModal, setShowInterruptModal] = useState(false);
   const [interruptReason, setInterruptReason] = useState("");
-  const [interruptPresets, setInterruptPresets] = useState([]);
+  const [interruptPreset, setInterruptPreset] = useState("");
   const [pauseCountdown, setPauseCountdown] = useState(0);
   const interruptPanelRef = useRef(null);
   const interruptTriggerRef = useRef(null);
@@ -367,7 +367,7 @@ export default function DriverDashboard({
           : prev,
       );
           setPauseCountdown(paused?.sisa_jeda_detik ?? 0);
-          setInterruptPresets([]);
+          setInterruptPreset("");
           setInterruptReason("");
           setShowInterruptModal(true);
     } catch (err) {
@@ -375,7 +375,7 @@ export default function DriverDashboard({
         extractErrorMessage(err, "Sesi belum dapat dijeda. Modal tetap dapat dibuka."),
       );
         setPauseCountdown(0);
-        setInterruptPresets([]);
+        setInterruptPreset("");
         setInterruptReason("");
         setShowInterruptModal(true);
     } finally {
@@ -418,7 +418,7 @@ export default function DriverDashboard({
             }
             setShowInterruptModal(false);
             setInterruptReason("");
-            setInterruptPresets([]);
+            setInterruptPreset("");
             setSessionNotice("Sesi dilanjutkan otomatis karena batas waktu jeda habis.");
             if (activeSession?.id_session) {
               try {
@@ -1336,7 +1336,7 @@ export default function DriverDashboard({
       );
       setShowInterruptModal(false);
       setInterruptReason("");
-      setInterruptPresets([]);
+      setInterruptPreset("");
       afterSessionSettled(interruptedInvoice)
         .then(() => {
           setMalfunctionNotice("");
@@ -2080,20 +2080,19 @@ export default function DriverDashboard({
                         <button
                           key={chip}
                           type="button"
-                          className={`interrupt-chip ${interruptPresets.includes(chip) ? "is-active" : ""}`}
+                          className={`interrupt-chip ${interruptPreset === chip ? "is-active" : ""}`}
                           disabled={stoppingSession}
                           onClick={() => {
-                            setInterruptPresets((prev) =>
-                              prev.includes(chip) ? prev.filter((c) => c !== chip) : [...prev, chip]
-                            );
-                            if (chip === "Lainnya" && interruptPresets.includes(chip)) setInterruptReason("");
+                            const nextPreset = interruptPreset === chip ? "" : chip;
+                            setInterruptPreset(nextPreset);
+                            if (nextPreset !== "Lainnya") setInterruptReason("");
                           }}
                         >
                           {chip}
                         </button>
                       ))}
                     </div>
-                    {interruptPresets.includes("Lainnya") && (
+                    {interruptPreset === "Lainnya" && (
                       <label className="interrupt-field">
                         <span>Deskripsi gangguan</span>
                         <textarea
@@ -2148,11 +2147,10 @@ export default function DriverDashboard({
                       type="button"
                       className="interrupt-btn-primary"
                       onClick={() => {
-                        const reasons = interruptPresets.filter((c) => c !== "Lainnya");
-                        if (interruptPresets.includes("Lainnya") && interruptReason.trim()) reasons.push(interruptReason.trim());
-                        handleInterruptSession(reasons.join("; "));
+                        const reason = interruptPreset === "Lainnya" ? interruptReason.trim() : interruptPreset;
+                        handleInterruptSession(reason);
                       }}
-                      disabled={stoppingSession || interruptPresets.length === 0 || (interruptPresets.includes("Lainnya") && interruptReason.trim().length < 5)}
+                      disabled={stoppingSession || !interruptPreset || (interruptPreset === "Lainnya" && interruptReason.trim().length < 5)}
                     >
                       {stoppingSession ? (
                         <>
