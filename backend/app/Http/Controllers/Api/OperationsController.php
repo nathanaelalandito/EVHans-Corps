@@ -579,7 +579,7 @@ class OperationsController extends Controller
         $this->ensureStationAccess($request, $station);
 
         $data = $request->validate([
-            'harga_per_kwh' => ['required', 'integer', 'min:100'],
+            'harga_per_kwh' => ['required', 'integer', 'min:1000'],
             'biaya_minimum' => ['sometimes', 'nullable', 'integer', 'min:0'],
             'biaya_parkir_flat' => ['required', 'integer', 'min:0'],
             'mode' => ['required', Rule::in(['immediate', 'scheduled'])],
@@ -601,7 +601,7 @@ class OperationsController extends Controller
         $station = Location::findOrFail($tarif->id_location);
         $this->ensureStationAccess($request, $station);
         $data = $request->validate([
-            'harga_per_kwh' => ['required', 'integer', 'min:100'],
+            'harga_per_kwh' => ['required', 'integer', 'min:1000'],
             'biaya_minimum' => ['sometimes', 'nullable', 'integer', 'min:0'],
             'biaya_parkir_flat' => ['required', 'integer', 'min:0'],
             'effective_at' => ['required', 'date', 'after:now'],

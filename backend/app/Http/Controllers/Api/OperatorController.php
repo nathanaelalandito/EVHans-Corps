@@ -94,7 +94,7 @@ class OperatorController extends Controller
             return response()->json(['message' => 'Station aktif tidak ditemukan dalam penugasan operator.'], 403);
         }
         $data = $request->validate([
-            'harga_per_kwh' => 'required|integer|min:100',
+            'harga_per_kwh' => 'required|integer|min:1000',
             'biaya_minimum' => 'sometimes|nullable|integer|min:0',
             'biaya_parkir_flat' => 'required|integer|min:0',
             'mode' => 'required|in:immediate,scheduled',
@@ -118,7 +118,7 @@ class OperatorController extends Controller
             ->where('id_location', $assignment?->id_location)
             ->firstOrFail();
         $data = $request->validate([
-            'harga_per_kwh' => 'required|integer|min:100',
+            'harga_per_kwh' => 'required|integer|min:1000',
             'biaya_minimum' => 'sometimes|nullable|integer|min:0',
             'biaya_parkir_flat' => 'required|integer|min:0',
             'effective_at' => 'required|date|after:now',

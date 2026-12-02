@@ -1257,7 +1257,7 @@ export default function OperatorAdminDashboard({ user, onLogout }) {
                                 {stationCreationStep === 3 && <section className="ops-station-step-content">
                                     <div className="ops-form-title"><strong>Tarif awal</strong><span>Tarif awal boleh diatur di sini atau ditambahkan setelah station dibuat. Jika mulai mengisi, lengkapi semua nilai.</span></div>
                                     <div className="ops-edit-grid">
-                                        <label>Tarif per kWh<input type="number" min="100" step="1" placeholder="Contoh: 2500" value={stationCreationTariff.harga_per_kwh} onChange={(event) => setStationCreationTariff((form) => ({ ...form, harga_per_kwh: event.target.value }))} /></label>
+                                        <label>Tarif per kWh <span>(minimal Rp1.000)</span><input type="number" min="1000" step="1" placeholder="Contoh: 2500" value={stationCreationTariff.harga_per_kwh} onChange={(event) => setStationCreationTariff((form) => ({ ...form, harga_per_kwh: event.target.value }))} /></label>
                                         <label>Biaya minimum <span>(opsional, default Rp0)</span><input type="number" min="0" step="1" value={stationCreationTariff.biaya_minimum} onChange={(event) => setStationCreationTariff((form) => ({ ...form, biaya_minimum: event.target.value }))} /></label>
                                         <label>Biaya parkir flat per sesi<input type="number" min="0" step="1" placeholder="Contoh: 2000" value={stationCreationTariff.biaya_parkir_flat} onChange={(event) => setStationCreationTariff((form) => ({ ...form, biaya_parkir_flat: event.target.value }))} /></label>
                                     </div>
@@ -1428,7 +1428,7 @@ export default function OperatorAdminDashboard({ user, onLogout }) {
                                 </div>
 
                                 <form className="ops-form ops-tarif-form" onSubmit={submitTarif}>
-                                    <label>Tarif/kWh<input min="100" required placeholder="Tarif/kWh" type="number" value={tarifForm.harga_per_kwh} onChange={(e) => setTarifForm((p) => ({ ...p, harga_per_kwh: e.target.value }))} /></label>
+                                    <label>Tarif/kWh <span>(minimal Rp1.000)</span><input min="1000" required placeholder="Tarif/kWh" type="number" value={tarifForm.harga_per_kwh} onChange={(e) => setTarifForm((p) => ({ ...p, harga_per_kwh: e.target.value }))} /></label>
                                     <label>Biaya minimum <span>(opsional, default Rp0)</span><input min="0" type="number" value={tarifForm.biaya_minimum} onChange={(e) => setTarifForm((p) => ({ ...p, biaya_minimum: e.target.value }))} /></label>
                                     <label>Parkir flat per sesi<input min="0" required placeholder="Parkir" type="number" value={tarifForm.biaya_parkir_flat} onChange={(e) => setTarifForm((p) => ({ ...p, biaya_parkir_flat: e.target.value }))} /></label>
                                     <label>Waktu berlaku<select value={tarifForm.mode} onChange={(e) => setTarifForm((p) => ({ ...p, mode: e.target.value }))}><option value="immediate">Langsung</option><option value="scheduled">Terjadwal</option></select></label>
