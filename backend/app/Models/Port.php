@@ -68,20 +68,71 @@ class Port extends Model
         return self::CONNECTOR_LABELS[$this->tipe_konektor] ?? (string) $this->tipe_konektor;
     }
 
-    /** Menentukan nomor port berikutnya dari nomor numerik terbesar pada charger. */
+    /**
+     * Menentukan nomor port berikutnya sesuai pola penamaan yang sudah dipakai:
+     * "Port A" berlanjut menjadi "Port B", sedangkan "Port 1" berlanjut menjadi "Port 2".
+     */
     public static function nextNumberFor(int $idCharger): string
     {
-        $maxNumber = static::where('id_charger', $idCharger)
-            ->pluck('nomor_port')
-            ->reduce(function (int $max, string $nomorPort): int {
-                if (preg_match('/^Port\s+(\d+)$/i', trim($nomorPort), $matches)) {
-                    return max($max, (int) $matches[1]);
-                }
+        $scheme = 'number';
+        $maxNumber = 0;
+        $maxLetter = '';
 
-                return $max;
-            }, 0);
+        $ports = static::where('id_charger', $idCharger)
+            ->orderBy('id_port')
+            ->pluck('nomor_port');
+
+        foreach ($ports as $nomorPort) {
+            $value = trim((string) $nomorPort);
+
+            if (preg_match('/^Port\s+(\d+)$/i', $value, $matches)) {
+                $scheme = 'number';
+                $maxNumber = max($maxNumber, (int) $matches[1]);
+
+                continue;
+            }
+
+            if (preg_match('/^Port\s+([A-Za-z]+)$/i', $value, $matches)) {
+                $scheme = 'letter';
+                $letter = strtoupper($matches[1]);
+                $maxLetter = self::letterValue($letter) > self::letterValue($maxLetter) ? $letter : $maxLetter;
+            }
+        }
+
+        if ($scheme === 'letter') {
+            return 'Port '.self::letterFromValue(self::letterValue($maxLetter) + 1);
+        }
 
         return 'Port '.($maxNumber + 1);
+    }
+
+    /** Mengubah urutan huruf (A, B, ..., Z, AA) menjadi nilai numerik. */
+    private static function letterValue(string $letters): int
+    {
+        if ($letters === '') {
+            return 0;
+        }
+
+        $value = 0;
+
+        foreach (str_split($letters) as $letter) {
+            $value = $value * 26 + (ord($letter) - 64);
+        }
+
+        return $value;
+    }
+
+    /** Mengubah nilai numerik menjadi urutan huruf (A, B, ..., Z, AA). */
+    private static function letterFromValue(int $value): string
+    {
+        $letters = '';
+
+        while ($value > 0) {
+            $letters = chr(65 + (($value - 1) % 26)).$letters;
+            $value = intdiv($value - 1, 26);
+        }
+
+        return $letters;
     }
 
     /** Apakah konektor port ini cocok dengan konektor kendaraan? */

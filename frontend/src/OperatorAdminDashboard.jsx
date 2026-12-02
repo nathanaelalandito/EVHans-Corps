@@ -32,6 +32,7 @@ import {
     updatePaymentMethodStatus
 } from './api/operations';
 import { PHONE_MAX_DIGITS, PHONE_PATTERN, PHONE_VALIDATION_MESSAGE, normalizePhone } from './utils/phone';
+import { nextPortNumber } from './utils/portNumbering';
 import { createOperationsReportPdf, operationsReportPdfName } from './utils/operationsReportPdf';
 import NotificationsBell from './NotificationsBell';
 import MalfunctionReportModal from './MalfunctionReportModal';
@@ -50,16 +51,6 @@ function rupiah(value) {
 /** Mengubah kode status teknis menjadi label yang mudah dibaca. */
 function readableStatus(value) {
     return String(value || '-').replaceAll('_', ' ');
-}
-
-/** Menentukan nomor port berikutnya dari nomor numerik terbesar pada charger. */
-function nextPortNumber(ports) {
-    let maxNumber = 0;
-    (ports || []).forEach((port) => {
-        const match = /^Port\s+(\d+)$/i.exec(String(port.nomor_port || '').trim());
-        if (match) maxNumber = Math.max(maxNumber, Number(match[1]));
-    });
-    return `Port ${maxNumber + 1}`;
 }
 
 /** Menampilkan waktu ISO dari backend dalam format lokal Indonesia. */

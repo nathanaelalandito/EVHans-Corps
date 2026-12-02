@@ -138,4 +138,42 @@ class PortNumberingTest extends TestCase
             ->assertCreated()
             ->assertJsonPath('data.nomor_port', 'Port 8');
     }
+
+    public function test_next_number_continues_alphabetically_when_ports_use_letters(): void
+    {
+        [, $charger] = $this->makeOperatorChargerContext();
+
+        foreach (['A', 'B'] as $letter) {
+            Port::create([
+                'id_charger' => $charger->id_charger,
+                'nomor_port' => "Port {$letter}",
+                'tipe_konektor' => 'CCS2',
+                'tipe_charging' => 'DC',
+                'daya_maks_kw' => 50,
+                'status_port' => 'Available',
+            ]);
+        }
+
+        $this->postJson("/api/operations/chargers/{$charger->id_charger}/ports", $this->createPortPayload())
+            ->assertCreated()
+            ->assertJsonPath('data.nomor_port', 'Port C');
+    }
+
+    public function test_alphabetical_numbering_wraps_after_z(): void
+    {
+        [, $charger] = $this->makeOperatorChargerContext();
+
+        Port::create([
+            'id_charger' => $charger->id_charger,
+            'nomor_port' => 'Port Z',
+            'tipe_konektor' => 'CCS2',
+            'tipe_charging' => 'DC',
+            'daya_maks_kw' => 50,
+            'status_port' => 'Available',
+        ]);
+
+        $this->postJson("/api/operations/chargers/{$charger->id_charger}/ports", $this->createPortPayload())
+            ->assertCreated()
+            ->assertJsonPath('data.nomor_port', 'Port AA');
+    }
 }

@@ -6,17 +6,10 @@ import OperatorSettingsModal from './OperatorSettingsModal';
 import NotificationsBell from './NotificationsBell';
 import './chargerDetail.css';
 import { createPort, updatePort } from './api/operations';
+import { nextPortNumber } from './utils/portNumbering';
 
 const statusLabel = status => ({ Active: 'Aktif', Offline: 'Gangguan', Maintenance: 'Perawatan', Available: 'Tersedia', Charging: 'Sedang mengisi', Reserved: 'Direservasi', 'Out of Order': 'Gangguan' }[status] || status || 'Tidak diketahui');
 const statusTone = status => ({ Active: 'success', Available: 'success', Charging: 'info', Reserved: 'warning', Offline: 'neutral', Maintenance: 'warning', 'Out of Order': 'danger' }[status] || 'neutral');
-const nextPortNumber = ports => {
-    let maxNumber = 0;
-    (ports || []).forEach(port => {
-        const match = /^Port\s+(\d+)$/i.exec(String(port.nomor_port || '').trim());
-        if (match) maxNumber = Math.max(maxNumber, Number(match[1]));
-    });
-    return `Port ${maxNumber + 1}`;
-};
 
 /** Ruang kerja unit untuk kesiapan charger dan konfigurasi port. Tarif dikelola dari Kelola Charger. */
 export default function ChargerDetail({ user, charger, onBack, onLogout, onNavigateToOpsDash, onNavigateToCharger, onNavigateToOpsReport }) {
