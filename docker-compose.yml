@@ -4,6 +4,9 @@ services:
       context: ./frontend
       dockerfile: Dockerfile
     init: true
+    command: >
+      sh -c "if [ ! -d node_modules/vite ]; then npm ci; fi
+      && exec npm run dev -- --host 0.0.0.0"
     ports:
       - "5173:5173"
     volumes:
@@ -23,9 +26,18 @@ services:
     working_dir: /var/www
     command: >
       sh -c "if [ ! -f .env ]; then cp .env.example .env; fi
-      && composer install --no-interaction
+      && sed -i 's/^DB_HOST=.*/DB_HOST=db/' .env
+      && sed -i 's/^DB_PORT=.*/DB_PORT=3306/' .env
+      && sed -i 's/^DB_DATABASE=.*/DB_DATABASE=evcharge/' .env
+      && sed -i 's/^DB_USERNAME=.*/DB_USERNAME=evcharge/' .env
+      && sed -i 's/^DB_PASSWORD=.*/DB_PASSWORD=evcharge_local/' .env
+      && sed -i 's/^SESSION_DRIVER=.*/SESSION_DRIVER=file/' .env
+      && sed -i 's/^CACHE_STORE=.*/CACHE_STORE=file/' .env
+      && if [ ! -f vendor/autoload.php ]; then composer install --no-interaction; fi
       && if ! grep -q '^APP_KEY=base64:' .env; then php artisan key:generate --force; fi
+      && php artisan config:clear
       && php artisan migrate --force
+      && php artisan db:seed --force
       && exec php artisan serve --host=0.0.0.0 --port=8000"
     ports:
       - "8000:8000"
@@ -42,6 +54,7 @@ services:
       DB_DATABASE: evcharge
       DB_USERNAME: evcharge
       DB_PASSWORD: evcharge_local
+      SEED_DEFAULT_PASSWORD: password123
       SESSION_DRIVER: file
       CACHE_STORE: file
       QUEUE_CONNECTION: sync

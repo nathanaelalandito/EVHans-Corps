@@ -1,26 +1,18 @@
 FROM php:8.3-cli-alpine
 
+# curl, dom, mbstring, simplexml, xml, xmlreader, xmlwriter sudah built-in di php:8.3-cli-alpine.
+# Hanya bcmath, pcntl, pdo_mysql, dan zip yang perlu di-install.
 RUN apk add --no-cache \
     curl \
-    curl-dev \
     git \
-    libxml2-dev \
     libzip-dev \
     mysql-client \
-    oniguruma-dev \
     unzip \
     zip \
-    && docker-php-ext-install \
+    && docker-php-ext-install -j$(nproc) \
     bcmath \
-    curl \
-    dom \
-    mbstring \
     pcntl \
     pdo_mysql \
-    simplexml \
-    xml \
-    xmlreader \
-    xmlwriter \
     zip
 
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
