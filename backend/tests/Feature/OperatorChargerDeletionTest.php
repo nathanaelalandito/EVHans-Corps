@@ -4,7 +4,10 @@ namespace Tests\Feature;
 
 use App\Models\Charger;
 use App\Models\ChargingSession;
+use App\Models\ErrorLog;
 use App\Models\Location;
+use App\Models\MetodePembayaran;
+use App\Models\Payment;
 use App\Models\Port;
 use App\Models\Tarif;
 use App\Models\User;
@@ -146,5 +149,95 @@ class OperatorChargerDeletionTest extends TestCase
             ->assertJsonPath('message', 'Port masih memiliki sesi charging aktif. Selesaikan sesi terlebih dahulu.');
 
         $this->assertDatabaseHas('ports', ['id_port' => $port->id_port]);
+    }
+
+    public function test_operator_can_delete_charger_with_finished_sessions_and_error_logs(): void
+    {
+        DB::statement('PRAGMA foreign_keys = ON;');
+
+        [$operator, $location, $charger] = $this->makeOperatorChargerContext();
+        $port = $this->makePort($charger);
+
+        $driver = User::create([
+            'id_user' => 'DRV0000000002',
+            'email' => 'driver2@test.ac.id',
+            'password' => bcrypt('password'),
+            'peran' => 'driver',
+            'status_akun' => 'Aktif',
+        ]);
+
+        $vehicle = Vehicle::create([
+            'id_user' => $driver->id_user,
+            'merek' => 'Test',
+            'model' => 'EV',
+            'nomor_polisi' => 'B5678EV',
+            'tipe_konektor' => 'ccs2',
+            'kapasitas_baterai_kwh' => 50,
+        ]);
+
+        $tarif = Tarif::create([
+            'id_location' => $location->id_location,
+            'harga_per_kwh' => 2500,
+            'biaya_minimum' => 0,
+            'biaya_parkir_flat' => 2000,
+            'periode_mulai' => now()->subDay(),
+            'periode_berakhir' => now()->addYears(10),
+        ]);
+
+        $session = ChargingSession::create([
+            'id_user' => $driver->id_user,
+            'id_charger' => $charger->id_charger,
+            'id_port' => $port->id_port,
+            'id_tarif' => $tarif->id_tarif,
+            'id_vehicle' => $vehicle->id_vehicle,
+            'waktu_mulai' => now()->subHour(),
+            'waktu_selesai' => now()->subMinutes(30),
+            'total_energi_kwh' => 5,
+            'status' => 'Gagal',
+            'soc_awal' => 20,
+            'soc_akhir' => 30,
+        ]);
+
+        $method = MetodePembayaran::create([
+            'nama_metode' => 'Dompet Digital',
+            'tipe_metode' => 'ewallet',
+            'biaya_layanan' => 0,
+            'status_metode' => 'Aktif',
+        ]);
+
+        $payment = Payment::create([
+            'id_session' => $session->id_session,
+            'id_metode' => $method->id_metode,
+            'jenis_pembayaran' => 'charging',
+            'total_bayar' => 14500,
+            'status_pembayaran' => 'Sukses',
+            'waktu_pembayaran' => now()->subMinutes(30),
+        ]);
+
+        $errorLog = ErrorLog::create([
+            'id_charger' => $charger->id_charger,
+            'id_session' => $session->id_session,
+            'id_user' => $driver->id_user,
+            'jenis_error' => 'Gangguan dilaporkan driver',
+            'desk_mslh' => 'Simulasi gangguan',
+            'waktu_terjadi' => now()->subMinutes(30),
+            'status_tanganan' => 'Selesai',
+        ]);
+
+        $this->loginAs($operator);
+
+        $this->deleteJson("/api/operator/delports/{$port->id_port}")->assertOk();
+
+        $this->deleteJson("/api/operator/delchargers/{$charger->id_charger}")
+            ->assertOk()
+            ->assertJsonPath('message', 'Mesin charger berhasil dihapus.');
+
+        $this->assertDatabaseMissing('charger', ['id_charger' => $charger->id_charger]);
+        $this->assertDatabaseMissing('error_log', ['id_log' => $errorLog->id_log]);
+        $this->assertDatabaseMissing('charging_session', ['id_session' => $session->id_session]);
+        $this->assertDatabaseHas('payment', [
+            'id_payment' => $payment->id_payment,
+            'id_session' => null,
+        ]);
     }
 }

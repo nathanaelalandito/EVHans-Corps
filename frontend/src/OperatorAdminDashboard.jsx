@@ -268,7 +268,11 @@ export default function OperatorAdminDashboard({ user, onLogout }) {
     const [paymentStatusSaving, setPaymentStatusSaving] = useState(false);
 
     // Tab navigasi panel Admin & Operator
-    const [activeTab, setActiveTab] = useState(user?.peran === 'admin' ? 'overview' : 'stations'); // 'overview' | 'stations' | 'reports' | 'operators' | 'config' | 'audit'
+    const [activeTab, setActiveTabState] = useState(user?.peran === 'admin' ? 'overview' : 'stations'); // 'overview' | 'stations' | 'reports' | 'operators' | 'config' | 'audit'
+    const setActiveTab = (tab) => {
+        setFeedback('');
+        setActiveTabState(tab);
+    };
 
     // State filter laporan operasional agar permintaan API mengikuti pilihan Admin.
     const [reportFilters, setReportFilters] = useState(createDefaultReportFilters);
@@ -611,10 +615,6 @@ export default function OperatorAdminDashboard({ user, onLogout }) {
     useEffect(() => {
         fetchDashboard();
     }, []);
-
-    useEffect(() => {
-        setFeedback('');
-    }, [activeTab]);
 
     useEffect(() => {
         if (!feedback) return undefined;

@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useMemo } from "react";
+import { useState, useEffect, useRef, useMemo, useCallback } from "react";
 import { createPortal } from "react-dom";
 import { sessionStatusTone } from "./utils/sessionStatus";
 import { API_BASE_URL } from "./api/client";
@@ -284,6 +284,70 @@ export default function DriverDashboard({
   const [maximumPriceFilter, setMaximumPriceFilter] = useState("all");
   const [showStationFilters, setShowStationFilters] = useState(false);
   const [activeSession, setActiveSession] = useState(DUMMY_ACTIVE_SESSION);
+  const [sessionSyncError, setSessionSyncError] = useState("");
+  const [sessionNotice, setSessionNotice] = useState("");
+  const [malfunctionNotice, setMalfunctionNotice] = useState("");
+  const [sessionStoppedNotice, setSessionStoppedNotice] = useState(false);
+  const malfunctionNoticeTimerRef = useRef(null);
+  const [elapsed, setElapsed] = useState(0);
+  const [selectedStationId, setSelectedStationId] = useState(null);
+  const [showSessionStatus, setShowSessionStatus] = useState(!!DUMMY_ACTIVE_SESSION);
+  const [showSettings, setShowSettings] = useState(false);
+  const [route, setRoute] = useState(null);
+  const [routeStatus, setRouteStatus] = useState("idle");
+  const [routeError, setRouteError] = useState("");
+  const routeLayerRef = useRef(null);
+  const routeAbortRef = useRef(null);
+  const mapNodeRef = useRef(null);
+  const mapRef = useRef(null);
+  const markersRef = useRef({});
+  const driverMarkerRef = useRef(null);
+  const hasCenteredOnRealPosRef = useRef(false);
+  const pendingFocusStationRef = useRef(null);
+
+  useEffect(() => {
+    return () => {
+      if (malfunctionNoticeTimerRef.current) window.clearTimeout(malfunctionNoticeTimerRef.current);
+    };
+  }, []);
+
+  /** Menghapus rute aktif dan menutup panel navigasi peta. */
+  const clearRoute = useCallback(() => {
+    routeAbortRef.current?.abort();
+    routeAbortRef.current = null;
+    if (routeLayerRef.current && mapRef.current) {
+      mapRef.current.removeLayer(routeLayerRef.current);
+    }
+    routeLayerRef.current = null;
+    setRoute(null);
+    setRouteStatus("idle");
+    setRouteError("");
+  }, []);
+
+  /** Memusatkan peta dan membuka detail station yang dipilih. */
+  const handleFocusStation = useCallback((s) => {
+    const map = mapRef.current;
+    if (map) map.flyTo([s.lat, s.lng], 16);
+    setSelectedStationId(s.id_location);
+    markersRef.current[s.id_location]?.openPopup();
+  }, []);
+
+  /** Mengambil riwayat transaksi untuk daftar dan panel invoice. */
+  const fetchTransactionHistory = useCallback(async () => {
+    setHistoryLoading(true);
+    setHistoryError("");
+    try {
+      const data = await getPaymentHistory();
+      setTransactionHistory(Array.isArray(data) ? data : []);
+    } catch (err) {
+      console.error("Gagal memuat riwayat transaksi:", err);
+      setHistoryError(
+        extractErrorMessage(err, "Gagal memuat riwayat transaksi."),
+      );
+    } finally {
+      setHistoryLoading(false);
+    }
+  }, []);
 
   const openInterruptModal = async () => {
     if (!activeSession || pausingSession) return;
@@ -352,10 +416,8 @@ export default function DriverDashboard({
             } catch {
               // ignore
             }
-                        setShowInterruptModal(false);
-                        setInterruptReason("");
-                        setInterruptPresets([]);
-                          setInterruptPresets([]);
+            setShowInterruptModal(false);
+            setInterruptReason("");
             setInterruptPresets([]);
             setSessionNotice("Sesi dilanjutkan otomatis karena batas waktu jeda habis.");
             if (activeSession?.id_session) {
@@ -375,8 +437,11 @@ export default function DriverDashboard({
     return () => clearInterval(timer);
   }, [showInterruptModal, pauseCountdown, activeSession]);
 
+  const interruptSessionId = activeSession?.id_session ?? null;
+
   useEffect(() => {
     if (!showInterruptModal) return undefined;
+    const triggerNode = interruptTriggerRef.current;
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     const focusTimer = setTimeout(() => {
@@ -386,16 +451,16 @@ export default function DriverDashboard({
     const handleKeyDown = (event) => {
       if (event.key === "Escape" && !stoppingSession) {
         (async () => {
-          if (activeSession?.id_session) {
+          if (interruptSessionId) {
             try {
-              await resumeChargingSession(activeSession.id_session);
+              await resumeChargingSession(interruptSessionId);
             } catch {
               // ignore
             }
           }
           setShowInterruptModal(false);
           setInterruptReason("");
-          if (activeSession?.id_session) {
+          if (interruptSessionId) {
             try {
               const refreshed = await getActiveChargingSession();
               if (refreshed) setActiveSession(refreshed);
@@ -425,24 +490,9 @@ export default function DriverDashboard({
       document.body.style.overflow = previousOverflow;
       clearTimeout(focusTimer);
       document.removeEventListener("keydown", handleKeyDown);
-      interruptTriggerRef.current?.focus();
+      triggerNode?.focus();
     };
-  }, [showInterruptModal, stoppingSession]);
-  const [sessionSyncError, setSessionSyncError] = useState("");
-  const [sessionNotice, setSessionNotice] = useState("");
-  const [malfunctionNotice, setMalfunctionNotice] = useState("");
-  const [sessionStoppedNotice, setSessionStoppedNotice] = useState(false);
-  const malfunctionNoticeTimerRef = useRef(null);
-
-  useEffect(() => {
-    return () => {
-      if (malfunctionNoticeTimerRef.current) window.clearTimeout(malfunctionNoticeTimerRef.current);
-    };
-  }, []);
-  const [elapsed, setElapsed] = useState(0);
-  const [selectedStationId, setSelectedStationId] = useState(null);
-  const [showSessionStatus, setShowSessionStatus] = useState(!!DUMMY_ACTIVE_SESSION);
-  const [showSettings, setShowSettings] = useState(false);
+  }, [showInterruptModal, stoppingSession, interruptSessionId]);
 
   const [wallet, setWallet] = useState(null);
   const [walletLoading, setWalletLoading] = useState(true);
@@ -457,7 +507,7 @@ export default function DriverDashboard({
       return nextHidden;
     });
   /** Memuat saldo dompet dan status perlindungan PIN. */
-  const fetchWallet = async () => {
+  const fetchWallet = useCallback(async () => {
     try {
       const data = await getWallet();
       setWallet(data);
@@ -466,10 +516,23 @@ export default function DriverDashboard({
     } finally {
       setWalletLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
-    fetchWallet();
+    let cancelled = false;
+    getWallet()
+      .then((data) => {
+        if (!cancelled) setWallet(data);
+      })
+      .catch((err) => {
+        console.error("Gagal memuat data dompet:", err);
+      })
+      .finally(() => {
+        if (!cancelled) setWalletLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const [profile, setProfile] = useState(null);
@@ -491,7 +554,21 @@ export default function DriverDashboard({
   };
 
   useEffect(() => {
-    fetchProfile();
+    let cancelled = false;
+    getProfile()
+      .then((data) => {
+        if (!cancelled) setProfile(data);
+      })
+      .catch((err) => {
+        console.error("Gagal memuat profil:", err);
+        if (!cancelled) setProfileError(extractErrorMessage(err, "Gagal memuat profil."));
+      })
+      .finally(() => {
+        if (!cancelled) setProfileLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const [isEditingProfile, setIsEditingProfile] = useState(false);
@@ -580,7 +657,9 @@ export default function DriverDashboard({
 
   const [settingsScreen, setSettingsScreen] = useState("menu");
   const [driverPosition, setDriverPosition] = useState(null);
-  const [locationStatus, setLocationStatus] = useState("locating");
+  const [locationStatus, setLocationStatus] = useState(() =>
+    "geolocation" in navigator ? "locating" : "unsupported",
+  );
   const [chargingSettings, setChargingSettings] = useState({
     require_arrival: true,
     arrival_radius_m: ARRIVAL_RADIUS_M,
@@ -601,31 +680,35 @@ export default function DriverDashboard({
   };
 
   useEffect(() => {
-    fetchVehicles();
+    let cancelled = false;
+    getVehicles()
+      .then((data) => {
+        if (!cancelled) setVehicles(Array.isArray(data) ? data : []);
+      })
+      .catch((err) => {
+        console.error("Gagal memuat kendaraan:", err);
+      })
+      .finally(() => {
+        if (!cancelled) setVehiclesLoading(false);
+      });
     /** Menyegarkan daftar kendaraan saat tab aplikasi kembali aktif. */
     const onFocus = () => fetchVehicles(true);
     window.addEventListener("focus", onFocus);
-    return () => window.removeEventListener("focus", onFocus);
+    return () => {
+      cancelled = true;
+      window.removeEventListener("focus", onFocus);
+    };
   }, []);
 
-  useEffect(() => {
-    if (vehiclesLoading) return;
-    const stillExists = vehicles.some((v) => v.id_vehicle === activeVehicleId);
-    if (!stillExists) {
-      setActiveVehicleId(vehicles[0]?.id_vehicle ?? null);
-    }
-  }, [vehicles, vehiclesLoading, activeVehicleId]);
-
-  useEffect(() => {
-    if (activeVehicleId)
-      localStorage.setItem(ACTIVE_VEHICLE_KEY, String(activeVehicleId));
-  }, [activeVehicleId]);
-
   const activeVehicle =
-    vehicles.find((v) => v.id_vehicle === activeVehicleId) ?? null;
-  const posKey = driverPosition
-    ? `${driverPosition.lat.toFixed(2)},${driverPosition.lng.toFixed(2)}`
-    : "unknown";
+    vehicles.find((v) => v.id_vehicle === activeVehicleId) ??
+    (!vehiclesLoading ? (vehicles[0] ?? null) : null);
+  const resolvedActiveVehicleId = activeVehicle?.id_vehicle ?? null;
+
+  useEffect(() => {
+    if (resolvedActiveVehicleId)
+      localStorage.setItem(ACTIVE_VEHICLE_KEY, String(resolvedActiveVehicleId));
+  }, [resolvedActiveVehicleId]);
 
   // Normalisasi stasiun untuk menghitung port dan ringkasan konektor yang kompatibel
   const stations = useMemo(
@@ -667,7 +750,7 @@ export default function DriverDashboard({
           tipe_konektor_list: uniqueConnectors,
         };
       }),
-    [rawStations, posKey, locationStatus],
+    [rawStations, driverPosition, locationStatus],
   );
 
   useEffect(() => {
@@ -752,17 +835,20 @@ export default function DriverDashboard({
       stationsLoading ||
       locationStatus !== "live"
     )
-      return;
+      return undefined;
     const station = stations.find(
       (item) =>
         String(item.id_location) === String(resumeChargingContext.stationId),
     );
-    if (station && !isStationClosed(station)) {
-      setSelectedStationId(station.id_location);
-      setStartPortId(resumeChargingContext.portId ?? null);
-      setShowStartCharging(true);
-    }
-    onResumeChargingHandled?.();
+    const timer = window.setTimeout(() => {
+      if (station && !isStationClosed(station)) {
+        setSelectedStationId(station.id_location);
+        setStartPortId(resumeChargingContext.portId ?? null);
+        setShowStartCharging(true);
+      }
+      onResumeChargingHandled?.();
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, [
     resumeChargingContext,
     stations,
@@ -779,6 +865,8 @@ export default function DriverDashboard({
     (distToSelectedM != null &&
       distToSelectedM <= chargingSettings.arrival_radius_m);
 
+  const [chargingSettingsLoaded, setChargingSettingsLoaded] = useState(false);
+  void chargingSettingsLoaded;
   /** Memuat kebijakan kedatangan yang sama dengan aturan validasi server. */
   useEffect(() => {
     let cancelled = false;
@@ -789,6 +877,7 @@ export default function DriverDashboard({
             require_arrival: settings.require_arrival ?? true,
             arrival_radius_m: settings.arrival_radius_m ?? ARRIVAL_RADIUS_M,
           });
+          setChargingSettingsLoaded(true);
         }
       })
       .catch((error) => {
@@ -799,18 +888,6 @@ export default function DriverDashboard({
       cancelled = true;
     };
   }, []);
-
-  const [route, setRoute] = useState(null);
-  const [routeStatus, setRouteStatus] = useState("idle");
-  const [routeError, setRouteError] = useState("");
-  const routeLayerRef = useRef(null);
-  const routeAbortRef = useRef(null);
-  const mapNodeRef = useRef(null);
-  const mapRef = useRef(null);
-  const markersRef = useRef({});
-  const driverMarkerRef = useRef(null);
-  const hasCenteredOnRealPosRef = useRef(false);
-  const pendingFocusStationRef = useRef(null);
 
   const filteredStations = stations
     .filter((station) => {
@@ -918,7 +995,6 @@ export default function DriverDashboard({
 
   useEffect(() => {
     if (!("geolocation" in navigator)) {
-      setLocationStatus("unsupported");
       return;
     }
     const watchId = navigator.geolocation.watchPosition(
@@ -988,7 +1064,11 @@ export default function DriverDashboard({
     });
   }, [connectorFilter, filteredStations]); // Ubah dependency dari stations ke filteredStations
 
+  const prevSelectedStationIdRef = useRef(selectedStationId);
+
   useEffect(() => {
+    if (prevSelectedStationIdRef.current === selectedStationId) return;
+    prevSelectedStationIdRef.current = selectedStationId;
     if (
       routeLayerRef.current ||
       routeAbortRef.current ||
@@ -996,7 +1076,7 @@ export default function DriverDashboard({
     ) {
       clearRoute();
     }
-  }, [selectedStationId]);
+  }, [selectedStationId, routeStatus, clearRoute]);
 
   useEffect(() => () => routeAbortRef.current?.abort(), []);
 
@@ -1019,7 +1099,7 @@ export default function DriverDashboard({
       }
     }, 80);
     return () => clearTimeout(id);
-  }, [view]);
+  }, [view, handleFocusStation]);
 
   const activeSessionId = activeSession?.id_session;
   const simulatedFailureRef = useRef(null);
@@ -1172,25 +1252,29 @@ export default function DriverDashboard({
     return [pageRows.slice(0, splitIndex), pageRows.slice(splitIndex)];
   }, [filteredTransactionHistory, historyPage]);
 
-  /** Mengambil riwayat transaksi untuk daftar dan panel invoice. */
-  const fetchTransactionHistory = async () => {
-    setHistoryLoading(true);
-    setHistoryError("");
-    try {
-      const data = await getPaymentHistory();
-      setTransactionHistory(Array.isArray(data) ? data : []);
-    } catch (err) {
-      console.error("Gagal memuat riwayat transaksi:", err);
-      setHistoryError(
-        extractErrorMessage(err, "Gagal memuat riwayat transaksi."),
-      );
-    } finally {
-      setHistoryLoading(false);
-    }
-  };
-
   useEffect(() => {
-    fetchTransactionHistory();
+    let cancelled = false;
+    getPaymentHistory()
+      .then((data) => {
+        if (!cancelled) {
+          setTransactionHistory(Array.isArray(data) ? data : []);
+          setHistoryError("");
+        }
+      })
+      .catch((err) => {
+        console.error("Gagal memuat riwayat transaksi:", err);
+        if (!cancelled) {
+          setHistoryError(
+            extractErrorMessage(err, "Gagal memuat riwayat transaksi."),
+          );
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setHistoryLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   // Sesi selesai / dibatalkan: tampilkan invoice, segarkan saldo, port, dan riwayat.
@@ -1470,31 +1554,10 @@ export default function DriverDashboard({
     );
   };
 
-  /** Memusatkan peta dan membuka detail station yang dipilih. */
-  const handleFocusStation = (s) => {
-    const map = mapRef.current;
-    if (map) map.flyTo([s.lat, s.lng], 16);
-    setSelectedStationId(s.id_location);
-    markersRef.current[s.id_location]?.openPopup();
-  };
-
   /** Menutup detail station dan meminta tampilan rute menuju station. */
   const handleRouteFromDetail = (station) => {
     setDetailStationId(null);
     handleShowRoute(station);
-  };
-
-  /** Menghapus rute aktif dan menutup panel navigasi peta. */
-  const clearRoute = () => {
-    routeAbortRef.current?.abort();
-    routeAbortRef.current = null;
-    if (routeLayerRef.current && mapRef.current) {
-      mapRef.current.removeLayer(routeLayerRef.current);
-    }
-    routeLayerRef.current = null;
-    setRoute(null);
-    setRouteStatus("idle");
-    setRouteError("");
   };
 
   /** Mengambil rute berkendara dan menampilkannya pada peta dashboard. */
@@ -1661,7 +1724,7 @@ export default function DriverDashboard({
                   <div className="home-vehicle-selection-row">
                     <select
                       className="home-vehicle-select"
-                      value={activeVehicleId ?? ""}
+                      value={resolvedActiveVehicleId ?? ""}
                       onChange={(event) =>
                         setActiveVehicleId(Number(event.target.value))
                       }

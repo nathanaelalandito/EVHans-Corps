@@ -70,7 +70,20 @@ export default function KelolaKendaraan({ onBack }) {
     };
 
     useEffect(() => {
-        loadVehicles();
+        let cancelled = false;
+        getVehicles()
+            .then((data) => {
+                if (!cancelled) setVehicles(Array.isArray(data) ? data : []);
+            })
+            .catch((err) => {
+                if (!cancelled) setLoadError(extractErrorMessage(err, 'Gagal memuat daftar kendaraan.'));
+            })
+            .finally(() => {
+                if (!cancelled) setLoading(false);
+            });
+        return () => {
+            cancelled = true;
+        };
     }, []);
 
     // Toast hilang otomatis.

@@ -45,33 +45,46 @@ export default function ProfilOps({
     const [autoRefreshInterval, setAutoRefreshInterval] = useState(30);
 
     /** Mengambil data profil operator beserta informasi penugasannya. */
-    const fetchProfileData = async () => {
-        setLoading(true);
+    const syncProfileData = async (isCancelled = () => false) => {
         try {
             const token = getStoredToken();
             const headers = { Authorization: `Bearer ${token}` };
 
             // 1. Ambil data profil operator
             const response = await axios.get('http://127.0.0.1:8000/api/operator/profile', { headers });
+            if (isCancelled()) return;
             setProfileData(response.data.data || null);
 
             // 2. Ambil data notifikasi aktif stasiun
             const resNotif = await axios.get('http://127.0.0.1:8000/api/operator/dashboard', { headers });
-            if (resNotif.data?.data) {
+            if (!isCancelled() && resNotif.data?.data) {
                 setCriticalAlerts(resNotif.data.data.criticalAlerts || []);
                 setTransactionAlerts([
                     { id: 1, kode: 'TRX-8821', user: 'Driver B 1234 XYZ', desc: 'Gagal verifikasi saldo e-wallet.', time: 'Baru saja' }
                 ]);
             }
         } catch (error) {
-            console.error("Gagal memuat profil operator:", error);
+            if (!isCancelled()) {
+                console.error("Gagal memuat profil operator:", error);
+            }
         } finally {
-            setLoading(false);
+            if (!isCancelled()) {
+                setLoading(false);
+            }
         }
     };
 
+    const fetchProfileData = async () => {
+        setLoading(true);
+        await syncProfileData();
+    };
+
     useEffect(() => {
-        fetchProfileData();
+        let cancelled = false;
+        void syncProfileData(() => cancelled);
+        return () => {
+            cancelled = true;
+        };
     }, []);
 
     // Aksi: Terima Malfungsi -> Ubah Status Charger ke Maintenance

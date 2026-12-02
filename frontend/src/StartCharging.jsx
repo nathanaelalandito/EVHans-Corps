@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { FiBarChart2, FiCheck, FiZap } from 'react-icons/fi';
 import './startCharging.css';
 import { getStationDetail, konektorLabel, sameConnector, portStatusLabel, chargerStatusLabel } from './api/station';
@@ -79,18 +79,18 @@ export default function StartCharging({ station, vehicle, position, initialPortI
     }, [station.id_location]);
 
     /** Menutup wizard dan melepas efek antarmuka yang sedang aktif. */
-    const handleClose = () => {
+    const handleClose = useCallback(() => {
         if (busy) return;
         if (session) onStarted(session);
         else onClose();
-    };
+    }, [busy, session, onStarted, onClose]);
 
     useEffect(() => {
         /** Menutup wizard saat tombol Escape ditekan. */
         const onKey = (e) => e.key === 'Escape' && handleClose();
         window.addEventListener('keydown', onKey);
         return () => window.removeEventListener('keydown', onKey);
-    }, [busy, session]);
+    }, [handleClose]);
 
     const connector = vehicle?.tipe_konektor ?? null;
 
@@ -119,14 +119,9 @@ export default function StartCharging({ station, vehicle, position, initialPortI
         return ports;
     }, [detail, connector]);
 
-    const chosenPort = availablePorts.find((p) => p.id_port === selectedPortId) ?? null;
-
-    // Kalau hanya ada satu port yang cocok, langsung pilih otomatis
-    useEffect(() => {
-        if (availablePorts.length === 1 && selectedPortId == null) {
-            setSelectedPortId(availablePorts[0].id_port);
-        }
-    }, [availablePorts, selectedPortId]);
+    // Kalau hanya ada satu port yang cocok, langsung pilih otomatis sebagai nilai turunan.
+    const activePortId = selectedPortId ?? (availablePorts.length === 1 ? availablePorts[0].id_port : null);
+    const chosenPort = availablePorts.find((p) => p.id_port === activePortId) ?? null;
 
     const minKwh = prep?.min_target_kwh ?? 0.5;
     const maxKwh = prep?.max_target_kwh ?? 100;
@@ -151,12 +146,12 @@ export default function StartCharging({ station, vehicle, position, initialPortI
     // Langkah 2 -> 3: Kirim id_port ke backend untuk validasi & ambil SOC awal
     /** Memastikan port/kendaraan valid sebelum menghitung estimasi. */
     const handlePlugged = async () => {
-        if (!vehicle || selectedPortId == null || busy) return;
+        if (!vehicle || activePortId == null || busy) return;
         setBusy(true);
         setError('');
         try {
             const result = await prepareCharging({
-                id_port: selectedPortId, // Menggunakan id_port
+                id_port: activePortId, // Menggunakan id_port
                 id_vehicle: vehicle.id_vehicle,
                 latitude: position.lat,
                 longitude: position.lng,
@@ -180,7 +175,7 @@ export default function StartCharging({ station, vehicle, position, initialPortI
         setError('');
         try {
             const result = await estimateCharging({
-                id_port: selectedPortId,
+                id_port: activePortId,
                 id_vehicle: vehicle.id_vehicle,
                 soc_awal: prep.soc_awal,
                 target_kwh: kwhNum,
@@ -202,7 +197,7 @@ export default function StartCharging({ station, vehicle, position, initialPortI
         setError('');
         try {
             const started = await startCharging({
-                id_port: selectedPortId,
+                id_port: activePortId,
                 id_vehicle: vehicle.id_vehicle,
                 soc_awal: prep.soc_awal,
                 target_kwh: estimate.target_kwh,
@@ -220,7 +215,7 @@ export default function StartCharging({ station, vehicle, position, initialPortI
                 backToPortStep();
             } else if (kode === 'saldo_tidak_cukup') {
                 estimateCharging({
-                    id_port: selectedPortId,
+                    id_port: activePortId,
                     id_vehicle: vehicle.id_vehicle,
                     soc_awal: prep.soc_awal,
                     target_kwh: estimate.target_kwh,
@@ -306,8 +301,8 @@ export default function StartCharging({ station, vehicle, position, initialPortI
                                             <button
                                                 type="button"
                                                 role="radio"
-                                                aria-checked={selectedPortId === p.id_port}
-                                                className={`sd-port sc-port ${selectedPortId === p.id_port ? 'selected' : ''}`}
+                                                aria-checked={activePortId === p.id_port}
+                                                className={`sd-port sc-port ${activePortId === p.id_port ? 'selected' : ''}`}
                                                 onClick={() => setSelectedPortId(p.id_port)}
                                             >
                                                 <span className="sd-port-main">
@@ -537,7 +532,7 @@ export default function StartCharging({ station, vehicle, position, initialPortI
                         <button
                             className="sd-primary sc-submit"
                             onClick={() => goTo('plug')}
-                            disabled={!vehicle || selectedPortId == null}
+                            disabled={!vehicle || activePortId == null}
                         >
                             Lanjut
                         </button>

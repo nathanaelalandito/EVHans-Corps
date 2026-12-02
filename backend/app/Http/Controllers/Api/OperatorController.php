@@ -12,6 +12,7 @@ use App\Models\Tarif;
 use App\Services\NotificationService;
 use App\Services\TariffScheduleService;
 use Carbon\Carbon;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -573,13 +574,50 @@ class OperatorController extends Controller
         }
 
         $hasActiveSession = ChargingSession::where('id_charger', $id)
-            ->where('status', 'Berlangsung')
+            ->whereIn('status', ChargingSession::AKTIF)
             ->exists();
         if ($hasActiveSession) {
             return response()->json(['message' => 'Tidak dapat menghapus mesin karena masih ada sesi charging aktif.'], 409);
         }
 
-        DB::table('charger')->where('id_charger', $id)->delete();
+        try {
+            DB::transaction(function () use ($request, $assignment, $charger, $id): void {
+                $sessionIds = DB::table('charging_session')
+                    ->where('id_charger', $id)
+                    ->pluck('id_session')
+                    ->all();
+
+                DB::table('error_log')
+                    ->where(function ($query) use ($id, $sessionIds): void {
+                        $query->where('id_charger', $id);
+                        if ($sessionIds !== []) {
+                            $query->orWhereIn('id_session', $sessionIds);
+                        }
+                    })
+                    ->delete();
+
+                AuditLog::create([
+                    'id_user' => $request->user()->id_user,
+                    'id_location' => $assignment->id_location,
+                    'aksi' => 'hapus_charger',
+                    'entitas' => 'charger',
+                    'id_entitas' => (string) $id,
+                    'data_sebelum' => [
+                        'kode_perangkat' => $charger->kode_perangkat,
+                        'merek_model' => $charger->merek_model,
+                        'kap_tot_kw' => $charger->kap_tot_kw,
+                        'status_mesin' => $charger->status_mesin,
+                    ],
+                    'data_sesudah' => null,
+                ]);
+
+                DB::table('charger')->where('id_charger', $id)->delete();
+            });
+        } catch (QueryException) {
+            return response()->json([
+                'message' => 'Charger belum dapat dihapus karena masih memiliki data terkait. Jalankan migrasi terbaru lalu coba lagi.',
+            ], 409);
+        }
 
         return response()->json(['status' => 'success', 'message' => 'Mesin charger berhasil dihapus.']);
     }
