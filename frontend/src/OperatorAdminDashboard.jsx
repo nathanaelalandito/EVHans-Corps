@@ -52,6 +52,16 @@ function readableStatus(value) {
     return String(value || '-').replaceAll('_', ' ');
 }
 
+/** Menentukan nomor port berikutnya dari nomor numerik terbesar pada charger. */
+function nextPortNumber(ports) {
+    let maxNumber = 0;
+    (ports || []).forEach((port) => {
+        const match = /^Port\s+(\d+)$/i.exec(String(port.nomor_port || '').trim());
+        if (match) maxNumber = Math.max(maxNumber, Number(match[1]));
+    });
+    return `Port ${maxNumber + 1}`;
+}
+
 /** Menampilkan waktu ISO dari backend dalam format lokal Indonesia. */
 function formatDateTime(value) {
     if (!value) return '-';
@@ -966,7 +976,7 @@ export default function OperatorAdminDashboard({ user, onLogout }) {
         e.preventDefault();
         const values = new FormData(e.currentTarget);
         try {
-            await createPort(charger.id_charger, { nomor_port: values.get('nomor_port'), tipe_konektor: values.get('tipe_konektor'), tipe_charging: values.get('tipe_charging'), daya_maks_kw: Number(values.get('daya_maks_kw')), alasan: values.get('alasan') });
+            await createPort(charger.id_charger, { tipe_konektor: values.get('tipe_konektor'), tipe_charging: values.get('tipe_charging'), daya_maks_kw: Number(values.get('daya_maks_kw')), alasan: values.get('alasan') });
             setAddingPortFor(null);
             await fetchDashboard();
             setFeedback('Port berhasil ditambahkan.');
@@ -1471,7 +1481,7 @@ export default function OperatorAdminDashboard({ user, onLogout }) {
                                             )}
                                             <div className="ops-port-list">
                                                 <div className="ops-port-list-title"><strong>Port dan konektor</strong><span>{charger.ports?.length ?? 0} port</span><button className="ops-button-secondary" type="button" onClick={() => setAddingPortFor(addingPortFor === charger.id_charger ? null : charger.id_charger)}><FaPlus aria-hidden="true" /> Tambah Port</button></div>
-                                                {addingPortFor === charger.id_charger && <form className="ops-technical-form" onSubmit={(e) => submitNewPort(e, charger)}><label>Nomor port<input name="nomor_port" required /></label><label>Tipe konektor<select name="tipe_konektor"><option value="ccs2">CCS2</option><option value="type_2">Type 2</option><option value="chademo">CHAdeMO</option><option value="gbt">GB/T</option></select></label><label>Mode<select name="tipe_charging"><option value="DC">DC</option><option value="AC">AC</option></select></label><label>Daya maksimum (kW)<input name="daya_maks_kw" type="number" min="1" step="0.1" required /></label><label>Alasan penambahan<input name="alasan" minLength={5} maxLength={500} required placeholder="Alasan pencatatan port baru" /></label><div className="ops-form-actions"><button className="ops-button-primary" type="submit">Simpan Port</button><button className="ops-button-secondary" type="button" onClick={() => setAddingPortFor(null)}>Batal</button></div></form>}
+                                                {addingPortFor === charger.id_charger && <form className="ops-technical-form" onSubmit={(e) => submitNewPort(e, charger)}><label>Nomor port <span>(otomatis)</span><input value={nextPortNumber(charger.ports)} readOnly aria-readonly="true" /></label><label>Tipe konektor<select name="tipe_konektor"><option value="ccs2">CCS2</option><option value="type_2">Type 2</option><option value="chademo">CHAdeMO</option><option value="gbt">GB/T</option></select></label><label>Mode<select name="tipe_charging"><option value="DC">DC</option><option value="AC">AC</option></select></label><label>Daya maksimum (kW)<input name="daya_maks_kw" type="number" min="1" step="0.1" required /></label><label>Alasan penambahan<input name="alasan" minLength={5} maxLength={500} required placeholder="Alasan pencatatan port baru" /></label><div className="ops-form-actions"><button className="ops-button-primary" type="submit">Simpan Port</button><button className="ops-button-secondary" type="button" onClick={() => setAddingPortFor(null)}>Batal</button></div></form>}
                                                 {(charger.ports ?? []).map((port) => (
                                                     <article className="ops-port-row" key={port.id_port}>
                                                         <div><strong>{port.nomor_port} · {readableStatus(port.status_port)}</strong><span>{port.tipe_konektor} · {port.tipe_charging} · {port.daya_maks_kw} kW</span></div>
