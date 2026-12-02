@@ -1654,7 +1654,7 @@ export default function DriverDashboard({
       (charger.ports ?? []).map((port) => ({
         ...port,
         kode_perangkat: charger.kode_perangkat,
-        daya_kw: port.daya_kw ?? charger.daya_kw,
+        daya_kw: port.daya_maks_kw ?? charger.kap_tot_kw ?? 0,
         status:
           charger.status_mesin !== "Active"
             ? charger.status_mesin
@@ -2960,10 +2960,7 @@ export default function DriverDashboard({
                                     </strong>
                                     <span>
                                       {konektorLabel(charger.tipe_konektor)} ·{" "}
-                                      {charger.daya_kw ??
-                                        charger.daya_kw_max ??
-                                        0}{" "}
-                                      kW
+                                      {charger.daya_kw ?? 0} kW
                                     </span>
                                   </span>
                                   <span
