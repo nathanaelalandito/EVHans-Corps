@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { FiArrowLeft, FiCheck, FiEdit2, FiPlus, FiTrash2, FiTruck, FiZap } from 'react-icons/fi';
 import './kelolaKendaraan.css';
 import './kelolaKendaraanEV.css';
+import LoadingButton from './components/LoadingButton';
 import { getVehicles, createVehicle, updateVehicle, deleteVehicle } from './api/vehicle';
 
 // Pilihan tipe konektor — value harus sama persis dengan enum di backend
@@ -394,9 +395,14 @@ export default function KelolaKendaraan({ onBack }) {
                             <button type="button" className="kk-btn-secondary" onClick={closeForm} disabled={submitting}>
                                 Batal
                             </button>
-                            <button type="submit" className="kk-btn-primary" disabled={submitting}>
-                                {submitting ? 'Menyimpan…' : 'Simpan'}
-                            </button>
+                            <LoadingButton
+                                type="submit"
+                                className="kk-btn-primary"
+                                loading={submitting}
+                                loadingText="Menyimpan…"
+                            >
+                                Simpan
+                            </LoadingButton>
                         </div>
                     </form>
                 </div>
@@ -423,14 +429,15 @@ export default function KelolaKendaraan({ onBack }) {
                             >
                                 Batal
                             </button>
-                            <button
+                            <LoadingButton
                                 type="button"
                                 className="kk-btn-danger"
                                 onClick={handleDelete}
-                                disabled={deleting}
+                                loading={deleting}
+                                loadingText="Menghapus…"
                             >
-                                {deleting ? 'Menghapus…' : 'Hapus'}
-                            </button>
+                                Hapus
+                            </LoadingButton>
                         </div>
                     </div>
                 </div>

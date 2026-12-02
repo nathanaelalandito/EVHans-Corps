@@ -3,6 +3,7 @@ import { FiCheck, FiEye, FiEyeOff } from 'react-icons/fi';
 import './welcome.css';
 import logoECH from './assets/Gemini_Generated_Image_8581rg8581rg8581.jfif.jpeg'; // Sesuaikan lokasi logo kamu
 import { login } from './api/auth';
+import LoadingButton from './components/LoadingButton';
 
 /** Layar awal yang menyediakan akses ke login dan registrasi pengemudi. */
 export default function Welcome({ onNavigateToRegister, onLoginSuccess, registrationMessage }) {
@@ -114,9 +115,14 @@ export default function Welcome({ onNavigateToRegister, onLoginSuccess, registra
                         {errors.password && <span id="welcome-password-error" className="welcome-error">{errors.password[0]}</span>}
                     </div>
 
-                    <button type="submit" className="btn-primary" disabled={loading}>
-                        {loading ? 'Memproses...' : 'Masuk'}
-                    </button>
+                    <LoadingButton
+                        type="submit"
+                        className="btn-primary"
+                        loading={loading}
+                        loadingText="Memproses..."
+                    >
+                        Masuk
+                    </LoadingButton>
                 </form>
 
                     <p className="auth-register">

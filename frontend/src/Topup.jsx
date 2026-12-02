@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createTopup, getTopup, getTopupMethods, simulatePayTopup } from './api/Topup';
 import { verifyPin } from './api/wallet';
+import LoadingButton from './components/LoadingButton';
 import { shouldShowTopupPollRetry } from './utils/topupPolling';
 import './Topup.css';
 
@@ -330,9 +331,14 @@ export default function TopUp({ phoneNumber, onBack, onDone, wallet, skipPinConf
         )}
 
         {import.meta.env.DEV && !expired && (
-          <button className="tu-btn" onClick={handleSimulate} disabled={loading}>
-            {loading ? 'Memproses pembayaran…' : 'Simulasi bayar'}
-          </button>
+          <LoadingButton
+            className="tu-btn"
+            onClick={handleSimulate}
+            loading={loading}
+            loadingText="Memproses pembayaran…"
+          >
+            Simulasi bayar
+          </LoadingButton>
         )}
       </div>
     );
@@ -439,22 +445,30 @@ export default function TopUp({ phoneNumber, onBack, onDone, wallet, skipPinConf
             onChange={(event) => setPin(event.target.value.replace(/\D/g, '').slice(0, 6))}
             autoFocus
           />
-          <button className="tu-btn" type="submit" disabled={loading || pin.length !== 6}>
-            {loading ? 'Memeriksa PIN…' : 'Konfirmasi & Lanjut Bayar'}
-          </button>
+          <LoadingButton
+            className="tu-btn"
+            type="submit"
+            loading={loading}
+            loadingText="Memeriksa PIN…"
+            disabled={pin.length !== 6}
+          >
+            Konfirmasi &amp; Lanjut Bayar
+          </LoadingButton>
           <button className="tu-text-btn" type="button" onClick={() => { setShowPinPrompt(false); setPin(''); setError(''); }}>
             Kembali ke ringkasan
           </button>
         </form>
       ) : (
         <>
-          <button
+          <LoadingButton
             className="tu-btn"
-            disabled={!method || !amountValid || loading || !walletActive}
+            loading={loading}
+            loadingText="Memproses…"
+            disabled={!method || !amountValid || !walletActive}
             onClick={handleCreate}
           >
-            {loading ? 'Memproses…' : 'Lanjut Bayar'}
-          </button>
+            Lanjut Bayar
+          </LoadingButton>
           <button type="button" className="tu-text-btn" onClick={onManagePin}>
             Kelola PIN
           </button>

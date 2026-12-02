@@ -177,7 +177,7 @@ function StationMapPicker({ value, onChange }) {
         <div className="ops-map-picker-wrap">
             <div className="ops-map-search">
                 <label htmlFor="ops-map-location-search">Cari alamat atau nama tempat</label>
-                <div><input id="ops-map-location-search" value={locationQuery} onChange={(event) => setLocationQuery(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') searchLocation(event); }} placeholder="Contoh: Jalan Laksda Adisucipto, Yogyakarta" /><button type="button" className="ops-button-primary" onClick={() => searchLocation()} disabled={locationSearchBusy}>{locationSearchBusy ? 'Mencari…' : 'Cari lokasi'}</button></div>
+                <div><input id="ops-map-location-search" name="station-location-search" autoComplete="off" value={locationQuery} onChange={(event) => setLocationQuery(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') searchLocation(event); }} placeholder="Contoh: Jalan Laksda Adisucipto, Yogyakarta" /><button type="button" className="ops-button-primary" onClick={() => searchLocation()} disabled={locationSearchBusy}>{locationSearchBusy ? 'Mencari…' : 'Cari lokasi'}</button></div>
                 <small>Pencarian dilakukan setelah menekan tombol. Pilih hasil untuk memindahkan pin.</small>
             </div>
             {locationSearchError && <p className="ops-map-search-message" role="status">{locationSearchError}</p>}
@@ -1247,10 +1247,10 @@ export default function OperatorAdminDashboard({ user, onLogout }) {
                                     {stationCreationNewOperatorOpen && <div className="ops-new-operator-card">
                                         <div className="ops-form-title"><strong>Akun Operator baru</strong><span>Akun dan penugasannya akan dibuat bersamaan saat station disimpan.</span></div>
                                         <div className="ops-edit-grid">
-                                            <label>Nama lengkap<input required value={stationCreationNewOperator.nama_lengkap} onChange={(event) => setStationCreationNewOperator((form) => ({ ...form, nama_lengkap: event.target.value }))} /></label>
-                                            <label>Email Operator<div className="ops-email-input"><input required type="text" inputMode="email" name="operator-email-station" autoComplete="off" autoCapitalize="none" spellCheck={false} maxLength={64} pattern="[a-z0-9][a-z0-9._-]*" title="Gunakan huruf, angka, titik, garis bawah, atau tanda hubung." placeholder="nama.pengguna" value={stationCreationNewOperator.email} onChange={(event) => setStationCreationNewOperator((form) => ({ ...form, email: normalizeOperatorEmailLocalPart(event.target.value) }))} /><span>{OPERATOR_EMAIL_DOMAIN}</span></div></label>
-                                            <label>Password awal<input required type="password" minLength="6" value={stationCreationNewOperator.password} onChange={(event) => setStationCreationNewOperator((form) => ({ ...form, password: event.target.value }))} /></label>
-                                            <label>Nomor telepon<input required type="tel" inputMode="numeric" pattern={PHONE_PATTERN} maxLength={PHONE_MAX_DIGITS} title={PHONE_VALIDATION_MESSAGE} placeholder="08xxxxxxxxxx" value={stationCreationNewOperator.nomor_telepon} onChange={(event) => setStationCreationNewOperator((form) => ({ ...form, nomor_telepon: normalizeOperatorPhone(event.target.value) }))} /></label><small>{PHONE_VALIDATION_MESSAGE}</small>
+                                            <label>Nama lengkap<input required autoComplete="off" value={stationCreationNewOperator.nama_lengkap} onChange={(event) => setStationCreationNewOperator((form) => ({ ...form, nama_lengkap: event.target.value }))} /></label>
+                                            <label>Email Operator<div className="ops-email-input"><input required type="text" inputMode="email" name="new-operator-email-station" autoComplete="off" autoCapitalize="none" spellCheck={false} maxLength={64} pattern="[a-z0-9][a-z0-9._-]*" title="Gunakan huruf, angka, titik, garis bawah, atau tanda hubung." placeholder="nama.pengguna" value={stationCreationNewOperator.email} onChange={(event) => setStationCreationNewOperator((form) => ({ ...form, email: normalizeOperatorEmailLocalPart(event.target.value) }))} /><span>{OPERATOR_EMAIL_DOMAIN}</span></div></label>
+                                            <label>Password awal<input required type="password" name="new-operator-password-station" autoComplete="new-password" minLength="6" value={stationCreationNewOperator.password} onChange={(event) => setStationCreationNewOperator((form) => ({ ...form, password: event.target.value }))} /></label>
+                                            <label>Nomor telepon<input required type="tel" inputMode="numeric" autoComplete="off" pattern={PHONE_PATTERN} maxLength={PHONE_MAX_DIGITS} title={PHONE_VALIDATION_MESSAGE} placeholder="08xxxxxxxxxx" value={stationCreationNewOperator.nomor_telepon} onChange={(event) => setStationCreationNewOperator((form) => ({ ...form, nomor_telepon: normalizeOperatorPhone(event.target.value) }))} /></label><small>{PHONE_VALIDATION_MESSAGE}</small>
                                         </div>
                                     </div>}
                                 </section>}
@@ -1298,7 +1298,7 @@ export default function OperatorAdminDashboard({ user, onLogout }) {
                         </div>
                         <div className="ops-station-filters">
                             <label className="ops-station-search">Cari station
-                                <input type="search" value={stationSearch} onChange={(event) => setStationSearch(event.target.value)} placeholder="Nama atau alamat station" />
+                                <input type="search" name="station-directory-search" autoComplete="off" value={stationSearch} onChange={(event) => setStationSearch(event.target.value)} placeholder="Nama atau alamat station" />
                             </label>
                             <label>Status station
                                 <select value={stationStatusFilter} onChange={(event) => setStationStatusFilter(event.target.value)}>
@@ -1406,7 +1406,7 @@ export default function OperatorAdminDashboard({ user, onLogout }) {
 
                                 {stationDetailTab === 'operators' && isAdmin && <section className="ops-station-operators" aria-label="Kelola petugas station">
                                     <div className="ops-panel-head"><div><h3>Petugas station ini</h3><p>Pilih Operator aktif yang bertugas di {selectedStation.nama_lokasi}. Penugasan mereka di station lain tetap dipertahankan.</p></div><span>{stationOperatorDraft.length} dipilih</span></div>
-                                    <label className="ops-station-search">Cari Operator<input type="search" value={stationOperatorSearch} onChange={(event) => setStationOperatorSearch(event.target.value)} placeholder="Nama, email, atau nomor telepon" /></label>
+                                    <label className="ops-station-search">Cari Operator<input type="search" name="station-operator-search" autoComplete="off" value={stationOperatorSearch} onChange={(event) => setStationOperatorSearch(event.target.value)} placeholder="Nama, email, atau nomor telepon" /></label>
                                     <div className="ops-checkbox-grid ops-station-operator-list">
                                         {(data.operators ?? []).filter((operator) => operator.status_akun === 'Aktif' || stationOperatorDraft.includes(String(operator.id_user))).filter((operator) => `${operator.nama_lengkap} ${operator.email} ${operator.nomor_telepon ?? ''}`.toLocaleLowerCase('id-ID').includes(stationOperatorSearch.trim().toLocaleLowerCase('id-ID'))).map((operator) => {
                                             const selected = stationOperatorDraft.includes(String(operator.id_user));
@@ -1552,13 +1552,13 @@ export default function OperatorAdminDashboard({ user, onLogout }) {
                         <h2>Kelola Akun & Hak Akses Operator</h2>
                         <span>{data.operators.length} akun terdaftar</span>
                     </div>
-                    <form className="ops-form ops-operator-form" onSubmit={submitOperator}>
+                    <form className="ops-form ops-operator-form" autoComplete="off" onSubmit={submitOperator}>
                         <div className="ops-form-title"><strong>Buat akun Operator</strong><span>Setelah akun dibuat, tetapkan petugas dari Detail Station → Petugas.</span></div>
                         {operatorNotice && <div className={`ops-operator-notice is-${operatorNotice.type}`} role={operatorNotice.type === 'error' ? 'alert' : 'status'}>{operatorNotice.message}</div>}
                         <div className="ops-operator-fields">
                             <label>Nama lengkap<input placeholder="Nama Operator" value={operatorForm.nama_lengkap} onChange={(e) => setOperatorForm((p) => ({ ...p, nama_lengkap: e.target.value }))} required /></label>
-                            <label>Email Operator<div className="ops-email-input"><input required type="text" inputMode="email" name="operator-email-admin" autoComplete="off" autoCapitalize="none" spellCheck={false} maxLength={64} pattern="[a-z0-9][a-z0-9._-]*" title="Gunakan huruf, angka, titik, garis bawah, atau tanda hubung." placeholder="nama.pengguna" value={operatorForm.email} onChange={(e) => setOperatorForm((p) => ({ ...p, email: normalizeOperatorEmailLocalPart(e.target.value) }))} /><span>{OPERATOR_EMAIL_DOMAIN}</span></div></label>
-                            <label>Password awal<input placeholder="Minimal 6 karakter" type="password" value={operatorForm.password} onChange={(e) => setOperatorForm((p) => ({ ...p, password: e.target.value }))} required /></label>
+                            <label>Email Operator<div className="ops-email-input"><input required type="text" inputMode="email" name="new-operator-email-admin" autoComplete="off" autoCapitalize="none" spellCheck={false} maxLength={64} pattern="[a-z0-9][a-z0-9._-]*" title="Gunakan huruf, angka, titik, garis bawah, atau tanda hubung." placeholder="nama.pengguna" value={operatorForm.email} onChange={(e) => setOperatorForm((p) => ({ ...p, email: normalizeOperatorEmailLocalPart(e.target.value) }))} /><span>{OPERATOR_EMAIL_DOMAIN}</span></div></label>
+                            <label>Password awal<input placeholder="Minimal 6 karakter" type="password" name="new-operator-password-admin" autoComplete="new-password" value={operatorForm.password} onChange={(e) => setOperatorForm((p) => ({ ...p, password: e.target.value }))} required /></label>
                             <label>Nomor telepon<input type="tel" inputMode="numeric" pattern={PHONE_PATTERN} maxLength={PHONE_MAX_DIGITS} title={PHONE_VALIDATION_MESSAGE} placeholder="08xxxxxxxxxx" value={operatorForm.nomor_telepon} onChange={(e) => setOperatorForm((p) => ({ ...p, nomor_telepon: normalizeOperatorPhone(e.target.value) }))} required /></label><small>{PHONE_VALIDATION_MESSAGE}</small>
                         </div>
                         <button type="submit" className="ops-button-primary" disabled={operatorSubmitting}>{operatorSubmitting ? 'Membuat akun...' : 'Buat akun Operator'}</button>
@@ -1566,7 +1566,7 @@ export default function OperatorAdminDashboard({ user, onLogout }) {
 
                     <section className="ops-operator-directory"><div className="ops-panel-head"><div><h3>Operator terdaftar</h3><p>Cari akun berdasarkan nama, kontak, status, atau station tugas.</p></div><span>{filteredOperators.length} dari {data.operators.length} Operator</span></div>
                         <div className="ops-operator-directory-tools">
-                            <label className="ops-operator-search"><span>Cari Operator</span><div><FaSearch aria-hidden="true" /><input type="search" value={operatorSearch} onChange={(event) => setOperatorSearch(event.target.value)} placeholder="Nama, email, atau nomor telepon" aria-label="Cari Operator" /></div></label>
+                            <label className="ops-operator-search"><span>Cari Operator</span><div><FaSearch aria-hidden="true" /><input type="search" name="operator-directory-search" autoComplete="off" value={operatorSearch} onChange={(event) => setOperatorSearch(event.target.value)} placeholder="Nama, email, atau nomor telepon" aria-label="Cari Operator" /></div></label>
                             <label>Status akun<select value={operatorStatusFilter} onChange={(event) => setOperatorStatusFilter(event.target.value)}><option value="all">Semua status</option><option value="Aktif">Aktif</option><option value="Nonaktif">Nonaktif</option></select></label>
                             <label>Station tugas<select value={operatorStationFilter} onChange={(event) => setOperatorStationFilter(event.target.value)}><option value="all">Semua station</option><option value="unassigned">Belum ditugaskan</option>{data.stations.map((station) => <option key={station.id_location} value={String(station.id_location)}>{station.kode_station} · {station.nama_lokasi}</option>)}</select></label>
                         </div>
@@ -1603,7 +1603,7 @@ export default function OperatorAdminDashboard({ user, onLogout }) {
                             fetchDrivers({ page: 1, search: driverFilters.search, status: driverFilters.status });
                         }}
                     >
-                        <label className="ops-operator-search"><span>Cari Driver</span><div><FaSearch aria-hidden="true" /><input type="search" value={driverFilters.search} onChange={(event) => setDriverFilters((filters) => ({ ...filters, search: event.target.value }))} placeholder="Nama, email, atau nomor telepon" aria-label="Cari Driver" /></div></label>
+                        <label className="ops-operator-search"><span>Cari Driver</span><div><FaSearch aria-hidden="true" /><input type="search" name="driver-directory-search" autoComplete="off" value={driverFilters.search} onChange={(event) => setDriverFilters((filters) => ({ ...filters, search: event.target.value }))} placeholder="Nama, email, atau nomor telepon" aria-label="Cari Driver" /></div></label>
                         <label>Status akun<select value={driverFilters.status} onChange={(event) => setDriverFilters((filters) => ({ ...filters, status: event.target.value }))}><option value="all">Semua status</option><option value="Aktif">Aktif</option><option value="Nonaktif">Nonaktif</option></select></label>
                         <button type="submit" className="ops-button-primary ops-compact-button" disabled={driversLoading}>{driversLoading ? 'Memuat...' : 'Terapkan filter'}</button>
                     </form>
@@ -1881,7 +1881,7 @@ export default function OperatorAdminDashboard({ user, onLogout }) {
                         </button>
                     </div>
 
-                    <label className="ops-audit-search">Cari aktivitas<input type="search" value={auditSearch} onChange={(e) => setAuditSearch(e.target.value)} placeholder="Aktor, station, kategori, atau detail" /></label>
+                    <label className="ops-audit-search">Cari aktivitas<input type="search" name="audit-log-search" autoComplete="off" value={auditSearch} onChange={(e) => setAuditSearch(e.target.value)} placeholder="Aktor, station, kategori, atau detail" /></label>
                     <p className="ops-data-note">Pencarian mencakup catatan terbaru yang dimuat pada kategori terpilih.</p>
 
                     {auditLoading ? (

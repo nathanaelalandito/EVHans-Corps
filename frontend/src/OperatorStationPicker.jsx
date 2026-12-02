@@ -56,7 +56,7 @@ export default function OperatorStationPicker({ onStationChange }) {
         onStationChange?.(nextId);
     };
 
-    if (loading) return <div className="operator-station-picker is-state" role="status"><FaMapMarkerAlt aria-hidden="true" /><span>Memuat station…</span></div>;
+    if (loading) return <div className="operator-station-picker is-state" role="status"><FaMapMarkerAlt aria-hidden="true" /><span className="ev-spinner" aria-hidden="true" /><span>Memuat station…</span></div>;
     if (error) return <button className="operator-station-picker is-state is-error" type="button" onClick={loadStations}><FaRedoAlt aria-hidden="true" /><span>{error} Coba lagi</span></button>;
     if (!stations.length) return <div className="operator-station-picker is-state" role="status"><FaMapMarkerAlt aria-hidden="true" /><span>Belum ada station tugas</span></div>;
     if (stations.length === 1) {

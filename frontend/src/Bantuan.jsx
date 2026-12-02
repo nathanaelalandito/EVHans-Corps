@@ -158,6 +158,8 @@ export default function Bantuan({ onBack }) {
                     </span>
                     <input
                         type="search"
+                        name="help-search-query"
+                        autoComplete="off"
                         className="bantuan-search-input"
                         placeholder="Cari pertanyaan, mis. PIN, konektor..."
                         value={query}

@@ -2365,6 +2365,8 @@ export default function DriverDashboard({
                   <FiSearch aria-hidden="true" />
                   <input
                     type="search"
+                    name="transaction-search-query"
+                    autoComplete="off"
                     value={historyKeyword}
                     onChange={(event) => {
                       setHistoryKeyword(event.target.value);
@@ -2840,6 +2842,8 @@ export default function DriverDashboard({
                     <span className="sr-only">Cari nama, kode, atau alamat station</span>
                     <input
                       type="search"
+                      name="station-search-query"
+                      autoComplete="off"
                       value={stationKeyword}
                       onChange={(event) => setStationKeyword(event.target.value)}
                       placeholder="Cari station atau alamat"

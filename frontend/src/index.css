@@ -103,3 +103,36 @@ button,
   outline: none;
   box-shadow: var(--ev-focus-ring);
 }
+
+/* Umpan balik loading bersama untuk tombol dan aksi async. */
+@keyframes ev-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.ev-spinner {
+  display: inline-block;
+  flex: none;
+  width: 1em;
+  height: 1em;
+  margin-right: 0.45em;
+  vertical-align: -0.15em;
+  animation: ev-spin 0.7s linear infinite;
+}
+
+.ev-loading-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ev-loading-button.is-loading:disabled {
+  cursor: progress;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ev-spinner {
+    animation-duration: 1.6s;
+  }
+}

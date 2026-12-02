@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { FiBarChart2, FiCheck, FiZap } from 'react-icons/fi';
+import { FiZap } from 'react-icons/fi';
 import './startCharging.css';
+import LoadingButton from './components/LoadingButton';
 import { getStationDetail, konektorLabel, sameConnector, portStatusLabel, chargerStatusLabel } from './api/station';
 import { prepareCharging, estimateCharging, startCharging } from './api/charging';
 
@@ -285,7 +286,7 @@ export default function StartCharging({ station, vehicle, position, initialPortI
                                 </p>
                             )}
 
-                            {loadStatus === 'loading' && <p className="sd-muted" aria-live="polite">Memuat daftar port…</p>}
+                            {loadStatus === 'loading' && <p className="sd-muted" aria-live="polite"><span className="ev-spinner" aria-hidden="true" />Memuat daftar port…</p>}
                             {loadStatus === 'error' && (
                                 <p className="sd-error" role="alert">Daftar port tidak dapat dimuat. Tutup lalu coba lagi.</p>
                             )}
@@ -542,9 +543,9 @@ export default function StartCharging({ station, vehicle, position, initialPortI
                             <button className="sd-secondary" onClick={() => goTo('port')} disabled={busy}>
                                 Kembali
                             </button>
-                            <button className="sd-primary sc-submit" onClick={handlePlugged} disabled={busy}>
-                                {busy ? 'Memeriksa…' : <><FiCheck aria-hidden="true" /> Kabel sudah terpasang</>}
-                            </button>
+                            <LoadingButton className="sd-primary sc-submit" type="button" onClick={handlePlugged} loading={busy} loadingText="Memeriksa…">
+                                Kabel sudah terpasang
+                            </LoadingButton>
                         </>
                     )}
                     {step === 'battery' && (
@@ -557,9 +558,9 @@ export default function StartCharging({ station, vehicle, position, initialPortI
                             <button className="sd-secondary" onClick={() => goTo('battery')} disabled={busy}>
                                 Kembali
                             </button>
-                            <button className="sd-primary sc-submit" onClick={handleCalculate} disabled={!kwhValid || busy}>
-                                {busy ? 'Menghitung…' : <><FiBarChart2 aria-hidden="true" /> Hitung Estimasi</>}
-                            </button>
+                            <LoadingButton className="sd-primary sc-submit" type="button" onClick={handleCalculate} loading={busy} loadingText="Menghitung…" disabled={!kwhValid}>
+                                Hitung Estimasi
+                            </LoadingButton>
                         </>
                     )}
                     {step === 'estimate' && (
@@ -581,9 +582,9 @@ export default function StartCharging({ station, vehicle, position, initialPortI
                             <button className="sd-secondary" onClick={() => goTo('estimate')} disabled={busy}>
                                 Kembali
                             </button>
-                            <button className="sd-primary sc-submit" onClick={handleStart} disabled={!pinValid || busy}>
-                                {busy ? 'Memulai…' : <><FiZap aria-hidden="true" /> Mulai Charging</>}
-                            </button>
+                            <LoadingButton className="sd-primary sc-submit" type="button" onClick={handleStart} loading={busy} loadingText="Memulai…" disabled={!pinValid}>
+                                Mulai Charging
+                            </LoadingButton>
                         </>
                     )}
                     {step === 'ready' && (
