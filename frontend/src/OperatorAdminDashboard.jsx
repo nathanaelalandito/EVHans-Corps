@@ -244,7 +244,7 @@ export default function OperatorAdminDashboard({ user, onLogout }) {
     const [stationOperatorDraft, setStationOperatorDraft] = useState([]);
     const [stationOperatorSearch, setStationOperatorSearch] = useState('');
     const [savingStationOperators, setSavingStationOperators] = useState(false);
-    const [tarifForm, setTarifForm] = useState({ harga_per_kwh: '', biaya_minimum: '', biaya_parkir_flat: '', mode: 'immediate', effective_at: '' });
+    const [tarifForm, setTarifForm] = useState({ harga_per_kwh: '', biaya_minimum: '0', biaya_parkir_flat: '', mode: 'immediate', effective_at: '' });
     const [editingScheduledTarifId, setEditingScheduledTarifId] = useState(null);
     const [operatorForm, setOperatorForm] = useState({ nama_lengkap: '', email: '', password: '', nomor_telepon: '', id_locations: [] });
     const [operatorSearch, setOperatorSearch] = useState('');
@@ -1031,7 +1031,7 @@ export default function OperatorAdminDashboard({ user, onLogout }) {
             } else {
                 await createTarif(selectedStation.id_location, tariffPayload);
             }
-            setTarifForm({ harga_per_kwh: '', biaya_minimum: '', biaya_parkir_flat: '', mode: 'immediate', effective_at: '' });
+            setTarifForm({ harga_per_kwh: '', biaya_minimum: '0', biaya_parkir_flat: '', mode: 'immediate', effective_at: '' });
             await fetchDashboard();
             setFeedback('Tarif berhasil disimpan.');
         } catch (err) {
@@ -1446,7 +1446,7 @@ export default function OperatorAdminDashboard({ user, onLogout }) {
                                     <label>Waktu berlaku<select value={tarifForm.mode} onChange={(e) => setTarifForm((p) => ({ ...p, mode: e.target.value }))}><option value="immediate">Langsung</option><option value="scheduled">Terjadwal</option></select></label>
                                     {tarifForm.mode === 'scheduled' && <label>Mulai berlaku<input type="datetime-local" required value={tarifForm.effective_at} onChange={(e) => setTarifForm((p) => ({ ...p, effective_at: e.target.value }))} /></label>}
                                     <button type="submit" className="ops-button-primary">{editingScheduledTarifId ? 'Simpan Jadwal' : tarifForm.mode === 'scheduled' ? 'Jadwalkan Tarif' : 'Terapkan Tarif'}</button>
-                                    {editingScheduledTarifId && <button type="button" className="ops-button-secondary" onClick={() => { setEditingScheduledTarifId(null); setTarifForm({ harga_per_kwh: '', biaya_minimum: '', biaya_parkir_flat: '', mode: 'immediate', effective_at: '' }); }}>Batal edit</button>}
+                                    {editingScheduledTarifId && <button type="button" className="ops-button-secondary" onClick={() => { setEditingScheduledTarifId(null); setTarifForm({ harga_per_kwh: '', biaya_minimum: '0', biaya_parkir_flat: '', mode: 'immediate', effective_at: '' }); }}>Batal edit</button>}
                                 </form>
                                 <div className="ops-tariff-preview" aria-live="polite">
                                     <strong>Ringkasan perubahan tarif</strong>
