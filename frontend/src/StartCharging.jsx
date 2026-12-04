@@ -42,6 +42,7 @@ function errorMessage(err, fallback) {
         const first = Object.values(data.errors)[0];
         if (Array.isArray(first)) return first[0];
     }
+    if (!err?.response && err instanceof Error) return err.message || fallback;
     return fallback;
 }
 
@@ -50,7 +51,7 @@ const STEP_NUMBER = { port: 1, plug: 2, battery: 3, amount: 4, estimate: 5, pin:
 // initialPortId: port yang sudah dipilih dari daftar station -> langsung ke langkah colok kabel.
 // onTopUp: dipanggil saat saldo tidak cukup (membuka modal Top Up di dashboard).
 /** Wizard driver untuk memilih port, mengestimasi biaya, dan memulai sesi charging. */
-export default function StartCharging({ station, vehicle, position, initialPortId = null, onClose, onStarted, onTopUp }) {
+export default function StartCharging({ station, vehicle, requireArrival = true, initialPortId = null, onClose, onStarted, onTopUp }) {
     const [step, setStep] = useState(initialPortId != null ? 'plug' : 'port');
     const [detail, setDetail] = useState(null);
     const [loadStatus, setLoadStatus] = useState('loading');
@@ -138,6 +139,33 @@ export default function StartCharging({ station, vehicle, position, initialPortI
     };
     const pinValid = /^\d{6}$/.test(pin);
 
+    /** Mengambil lokasi baru tepat saat server memvalidasi kedatangan. */
+    const getLocationPayload = () => {
+        if (!requireArrival) return {};
+        if (!navigator.geolocation) {
+            return Promise.reject(new Error('Perangkat ini tidak mendukung lokasi GPS.'));
+        }
+
+        return new Promise((resolve, reject) => {
+            navigator.geolocation.getCurrentPosition(
+                ({ coords, timestamp }) => resolve({
+                    latitude: coords.latitude,
+                    longitude: coords.longitude,
+                    location_accuracy_m: coords.accuracy,
+                    location_timestamp: Math.round(timestamp),
+                }),
+                (error) => reject(new Error(
+                    error.code === 1
+                        ? 'Izin lokasi diperlukan untuk memulai charging.'
+                        : error.code === 3
+                            ? 'Pengambilan lokasi terlalu lama. Coba lagi.'
+                            : 'Lokasi perangkat belum tersedia. Coba lagi di area terbuka.',
+                )),
+                { enableHighAccuracy: true, maximumAge: 0, timeout: 15000 },
+            );
+        });
+    };
+
     /** Berpindah tahap wizard sambil memperbarui state layar. */
     const goTo = (next) => {
         setError('');
@@ -151,11 +179,11 @@ export default function StartCharging({ station, vehicle, position, initialPortI
         setBusy(true);
         setError('');
         try {
+            const location = await getLocationPayload();
             const result = await prepareCharging({
                 id_port: activePortId, // Menggunakan id_port
                 id_vehicle: vehicle.id_vehicle,
-                latitude: position.lat,
-                longitude: position.lng,
+                ...location,
             });
             setPrep(result);
             setTargetKwh(String(kwhToReach(result.soc_awal >= 80 ? 100 : 80, result)));
@@ -197,14 +225,14 @@ export default function StartCharging({ station, vehicle, position, initialPortI
         setBusy(true);
         setError('');
         try {
+            const location = await getLocationPayload();
             const started = await startCharging({
                 id_port: activePortId,
                 id_vehicle: vehicle.id_vehicle,
                 soc_awal: prep.soc_awal,
                 target_kwh: estimate.target_kwh,
                 pin,
-                latitude: position.lat,
-                longitude: position.lng,
+                ...location,
             });
             setSession(started);
             setStep('ready');

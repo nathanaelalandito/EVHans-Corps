@@ -51,7 +51,6 @@ import {
   getStations,
   distanceKm,
   distanceMeters,
-  ARRIVAL_RADIUS_M,
   konektorLabel,
   sameConnector,
   stationAvailabilityLabel,
@@ -660,10 +659,8 @@ export default function DriverDashboard({
   const [locationStatus, setLocationStatus] = useState(() =>
     "geolocation" in navigator ? "locating" : "unsupported",
   );
-  const [chargingSettings, setChargingSettings] = useState({
-    require_arrival: true,
-    arrival_radius_m: ARRIVAL_RADIUS_M,
-  });
+  const [chargingSettings, setChargingSettings] = useState(null);
+  const [chargingSettingsStatus, setChargingSettingsStatus] = useState("loading");
   const [view, setView] = useState("home");
 
   /** Memuat kendaraan pengemudi dan memilih kendaraan aktif bila perlu. */
@@ -860,34 +857,37 @@ export default function DriverDashboard({
     selectedStation && locationStatus === "live" && driverPosition
       ? distanceMeters(driverPosition, selectedStation)
       : null;
+  const requireArrival = chargingSettings?.require_arrival ?? true;
   const hasArrived =
-    !chargingSettings.require_arrival ||
-    (distToSelectedM != null &&
-      distToSelectedM <= chargingSettings.arrival_radius_m);
+    chargingSettingsStatus === "ready" &&
+    (!requireArrival ||
+      (distToSelectedM != null &&
+        distToSelectedM <= chargingSettings.arrival_radius_m));
 
-  const [chargingSettingsLoaded, setChargingSettingsLoaded] = useState(false);
-  void chargingSettingsLoaded;
   /** Memuat kebijakan kedatangan yang sama dengan aturan validasi server. */
-  useEffect(() => {
-    let cancelled = false;
-    getChargingSettings()
-      .then((settings) => {
-        if (!cancelled) {
-          setChargingSettings({
-            require_arrival: settings.require_arrival ?? true,
-            arrival_radius_m: settings.arrival_radius_m ?? ARRIVAL_RADIUS_M,
-          });
-          setChargingSettingsLoaded(true);
-        }
-      })
-      .catch((error) => {
-        console.error("Gagal memuat konfigurasi kedatangan:", error);
+  const fetchChargingSettings = useCallback(async () => {
+    setChargingSettingsStatus("loading");
+    try {
+      const settings = await getChargingSettings();
+      const radius = Number(settings.arrival_radius_m);
+      if (typeof settings.require_arrival !== "boolean" || !Number.isFinite(radius) || radius <= 0) {
+        throw new Error("Konfigurasi radius kedatangan tidak valid.");
+      }
+      setChargingSettings({
+        require_arrival: settings.require_arrival,
+        arrival_radius_m: radius,
       });
-
-    return () => {
-      cancelled = true;
-    };
+      setChargingSettingsStatus("ready");
+    } catch (error) {
+      console.error("Gagal memuat konfigurasi kedatangan:", error);
+      setChargingSettings(null);
+      setChargingSettingsStatus("error");
+    }
   }, []);
+
+  useEffect(() => {
+    fetchChargingSettings();
+  }, [fetchChargingSettings]);
 
   const filteredStations = stations
     .filter((station) => {
@@ -999,7 +999,12 @@ export default function DriverDashboard({
     }
     const watchId = navigator.geolocation.watchPosition(
       (pos) => {
-        const next = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+        const next = {
+          lat: pos.coords.latitude,
+          lng: pos.coords.longitude,
+          accuracy: pos.coords.accuracy,
+          timestamp: pos.timestamp,
+        };
         setDriverPosition(next);
         setLocationStatus("live");
         if (driverMarkerRef.current) {
@@ -1381,8 +1386,16 @@ export default function DriverDashboard({
       );
       return;
     }
+    if (chargingSettingsStatus !== "ready") {
+      setSessionError(
+        chargingSettingsStatus === "loading"
+          ? "Sedang memuat aturan kedatangan dari server. Coba lagi sebentar."
+          : "Aturan kedatangan belum berhasil dimuat. Muat ulang konfigurasi sebelum memulai charging.",
+      );
+      return;
+    }
     if (
-      chargingSettings.require_arrival &&
+      requireArrival &&
       (locationStatus !== "live" || !driverPosition)
     ) {
       setSessionError(
@@ -1539,6 +1552,8 @@ export default function DriverDashboard({
         const next = {
           lat: position.coords.latitude,
           lng: position.coords.longitude,
+          accuracy: position.coords.accuracy,
+          timestamp: position.timestamp,
         };
         setDriverPosition(next);
         setLocationStatus("live");
@@ -1621,12 +1636,14 @@ export default function DriverDashboard({
 
   /** Membuka tampilan gabungan peta dan daftar station. */
   const openStationSearch = () => {
+    fetchChargingSettings();
     setView("map");
   };
 
   /** Memilih station sebagai fokus peta dan kembali ke area peta. */
   const goToMap = (station) => {
     pendingFocusStationRef.current = station || null;
+    fetchChargingSettings();
     setView("map");
     if (station) setSelectedStationId(station.id_location);
   };
@@ -2646,7 +2663,18 @@ export default function DriverDashboard({
                   . Mulai charging tidak tersedia; Anda masih dapat melihat
                   rute, membuka Google Maps, atau melihat detail.
                 </p>
-              ) : !chargingSettings.require_arrival ? (
+              ) : chargingSettingsStatus === "loading" ? (
+                <p className="route-card-hint" role="status">
+                  Memuat aturan lokasi dari server...
+                </p>
+              ) : chargingSettingsStatus === "error" ? (
+                <div className="route-card-error" role="alert">
+                  <p>Aturan lokasi belum dapat dimuat. Charging belum bisa dimulai.</p>
+                  <button type="button" onClick={fetchChargingSettings}>
+                    Coba lagi
+                  </button>
+                </div>
+              ) : !requireArrival ? (
                 <p className="route-card-arrived">
                   Mode uji coba jarak jauh aktif.
                 </p>
@@ -2657,7 +2685,7 @@ export default function DriverDashboard({
               ) : (
                 <p className="route-card-hint">
                   {distToSelectedM != null
-                    ? `Mulai charging aktif setelah Anda sampai dalam radius ${chargingSettings.arrival_radius_m} m (± ${formatJarak(distToSelectedM)} lagi).`
+                    ? `Mulai charging aktif setelah Anda sampai dalam radius ${chargingSettings?.arrival_radius_m} m (± ${formatJarak(distToSelectedM)} lagi).`
                     : "Aktifkan izin lokasi agar kami tahu kapan Anda sampai di station."}
                 </p>
               )}
@@ -2665,9 +2693,10 @@ export default function DriverDashboard({
                 className="route-card-start"
                 onClick={() => openStartCharging(selectedStation, null)}
                 disabled={
+                  chargingSettingsStatus !== "ready" ||
                   isStationClosed(selectedStation) ||
                   selectedStation?.can_start === false ||
-                  (chargingSettings.require_arrival && !hasArrived)
+                  (requireArrival && !hasArrived)
                 }
               >
                 <FiZap aria-hidden="true" /> Mulai Charging
@@ -3600,7 +3629,7 @@ export default function DriverDashboard({
           key={selectedStation.id_location}
           station={selectedStation}
           vehicle={activeVehicle}
-          position={driverPosition ?? INITIAL_MAP_POSITION}
+          requireArrival={requireArrival}
           initialPortId={startPortId}
           onClose={() => {
             setShowStartCharging(false);

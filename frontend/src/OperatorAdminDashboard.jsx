@@ -296,7 +296,7 @@ export default function OperatorAdminDashboard({ user, onLogout }) {
 
     // State Konfigurasi Sistem (FR48)
     const [configData, setConfigData] = useState({
-        arrival_radius_m: 200,
+        arrival_radius_m: 1000,
         require_arrival: true,
         default_battery_kwh: 50,
         simulation_speed: 60,
@@ -316,7 +316,7 @@ export default function OperatorAdminDashboard({ user, onLogout }) {
             const res = await getSystemConfig();
             if (res) {
                 setConfigData({
-                    arrival_radius_m: res.arrival_radius_m ?? 200,
+                    arrival_radius_m: res.arrival_radius_m ?? 1000,
                     require_arrival: res.require_arrival ?? true,
                     default_battery_kwh: res.default_battery_kwh ?? 50,
                     simulation_speed: res.simulation_speed ?? 60,
@@ -1811,7 +1811,7 @@ export default function OperatorAdminDashboard({ user, onLogout }) {
                                     <input 
                                         type="number" 
                                         value={configData.arrival_radius_m} 
-                                        onChange={(e) => setConfigData({ ...configData, arrival_radius_m: parseInt(e.target.value) || 200 })}
+                                        onChange={(e) => setConfigData({ ...configData, arrival_radius_m: parseInt(e.target.value) || 1000 })}
                                         min="10"
                                         max="5000"
                                         required 

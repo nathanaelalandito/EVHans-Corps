@@ -17,10 +17,6 @@ export async function getStationDetail(id, params = {}) {
     return data.data ?? data;
 }
 
-// Driver dianggap "sudah sampai" kalau jaraknya <= nilai ini (meter).
-// Harus sama dengan CHARGING_ARRIVAL_RADIUS_M di backend (config/charging.php).
-export const ARRIVAL_RADIUS_M = 300;
-
 // Jarak garis lurus (haversine) dalam meter. from & to berbentuk { lat, lng }.
 /** Menghitung jarak garis lurus (haversine) antara dua koordinat dalam meter. */
 export function distanceMeters(from, to) {
