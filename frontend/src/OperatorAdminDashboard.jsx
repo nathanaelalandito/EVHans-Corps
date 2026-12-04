@@ -632,7 +632,7 @@ export default function OperatorAdminDashboard({ user, onLogout }) {
         if (activeTab !== 'drivers') return undefined;
         const timeoutId = window.setTimeout(() => {
             fetchDrivers({ page: 1, search: driverFilters.search, status: driverFilters.status });
-        }, driverFilters.search ? 300 : 0);
+        }, driverFilters.search ? 100 : 0);
         return () => window.clearTimeout(timeoutId);
     }, [activeTab, driverFilters.search, driverFilters.status]);
 
