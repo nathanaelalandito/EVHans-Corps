@@ -1428,16 +1428,17 @@ export default function DriverDashboard({
   const handleCopyInvoiceId = async () => {
     const invoiceId = selectedInvoice?.id_payment ?? selectedInvoice?.id_session;
     if (invoiceId == null || invoiceId === "") return;
+    const invoiceNumber = `INV-${String(invoiceId).padStart(6, "0")}`;
     if (invoiceCopyTimerRef.current) {
       window.clearTimeout(invoiceCopyTimerRef.current);
       invoiceCopyTimerRef.current = null;
     }
     try {
       if (navigator.clipboard && window.isSecureContext) {
-        await navigator.clipboard.writeText(String(invoiceId));
+        await navigator.clipboard.writeText(invoiceNumber);
       } else if (typeof document.execCommand === "function") {
         const textarea = document.createElement("textarea");
-        textarea.value = String(invoiceId);
+        textarea.value = invoiceNumber;
         textarea.setAttribute("readonly", "");
         textarea.style.position = "fixed";
         textarea.style.top = "-9999px";
