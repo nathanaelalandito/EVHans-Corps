@@ -162,10 +162,21 @@ function StationMapPicker({ value, onChange }) {
 
         setLocationSearchBusy(true);
         setLocationSearchError('');
+        setLocationResults([]);
         try {
-            const results = await searchStationLocations(locationQuery.trim());
+            const center = mapRef.current?.getCenter();
+            const results = await searchStationLocations(locationQuery.trim(), center ? {
+                latitude: center.lat,
+                longitude: center.lng,
+            } : null);
             setLocationResults(results);
-            if (results.length === 0) setLocationSearchError('Lokasi tidak ditemukan. Coba nama jalan, gedung, atau wilayah yang lebih lengkap.');
+            if (results.length === 0) {
+                setLocationSearchError('Lokasi tidak ditemukan. Tambahkan nama kota atau kabupaten, misalnya “Jalan Garuda, Yogyakarta”.');
+            } else {
+                const firstResult = results[0];
+                onChange({ latitude: firstResult.latitude, longitude: firstResult.longitude });
+                setLocationSearchError(`Peta diarahkan ke hasil teratas. Ada ${results.length} hasil; pilih hasil yang paling sesuai.`);
+            }
         } catch (error) {
             setLocationSearchError(error?.response?.data?.message || 'Pencarian gagal. Kamu tetap bisa memilih titik langsung pada peta.');
         } finally {
@@ -177,8 +188,8 @@ function StationMapPicker({ value, onChange }) {
         <div className="ops-map-picker-wrap">
             <div className="ops-map-search">
                 <label htmlFor="ops-map-location-search">Cari alamat atau nama tempat</label>
-                <div><input id="ops-map-location-search" name="station-location-search" autoComplete="off" value={locationQuery} onChange={(event) => setLocationQuery(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') searchLocation(event); }} placeholder="Contoh: Jalan Laksda Adisucipto, Yogyakarta" /><button type="button" className="ops-button-primary" onClick={() => searchLocation()} disabled={locationSearchBusy}>{locationSearchBusy ? 'Mencari…' : 'Cari lokasi'}</button></div>
-                <small>Pencarian dilakukan setelah menekan tombol. Pilih hasil untuk memindahkan pin.</small>
+                <div><input id="ops-map-location-search" name="station-location-search" autoComplete="off" value={locationQuery} onChange={(event) => { setLocationQuery(event.target.value); setLocationSearchError(''); setLocationResults([]); }} onKeyDown={(event) => { if (event.key === 'Enter') searchLocation(event); }} placeholder="Contoh: Jalan Garuda, Yogyakarta" /><button type="button" className="ops-button-primary" onClick={() => searchLocation()} disabled={locationSearchBusy}>{locationSearchBusy ? 'Mencari…' : 'Cari lokasi'}</button></div>
+                <small>Tekan Enter atau Cari lokasi. Peta akan menuju hasil teratas; pilih hasil lain jika ada beberapa lokasi bernama sama.</small>
             </div>
             {locationSearchError && <p className="ops-map-search-message" role="status">{locationSearchError}</p>}
             {locationResults.length > 0 && <ul className="ops-map-search-results" aria-label="Hasil pencarian lokasi">
