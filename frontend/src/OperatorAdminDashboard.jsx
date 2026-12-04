@@ -640,6 +640,12 @@ export default function OperatorAdminDashboard({ user, onLogout }) {
         return () => window.clearTimeout(timeoutId);
     }, [operatorNotice]);
 
+    useEffect(() => {
+        if (paymentFormNotice?.type !== 'success') return undefined;
+        const timeoutId = window.setTimeout(() => setPaymentFormNotice(null), 7000);
+        return () => window.clearTimeout(timeoutId);
+    }, [paymentFormNotice]);
+
     /** Menyaring daftar station berdasarkan nama/alamat dan status operasional. */
     const filteredStations = useMemo(() => {
         const query = stationSearch.trim().toLocaleLowerCase('id-ID');
@@ -1746,7 +1752,7 @@ export default function OperatorAdminDashboard({ user, onLogout }) {
                         <div className="ops-head-actions"><span>{paymentMethodsData?.meta?.total ?? 0} metode</span><button type="button" className="ops-button-primary" onClick={openPaymentCreate}><FaPlus aria-hidden="true" /> Tambah metode</button></div>
                     </div>
 
-                    {paymentFormNotice && <div className={`ops-operator-notice is-${paymentFormNotice.type}`} role={paymentFormNotice.type === 'error' ? 'alert' : 'status'}>{paymentFormNotice.message}</div>}
+                    {paymentFormNotice && <div className={`ops-operator-notice ops-operator-notice--dismissible is-${paymentFormNotice.type}`} role={paymentFormNotice.type === 'error' ? 'alert' : 'status'}><span>{paymentFormNotice.message}</span><button type="button" className="ops-notice-close" aria-label="Tutup pemberitahuan metode pembayaran" onClick={() => setPaymentFormNotice(null)}><FaTimes aria-hidden="true" /></button></div>}
 
                     {paymentFormOpen && (
                         <form className="ops-form ops-operator-form ops-payment-form" onSubmit={submitPaymentMethod}>
