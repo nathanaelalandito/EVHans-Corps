@@ -2530,16 +2530,17 @@ export default function DriverDashboard({
         {/* Top bar mengambang di atas peta */}
         <div className="mapdash-topbar">
           <div className="mapdash-topbar-right">
-            <button
-              type="button"
-              className="mapdash-round-btn"
-              aria-label="Tampilkan status sesi aktif"
-              title="Status sesi charging"
-              disabled={!activeSession}
-              onClick={() => setShowSessionStatus((visible) => !visible)}
-            >
-              <FiZap aria-hidden="true" />
-            </button>
+            {activeSession && (
+              <button
+                type="button"
+                className="mapdash-round-btn"
+                aria-label="Tampilkan status sesi aktif"
+                title="Status sesi charging"
+                onClick={() => setShowSessionStatus((visible) => !visible)}
+              >
+                <FiZap aria-hidden="true" />
+              </button>
+            )}
             <button
               type="button"
               className="mapdash-round-btn"
