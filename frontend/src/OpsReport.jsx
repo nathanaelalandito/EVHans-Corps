@@ -9,7 +9,13 @@ import NotificationsBell from './NotificationsBell';
 import LoadingButton from './components/LoadingButton';
 import './opsReport.css';
 import logoECH from './assets/Gemini_Generated_Image_8581rg8581rg8581.jfif.jpeg';
-const today = new Date().toISOString().slice(0, 10);
+const today = (() => {
+ const date = new Date();
+ const year = date.getFullYear();
+ const month = String(date.getMonth() + 1).padStart(2, '0');
+ const day = String(date.getDate()).padStart(2, '0');
+ return `${year}-${month}-${day}`;
+})();
 const money = value => 'Rp ' + Number(value || 0).toLocaleString('id-ID');
 const dateText = value => value ? new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value)) : '—';
 const statusInfo = value => value === 'Selesai' ? ['success', <FaCheckCircle />, 'Selesai'] : value === 'Berlangsung' ? ['active', <FaClock />, 'Berlangsung'] : ['danger', <FaTimesCircle />, value || 'Dibatalkan'];

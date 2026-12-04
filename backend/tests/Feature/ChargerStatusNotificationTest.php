@@ -171,6 +171,30 @@ class ChargerStatusNotificationTest extends TestCase
         Sanctum::actingAs($driver);
         $sessionId = $this->sessionId($driver);
         $this->postJson("/api/charging-sessions/{$sessionId}/interrupt", ['status' => 'gagal', 'energi_kwh' => 0, 'alasan' => 'Gangguan'])->assertOk();
+
+        $this->assertDatabaseHas('error_log', [
+            'id_charger' => $charger->id_charger,
+            'id_session' => $sessionId,
+            'id_user' => $driver->id_user,
+            'status_tanganan' => 'Menunggu',
+        ]);
+        $this->assertDatabaseHas('notifikasi', [
+            'id_user' => $operator->id_user,
+            'tipe' => 'charger_gangguan',
+        ]);
+
+        Sanctum::actingAs($operator);
+        $this->getJson('/api/operator/notifications')
+            ->assertOk()
+            ->assertJsonFragment(['jenis_error' => 'Gangguan dilaporkan driver']);
+        $this->getJson('/api/operator/reports?start_date='.now()->toDateString().'&end_date='.now()->toDateString())
+            ->assertOk()
+            ->assertJsonFragment([
+                'id_session' => $sessionId,
+                'jenis_error' => 'Gangguan dilaporkan driver',
+                'nama_pelapor' => $driver->id_user,
+                'status_tanganan' => 'Menunggu',
+            ]);
     }
 
     private function sessionId(User $driver): int
