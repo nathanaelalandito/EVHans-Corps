@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { FiZap } from 'react-icons/fi';
 import './startCharging.css';
 import LoadingButton from './components/LoadingButton';
+import PinResetPrompt from './PinResetPrompt';
 import { getStationDetail, konektorLabel, sameConnector, portStatusLabel, chargerStatusLabel } from './api/station';
 import { prepareCharging, estimateCharging, startCharging } from './api/charging';
 
@@ -60,6 +61,8 @@ export default function StartCharging({ station, vehicle, requireArrival = true,
     const [targetKwh, setTargetKwh] = useState('');
     const [estimate, setEstimate] = useState(null);
     const [pin, setPin] = useState('');
+    const [showPinReset, setShowPinReset] = useState(false);
+    const [pinResetNotice, setPinResetNotice] = useState('');
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState('');
     const [session, setSession] = useState(null);
@@ -522,6 +525,19 @@ export default function StartCharging({ station, vehicle, requireArrival = true,
                     {/* 6 — PIN */}
                     {step === 'pin' && estimate && (
                         <div className="sc-plug">
+                            {showPinReset && (
+                                <PinResetPrompt
+                                    idPrefix="charging-pin-reset"
+                                    onCancel={() => setShowPinReset(false)}
+                                    onSuccess={() => {
+                                        setShowPinReset(false);
+                                        setPin('');
+                                        setError('');
+                                        setPinResetNotice('PIN berhasil diatur ulang. Masukkan PIN baru untuk memulai charging.');
+                                    }}
+                                />
+                            )}
+                            {!showPinReset && <>
                             <div className="sc-plug-icon" aria-hidden="true">🔐</div>
                             <h3 className="sc-plug-title">Masukkan PIN dompet</h3>
                             <p className="sd-muted">
@@ -539,7 +555,16 @@ export default function StartCharging({ station, vehicle, requireArrival = true,
                                 aria-label="PIN dompet 6 digit"
                                 autoFocus
                             />
+                            {pinResetNotice && <p className="sd-muted" role="status">{pinResetNotice}</p>}
+                            <button
+                                type="button"
+                                className="sc-forgot-pin"
+                                onClick={() => { setPinResetNotice(''); setError(''); setShowPinReset(true); }}
+                            >
+                                Lupa PIN?
+                            </button>
                             {error && <p className="sd-error" role="alert">{error}</p>}
+                            </>}
                         </div>
                     )}
 
@@ -606,7 +631,7 @@ export default function StartCharging({ station, vehicle, requireArrival = true,
                         </>
                     )}
                     {step === 'pin' && (
-                        <>
+                        showPinReset ? null : <>
                             <button className="sd-secondary" onClick={() => goTo('estimate')} disabled={busy}>
                                 Kembali
                             </button>

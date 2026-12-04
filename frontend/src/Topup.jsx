@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createTopup, getTopup, getTopupMethods, simulatePayTopup } from './api/Topup';
 import { verifyPin } from './api/wallet';
+import PinResetPrompt from './PinResetPrompt';
 import LoadingButton from './components/LoadingButton';
 import { shouldShowTopupPollRetry } from './utils/topupPolling';
 import './Topup.css';
@@ -82,7 +83,9 @@ export default function TopUp({ phoneNumber, onBack, onDone, wallet, skipPinConf
   const [pollError, setPollError] = useState('');
   const [copied, setCopied] = useState(false);
   const [showPinPrompt, setShowPinPrompt] = useState(false);
+  const [showPinReset, setShowPinReset] = useState(false);
   const [pin, setPin] = useState('');
+  const [pinResetNotice, setPinResetNotice] = useState('');
   const [pinVerified, setPinVerified] = useState(skipPinConfirmation);
   const [hideBalance] = useState(() => localStorage.getItem('ev_hide_saldo') === '1');
   const pollRef = useRef(null);
@@ -432,6 +435,20 @@ export default function TopUp({ phoneNumber, onBack, onDone, wallet, skipPinConf
       {error && <p className="tu-error" role="alert">{error}</p>}
 
       {showPinPrompt ? (
+        showPinReset ? (
+          <section className="tu-card tu-pin-confirm" aria-label="Atur ulang PIN">
+            <PinResetPrompt
+              idPrefix="topup-pin-reset"
+              onCancel={() => setShowPinReset(false)}
+              onSuccess={() => {
+                setShowPinReset(false);
+                setPin('');
+                setError('');
+                setPinResetNotice('PIN berhasil diatur ulang. Masukkan PIN baru untuk melanjutkan.');
+              }}
+            />
+          </section>
+        ) : (
         <form className="tu-card tu-pin-confirm" onSubmit={handleConfirmPin}>
           <h2>Konfirmasi PIN</h2>
           <p className="tu-muted">Masukkan PIN untuk membuat instruksi pembayaran.</p>
@@ -447,6 +464,14 @@ export default function TopUp({ phoneNumber, onBack, onDone, wallet, skipPinConf
             onChange={(event) => setPin(event.target.value.replace(/\D/g, '').slice(0, 6))}
             autoFocus
           />
+          {pinResetNotice && <p className="tu-muted" role="status">{pinResetNotice}</p>}
+          <button
+            className="tu-text-btn"
+            type="button"
+            onClick={() => { setPinResetNotice(''); setError(''); setShowPinReset(true); }}
+          >
+            Lupa PIN?
+          </button>
           <LoadingButton
             className="tu-btn"
             type="submit"
@@ -460,6 +485,7 @@ export default function TopUp({ phoneNumber, onBack, onDone, wallet, skipPinConf
             Kembali ke ringkasan
           </button>
         </form>
+        )
       ) : (
         <>
           <LoadingButton
