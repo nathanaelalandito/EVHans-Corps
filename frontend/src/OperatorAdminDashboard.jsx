@@ -629,6 +629,14 @@ export default function OperatorAdminDashboard({ user, onLogout }) {
     }, []);
 
     useEffect(() => {
+        if (activeTab !== 'drivers') return undefined;
+        const timeoutId = window.setTimeout(() => {
+            fetchDrivers({ page: 1, search: driverFilters.search, status: driverFilters.status });
+        }, driverFilters.search ? 300 : 0);
+        return () => window.clearTimeout(timeoutId);
+    }, [activeTab, driverFilters.search, driverFilters.status]);
+
+    useEffect(() => {
         if (!feedback) return undefined;
         const timeoutId = window.setTimeout(() => setFeedback(''), 5000);
         return () => window.clearTimeout(timeoutId);
@@ -1165,7 +1173,7 @@ export default function OperatorAdminDashboard({ user, onLogout }) {
                     </button>
                 )}
                 {isAdmin && (
-                    <button className={activeTab === 'drivers' ? 'active' : ''} onClick={() => { setActiveTab('drivers'); fetchDrivers(); }}>
+                    <button className={activeTab === 'drivers' ? 'active' : ''} onClick={() => setActiveTab('drivers')}>
                         <FaUsers aria-hidden="true" /> Kelola Driver
                     </button>
                 )}
@@ -1622,18 +1630,10 @@ export default function OperatorAdminDashboard({ user, onLogout }) {
                         <span>{driversData?.meta?.total ?? 0} Driver terdaftar</span>
                     </div>
 
-                    <form
-                        className="ops-operator-directory-tools ops-driver-filters"
-                        onSubmit={(event) => {
-                            event.preventDefault();
-                            setDriverFilters((filters) => ({ ...filters, page: 1 }));
-                            fetchDrivers({ page: 1, search: driverFilters.search, status: driverFilters.status });
-                        }}
-                    >
-                        <label className="ops-operator-search"><span>Cari Driver</span><div><FaSearch aria-hidden="true" /><input type="search" name="driver-directory-search" autoComplete="off" value={driverFilters.search} onChange={(event) => setDriverFilters((filters) => ({ ...filters, search: event.target.value }))} placeholder="Nama, email, atau nomor telepon" aria-label="Cari Driver" /></div></label>
-                        <label>Status akun<select value={driverFilters.status} onChange={(event) => setDriverFilters((filters) => ({ ...filters, status: event.target.value }))}><option value="all">Semua status</option><option value="Aktif">Aktif</option><option value="Nonaktif">Nonaktif</option></select></label>
-                        <button type="submit" className="ops-button-primary ops-compact-button" disabled={driversLoading}>{driversLoading ? 'Memuat...' : 'Terapkan filter'}</button>
-                    </form>
+                    <div className="ops-operator-directory-tools ops-driver-filters">
+                        <label className="ops-operator-search"><span>Cari Driver</span><div><FaSearch aria-hidden="true" /><input type="search" name="driver-directory-search" autoComplete="off" value={driverFilters.search} onChange={(event) => setDriverFilters((filters) => ({ ...filters, search: event.target.value, page: 1 }))} placeholder="Nama, email, atau nomor telepon" aria-label="Cari Driver" /></div></label>
+                        <label>Status akun<select value={driverFilters.status} onChange={(event) => setDriverFilters((filters) => ({ ...filters, status: event.target.value, page: 1 }))}><option value="all">Semua status</option><option value="Aktif">Aktif</option><option value="Nonaktif">Nonaktif</option></select></label>
+                    </div>
 
                     {driversError && <p className="ops-inline-error">{driversError}</p>}
 
