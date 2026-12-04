@@ -22,6 +22,7 @@ export default function OperatorSettingsModal({ user, onClose, refreshInterval, 
     const operatorStatus = profile?.user?.status_akun === 'Aktif'
         ? (assignment?.id_location ? 'Bertugas' : 'Belum ditugaskan')
         : (profile?.user?.status_akun || 'Tidak diketahui');
+    const isPhoneChanged = normalizePhone(form.nomor_telepon) !== normalizePhone(profile?.profile?.nomor_telepon || '');
 
     useEffect(() => {
         let mounted = true;
@@ -67,7 +68,7 @@ export default function OperatorSettingsModal({ user, onClose, refreshInterval, 
                     <>
                         <label>Nama lengkap<input value={form.nama_lengkap} maxLength={255} autoComplete="name" onChange={event => setForm({ ...form, nama_lengkap: event.target.value })} required /></label>
                         <label>Nomor telepon<input type="tel" inputMode="numeric" pattern={PHONE_PATTERN} autoComplete="tel" value={form.nomor_telepon} maxLength={PHONE_MAX_DIGITS} title={PHONE_VALIDATION_MESSAGE} onChange={event => setForm({ ...form, nomor_telepon: normalizePhone(event.target.value) })} required /></label>
-                        <small>{PHONE_VALIDATION_MESSAGE}</small>
+                        {isPhoneChanged && <small>{PHONE_VALIDATION_MESSAGE}</small>}
                         <label>Alamat<input value={form.alamat} maxLength={1000} onChange={event => setForm({ ...form, alamat: event.target.value })} placeholder="Alamat domisili operator" /></label>
                         <label>Email akun<input type="email" autoComplete="email" value={form.email} maxLength={255} onChange={event => setForm({ ...form, email: event.target.value })} required /></label>
                         <label>Status bertugas<input value={operatorStatus} readOnly /></label>
