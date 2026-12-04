@@ -115,6 +115,9 @@ export default function ProfilOps({
     const userData = profileData?.user || {};
     const userProfile = profileData?.profile || {}; 
     const assignment = profileData?.assignment || {};
+    const operatorStatus = userData.status_akun === 'Aktif'
+        ? (assignment.id_location ? 'Bertugas' : 'Belum ditugaskan')
+        : (userData.status_akun || 'Tidak diketahui');
 
     const fullName = userProfile.nama_lengkap || userData.name || (typeof user === 'string' ? user : (user?.profile?.nama_lengkap || user?.name || 'Petugas Operator'));
     const firstName = fullName.split(' ')[0];
@@ -197,7 +200,7 @@ export default function ProfilOps({
 
                         {loading ? (
                             <div className="prf-empty-state">
-                                <p>Memuat informasi profil...</p>
+                                <p role="status" aria-live="polite">Memuat data profil...</p>
                             </div>
                         ) : (
                             <div className="prf-profile-card-wrapper">
@@ -208,7 +211,7 @@ export default function ProfilOps({
                                     </div>
                                     <div className="prf-profile-heading">
                                         <h2>Welcome, <span className="prf-highlight-name">{firstName}</span></h2>
-                                        <p className="prf-sub-status"><FaShieldAlt /> Status: <strong>Aktif / Bertugas</strong></p>
+                                        <p className="prf-sub-status"><FaShieldAlt /> Status: <strong>{operatorStatus}</strong></p>
                                     </div>
                                     <div className="prf-refresh-action">
                                         <button className="prf-refresh-btn" onClick={fetchProfileData} title="Refresh Data">
@@ -233,6 +236,11 @@ export default function ProfilOps({
                                     <div className="prf-detail-row">
                                         <span className="prf-detail-label">Nomor Kontak / Telp:</span>
                                         <span className="prf-detail-value">{userProfile.nomor_telepon ||'-'}</span>
+                                    </div>
+
+                                    <div className="prf-detail-row">
+                                        <span className="prf-detail-label">Status Bertugas:</span>
+                                        <span className="prf-detail-value">{operatorStatus}</span>
                                     </div>
 
                                     <div className="prf-detail-row">
