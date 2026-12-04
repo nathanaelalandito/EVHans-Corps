@@ -17,6 +17,19 @@ function rupiah(value) {
     return `Rp ${Number(value || 0).toLocaleString('id-ID')}`;
 }
 
+/** Memformat masa berlaku tarif sesuai zona waktu perangkat operator. */
+function tanggalWaktu(value) {
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) {
+        return '—';
+    }
+
+    return new Intl.DateTimeFormat('id-ID', {
+        dateStyle: 'medium',
+        timeStyle: 'short',
+    }).format(date);
+}
+
 export default function ChargerMonitor({ user, onLogout, onNavigateToOpsDash, onNavigateToOpsReport, onNavigateToDetail }) {
     const [chargers, setChargers] = useState([]);
     const [alerts, setAlerts] = useState([]);
@@ -126,7 +139,41 @@ export default function ChargerMonitor({ user, onLogout, onNavigateToOpsDash, on
             </div></main></div>
         <nav className="cm-mobile-nav" aria-label="Navigasi Operator"><button onClick={onNavigateToOpsDash}><FaTachometerAlt /><span>Dashboard</span></button><button className="active" aria-current="page"><FaChargingStation /><span>Charger</span></button><button onClick={onNavigateToOpsReport}><FaFileAlt /><span>Laporan</span></button></nav>
         {modal === 'form' && <div className="cm-modal-backdrop" onClick={() => setModal(null)}><section className="cm-modal-card" role="dialog" aria-modal="true" onClick={e => e.stopPropagation()}><header className="cm-modal-head"><div><p className="cm-eyebrow">INFORMASI TEKNIS</p><h2>{editingId ? 'Ubah informasi charger' : 'Tambah charger'}</h2></div><button aria-label="Tutup" onClick={() => setModal(null)}><FaTimes /></button></header><form className="cm-form" onSubmit={saveForm}><p className="cm-tarif-note">Alasan wajib dicatat untuk penambahan atau perubahan spesifikasi. Status operasional diubah melalui aksi pada kartu.</p><label>Kode perangkat<input maxLength="12" value={form.kode_perangkat} onChange={e => setForm({ ...form, kode_perangkat: e.target.value })} placeholder="Contoh: CHG-001" required /></label><label>Merek dan model<input value={form.merek_model} onChange={e => setForm({ ...form, merek_model: e.target.value })} placeholder="Contoh: ABB Terra 184" required /></label><label>Kapasitas total (kW)<input type="number" min="1" value={form.kap_tot_kw} onChange={e => setForm({ ...form, kap_tot_kw: Number(e.target.value) })} placeholder="Contoh: 180" required /></label><label>Alasan<input value={form.alasan} onChange={e => setForm({ ...form, alasan: e.target.value })} minLength={5} maxLength={500} required placeholder="Alasan pencatatan atau perubahan data" /></label><footer><button type="button" className="cm-cancel-btn" onClick={() => setModal(null)}>Batal</button><LoadingButton className="cm-primary-btn" type="submit" loading={submitting} loadingText="Menyimpan…" disabled={form.alasan.trim().length < 5}>Simpan informasi</LoadingButton></footer></form></section></div>}
-        {modal === 'tarif' && <div className="cm-modal-backdrop" onClick={() => !submitting && setModal(null)}><section className="cm-modal-card" role="dialog" aria-modal="true" onClick={e => e.stopPropagation()}><header className="cm-modal-head"><div><p className="cm-eyebrow">TARIF STATION AKTIF</p><h2>{editingTarifId ? 'Ubah jadwal tarif' : 'Kelola tarif'}</h2></div><button aria-label="Tutup" onClick={() => setModal(null)}><FaTimes /></button></header><form className="cm-form" onSubmit={saveTarif}><p className="cm-tarif-note">Tarif baru berlaku untuk sesi yang dimulai setelah waktu berlakunya. Sesi aktif tetap memakai tarif saat dimulai.</p><label>Harga per kWh (Rp) <span>(minimal Rp1.000)</span><input type="number" min="1000" value={tarifForm.harga_per_kwh} onChange={e => setTarifForm({ ...tarifForm, harga_per_kwh: e.target.value })} required /></label><label>Biaya minimum (opsional, default Rp0)<input type="number" min="0" value={tarifForm.biaya_minimum} onChange={e => setTarifForm({ ...tarifForm, biaya_minimum: e.target.value })} /></label><label>Biaya parkir flat per sesi (Rp)<input type="number" min="0" value={tarifForm.biaya_parkir_flat} onChange={e => setTarifForm({ ...tarifForm, biaya_parkir_flat: e.target.value })} required /></label>{!editingTarifId && <label>Waktu berlaku<select value={tarifForm.mode} onChange={e => setTarifForm({ ...tarifForm, mode: e.target.value })}><option value="immediate">Langsung</option><option value="scheduled">Terjadwal</option></select></label>}{tarifForm.mode === 'scheduled' && <label>Mulai berlaku<input type="datetime-local" value={tarifForm.effective_at} onChange={e => setTarifForm({ ...tarifForm, effective_at: e.target.value })} required /></label>}<footer><button type="button" className="cm-cancel-btn" onClick={() => { setModal(null); setEditingTarifId(null); }}>Batal</button><LoadingButton className="cm-primary-btn" type="submit" loading={submitting} loadingText="Menyimpan…">{editingTarifId ? 'Simpan jadwal' : 'Simpan tarif'}</LoadingButton></footer></form>{tarifSchedules.length > 0 && <div className="cm-scheduled-tariffs"><h3>Jadwal berikutnya</h3>{tarifSchedules.map(item => <article key={item.id_tarif}><span>{new Date(item.periode_mulai).toLocaleString('id-ID')} · {rupiah(item.harga_per_kwh)}/kWh · parkir flat {rupiah(item.biaya_parkir_flat)}</span><div><button type="button" onClick={() => editTariffSchedule(item)}>Ubah</button><LoadingButton type="button" loading={submitting} loadingText="Membatalkan…" onClick={() => cancelTariffSchedule(item.id_tarif)}>Batalkan</LoadingButton></div></article>)}</div>}</section></div>}
+        {modal === 'tarif' && <div className="cm-modal-backdrop" onClick={() => !submitting && setModal(null)}>
+            <section className="cm-modal-card" role="dialog" aria-modal="true" onClick={e => e.stopPropagation()}>
+                <header className="cm-modal-head">
+                    <div><p className="cm-eyebrow">TARIF STATION AKTIF</p><h2>{editingTarifId ? 'Ubah jadwal tarif' : 'Kelola tarif'}</h2></div>
+                    <button aria-label="Tutup" onClick={() => setModal(null)}><FaTimes /></button>
+                </header>
+                {tarif ? <section className="cm-active-tarif" aria-label="Ringkasan tarif aktif">
+                    <div className="cm-active-tarif-head"><h3>Tarif yang sedang berlaku</h3><span>Aktif</span></div>
+                    <dl className="cm-active-tarif-grid">
+                        <div><dt>Harga per kWh</dt><dd>{rupiah(tarif.harga_per_kwh)}</dd></div>
+                        <div><dt>Biaya minimum</dt><dd>{rupiah(tarif.biaya_minimum)}</dd></div>
+                        <div><dt>Biaya parkir flat per sesi</dt><dd>{rupiah(tarif.biaya_parkir_flat)}</dd></div>
+                    </dl>
+                    <p>Berlaku {tanggalWaktu(tarif.periode_mulai)} sampai {tanggalWaktu(tarif.periode_berakhir)}</p>
+                </section> : <div className="cm-active-tarif-empty" role="status">
+                    {error ? 'Tarif aktif belum dapat dimuat. Segarkan data lalu coba lagi.' : lastUpdated ? 'Belum ada tarif aktif untuk station ini.' : 'Memuat tarif aktif…'}
+                </div>}
+                <form className="cm-form" onSubmit={saveTarif}>
+                    <p className="cm-tarif-note">Tarif baru berlaku untuk sesi yang dimulai setelah waktu berlakunya. Sesi aktif tetap memakai tarif saat dimulai.</p>
+                    <label>Harga per kWh (Rp) <span>(minimal Rp1.000)</span><input type="number" min="1000" value={tarifForm.harga_per_kwh} onChange={e => setTarifForm({ ...tarifForm, harga_per_kwh: e.target.value })} required /></label>
+                    <label>Biaya minimum (opsional, default Rp0)<input type="number" min="0" value={tarifForm.biaya_minimum} onChange={e => setTarifForm({ ...tarifForm, biaya_minimum: e.target.value })} /></label>
+                    <label>Biaya parkir flat per sesi (Rp)<input type="number" min="0" value={tarifForm.biaya_parkir_flat} onChange={e => setTarifForm({ ...tarifForm, biaya_parkir_flat: e.target.value })} required /></label>
+                    {!editingTarifId && <label>Waktu berlaku<select value={tarifForm.mode} onChange={e => setTarifForm({ ...tarifForm, mode: e.target.value })}><option value="immediate">Langsung</option><option value="scheduled">Terjadwal</option></select></label>}
+                    {tarifForm.mode === 'scheduled' && <label>Mulai berlaku<input type="datetime-local" value={tarifForm.effective_at} onChange={e => setTarifForm({ ...tarifForm, effective_at: e.target.value })} required /></label>}
+                    <footer><button type="button" className="cm-cancel-btn" onClick={() => { setModal(null); setEditingTarifId(null); }}>Batal</button><LoadingButton className="cm-primary-btn" type="submit" loading={submitting} loadingText="Menyimpan…">{editingTarifId ? 'Simpan jadwal' : 'Simpan tarif'}</LoadingButton></footer>
+                </form>
+                {tarifSchedules.length > 0 && <div className="cm-scheduled-tariffs">
+                    <h3>Jadwal berikutnya</h3>
+                    {tarifSchedules.map(item => <article key={item.id_tarif}>
+                        <span>{tanggalWaktu(item.periode_mulai)} · {rupiah(item.harga_per_kwh)}/kWh · parkir flat {rupiah(item.biaya_parkir_flat)}</span>
+                        <div><button type="button" onClick={() => editTariffSchedule(item)}>Ubah</button><LoadingButton type="button" loading={submitting} loadingText="Membatalkan…" onClick={() => cancelTariffSchedule(item.id_tarif)}>Batalkan</LoadingButton></div>
+                    </article>)}
+                </div>}
+            </section>
+        </div>}
         {modal === 'settings' && <OperatorSettingsModal user={user} onClose={() => setModal(null)} onLogout={onLogout} refreshInterval={refreshInterval} onRefreshIntervalChange={setRefreshInterval} onStationChange={() => load()} />}
         {pendingAction && <div className="cm-modal-backdrop"><section className="cm-confirm-card" role="alertdialog" aria-modal="true"><span><FaExclamationTriangle /></span><h2>{pendingAction.label}?</h2><p>Anda akan menjalankan tindakan pada <strong>{pendingAction.target}</strong>. Pastikan perangkat yang dipilih sudah benar.</p>{pendingAction.reasonRequired && <label className="cm-reason-field">Alasan tindakan<textarea value={actionReason} onChange={event => setActionReason(event.target.value)} minLength={5} maxLength={500} required placeholder="Jelaskan alasan unit perlu dihentikan atau dirawat" /></label>}<footer><button className="cm-cancel-btn" disabled={submitting} onClick={() => setPendingAction(null)}>Batal</button><LoadingButton className="cm-danger-btn" type="button" loading={submitting} loadingText="Memproses…" disabled={pendingAction.reasonRequired && actionReason.trim().length < 5} onClick={runAction}>Ya, lanjutkan</LoadingButton></footer></section></div>}
     </div>;

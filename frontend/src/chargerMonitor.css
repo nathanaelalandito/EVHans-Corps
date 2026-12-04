@@ -21,6 +21,18 @@
 /* Tarif adalah konteks station; pesan ini mencegah operator mengira tarif hanya milik satu charger. */
 .cm-tarif-note{padding:12px;border-radius:var(--ev-radius-sm);background:var(--ev-info-soft);color:var(--ev-info);font-size:var(--ev-text-sm);line-height:1.5}
 
+/* Ringkasan tarif aktif terlihat sebelum operator membuat atau menjadwalkan perubahan. */
+.cm-active-tarif{margin:16px 24px 0;padding:16px;border:1px solid var(--ev-border);border-radius:var(--ev-radius-md);background:var(--ev-surface-subtle)}
+.cm-active-tarif-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.cm-active-tarif-head h3{color:var(--ev-ink);font-size:var(--ev-text-base)}
+.cm-active-tarif-head>span{padding:4px 9px;border-radius:99px;background:var(--ev-success-soft);color:var(--ev-success);font-size:var(--ev-text-xs);font-weight:700}
+.cm-active-tarif-grid{margin:14px 0 10px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.cm-active-tarif-grid>div{min-width:0;padding:10px;border:1px solid var(--ev-border);border-radius:var(--ev-radius-sm);background:#fff}
+.cm-active-tarif-grid dt{color:var(--ev-text-muted);font-size:var(--ev-text-xs);line-height:1.35}
+.cm-active-tarif-grid dd{margin-top:5px;color:var(--ev-ink);font-size:var(--ev-text-sm);font-weight:700;overflow-wrap:anywhere}
+.cm-active-tarif>p,.cm-active-tarif-empty{color:var(--ev-text-muted);font-size:var(--ev-text-xs);line-height:1.5}
+.cm-active-tarif-empty{margin:16px 24px 0;padding:14px;border:1px dashed var(--ev-border-strong);border-radius:var(--ev-radius-sm)}
+
 /* Jadwal tarif tampil sebagai daftar yang dapat dipindai dan dioperasikan di layar kecil. */
 .cm-scheduled-tariffs{padding:0 24px 20px;border-top:1px solid var(--ev-border)}
 .cm-scheduled-tariffs h3{margin:14px 0 4px;color:var(--ev-ink);font-size:var(--ev-text-base)}
@@ -28,4 +40,4 @@
 .cm-scheduled-tariffs article span{color:var(--ev-text);font-size:var(--ev-text-sm)}
 .cm-scheduled-tariffs article div{display:flex;gap:8px}
 .cm-scheduled-tariffs button{min-height:40px;padding:0 12px;border:1px solid var(--ev-border);border-radius:var(--ev-radius-sm);background:var(--ev-surface);color:var(--ev-primary);font:inherit;font-weight:700;cursor:pointer}
-@media(max-width:700px){.cm-scheduled-tariffs{padding:0 16px 16px}.cm-scheduled-tariffs article{align-items:flex-start;flex-direction:column}.cm-scheduled-tariffs article div{width:100%}.cm-scheduled-tariffs button{flex:1}}
+@media(max-width:700px){.cm-active-tarif,.cm-active-tarif-empty{margin-right:16px;margin-left:16px}.cm-active-tarif-grid{grid-template-columns:1fr}.cm-scheduled-tariffs{padding:0 16px 16px}.cm-scheduled-tariffs article{align-items:flex-start;flex-direction:column}.cm-scheduled-tariffs article div{width:100%}.cm-scheduled-tariffs button{flex:1}}
