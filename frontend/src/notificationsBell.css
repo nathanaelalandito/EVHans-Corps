@@ -718,6 +718,13 @@
     padding: 4px;
 }
 
+.notifbell-loading-text {
+    margin: 0;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--ev-text-muted, #6b7280);
+}
+
 .notifbell-skeleton-row {
     display: grid;
     grid-template-columns: 40px 1fr;

@@ -679,7 +679,8 @@ export default function NotificationsBell({ toastOnNew = false, pollIntervalMs =
 
                 <div className="notifbell-body" aria-busy={loading}>
                     {loading && (
-                        <div className="notifbell-skeleton">
+                        <div className="notifbell-skeleton" role="status">
+                            <p className="notifbell-loading-text">Memuat notifikasi...</p>
                             {[1, 2, 3, 4].map((row) => (
                                 <div key={row} className="notifbell-skeleton-row">
                                     <span className="notifbell-skeleton-icon" />

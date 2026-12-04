@@ -71,6 +71,7 @@ function getPayInfo(topup, phoneNumber) {
 export default function TopUp({ phoneNumber, onBack, onDone, wallet, skipPinConfirmation = false, onManagePin }) {
   const [step, setStep] = useState('select'); // select | pay | success
   const [methods, setMethods] = useState([]);
+  const [methodsLoading, setMethodsLoading] = useState(true);
   const [limits, setLimits] = useState({ min: 10000, max: 5000000 });
   const [method, setMethod] = useState('');
   const [amount, setAmount] = useState(100000);
@@ -94,7 +95,8 @@ export default function TopUp({ phoneNumber, onBack, onDone, wallet, skipPinConf
         setMethods((d.methods || []).filter((m) => !/dompet\s*digital/i.test(String(m.method_name || m.nama_metode || m.name || ''))));
         setLimits({ min: d.min_amount, max: d.max_amount });
       })
-      .catch((e) => setError(errMessage(e)));
+      .catch((e) => setError(errMessage(e)))
+      .finally(() => setMethodsLoading(false));
   }, []);
 
   useEffect(() => {
@@ -398,11 +400,11 @@ export default function TopUp({ phoneNumber, onBack, onDone, wallet, skipPinConf
           className="tu-select"
           value={method}
           onChange={(event) => setMethod(event.target.value)}
-          disabled={methods.length === 0}
+          disabled={methodsLoading || methods.length === 0}
           required
         >
           <option value="" disabled>
-            {methods.length ? 'Pilih metode pembayaran' : 'Metode pembayaran belum tersedia'}
+            {methodsLoading ? 'Memuat metode pembayaran...' : methods.length ? 'Pilih metode pembayaran' : 'Metode pembayaran belum tersedia'}
           </option>
           {methods.map((m) => (
             <option key={m.id} value={m.id}>

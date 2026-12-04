@@ -398,7 +398,14 @@ class OperationsController extends Controller
                 ]);
             }
 
-            $places = Http::timeout(8)
+            $httpRequest = Http::timeout(8);
+            if (PHP_OS_FAMILY === 'Windows' && defined('CURLSSLOPT_NATIVE_CA')) {
+                $httpRequest->withOptions([
+                    'curl' => [CURLOPT_SSL_OPTIONS => CURLSSLOPT_NATIVE_CA],
+                ]);
+            }
+
+            $places = $httpRequest
                 ->withUserAgent('EVChargeHub/1.0 ('.config('app.url').')')
                 ->withHeaders(['Accept-Language' => 'id-ID'])
                 ->get('https://nominatim.openstreetmap.org/search', $searchParams)

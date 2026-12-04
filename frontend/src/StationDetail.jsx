@@ -144,7 +144,7 @@ export default function StationDetail({ station, activeVehicle, onClose, onShowR
 
                     <h3 className="sd-section">Port charger</h3>
 
-                    {status === 'loading' && <p className="sd-muted" aria-live="polite">Memuat daftar port…</p>}
+                    {status === 'loading' && <p className="sd-muted" aria-live="polite"><span className="ev-spinner" aria-hidden="true" />Memuat data station...</p>}
                     {status === 'error' && (
                         <p className="sd-error" role="alert">
                             Detail port tidak dapat dimuat. Periksa koneksi lalu coba buka lagi.

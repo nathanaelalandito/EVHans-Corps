@@ -1791,7 +1791,7 @@ export default function DriverDashboard({
                   {hideWalletBalance
                     ? "Rp ••••••"
                     : walletLoading
-                      ? "..."
+                      ? "Memuat..."
                       : formatRupiah(wallet?.saldo ?? 0)}
                 </p>
                 <p className="home-wallet-held">
@@ -1800,7 +1800,7 @@ export default function DriverDashboard({
                     {hideWalletBalance
                       ? "Rp ••••••"
                       : walletLoading
-                        ? "..."
+                        ? "Memuat..."
                         : formatRupiah(wallet?.saldo_hold ?? 0)}
                   </strong>
                 </p>
@@ -2883,7 +2883,7 @@ export default function DriverDashboard({
               </section>
               <div className="mapdash-sheet-title-row">
                 <span className="mapdash-sheet-title">
-                  {filteredStations.length} station
+                  {stationsLoading ? "Memuat station..." : `${filteredStations.length} station`}
                 </span>
               </div>
 
@@ -2978,7 +2978,12 @@ export default function DriverDashboard({
                       </div>
                     );
                   })}
-                  {filteredStations.length === 0 && (
+                  {stationsLoading && (
+                    <p className="dash-empty" role="status">
+                      Memuat daftar station...
+                    </p>
+                  )}
+                  {!stationsLoading && filteredStations.length === 0 && (
                     <p className="dash-empty">
                       Tidak ada station yang cocok. Ubah kata kunci atau filter.
                     </p>
@@ -3153,6 +3158,7 @@ export default function DriverDashboard({
         <main className="profile-content">
           {profileLoading && (
             <>
+              <p className="dash-empty" role="status">Memuat profil...</p>
               <div className="profile-hero profile-skeleton-hero">
                 <span className="profile-skeleton profile-skeleton-avatar" />
                 <span

@@ -223,6 +223,7 @@ export default function KelolaKendaraan({ onBack }) {
             <main className="kk-content">
                 {loading && (
                     <div className="kk-list" aria-busy="true" aria-label="Memuat kendaraan">
+                        <p className="kk-loading-text" role="status">Memuat daftar kendaraan...</p>
                         {[0, 1, 2].map((i) => (
                             <div className="kk-card kk-skeleton" key={i}>
                                 <span className="kk-sk kk-sk-avatar" />
