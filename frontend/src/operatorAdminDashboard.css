@@ -708,9 +708,12 @@
 .ops-operator-directory-tools > label { min-width: 0; display: grid; gap: 6px; color: var(--ops-muted); font-size: 11px; font-weight: 650; }
 .ops-operator-directory-tools input,.ops-operator-directory-tools select { width: 100%; min-width: 0; min-height: 42px; padding: 0 11px; border: 1px solid var(--ops-line); border-radius: 9px; background: var(--ev-surface,#fff); color: var(--ops-ink); font: 500 12px 'Plus Jakarta Sans',system-ui,sans-serif; }
 .ops-operator-search > div { min-height: 44px; padding: 0 11px; display: flex; align-items: center; gap: 8px; border: 1px solid var(--ops-line); border-radius: 9px; background: var(--ev-surface,#fff); color: var(--ops-muted); }
+.ops-driver-filters .ops-operator-search > div { min-height: 44px; }
 .ops-operator-search > div:focus-within { border-color: var(--ops-primary); box-shadow: 0 0 0 3px color-mix(in srgb,var(--ops-primary) 13%,transparent); }
 .ops-shell .ops-operator-directory-tools .ops-operator-search input:not([type='checkbox']) { min-height: 38px; padding: 0; border: 0; border-radius: 0; outline: 0; background: transparent; box-shadow: none; }
+.ops-shell .ops-driver-filters .ops-operator-search input:not([type='checkbox']) { min-height: 38px; padding: 0; border: 0; border-radius: 0; outline: 0; background: transparent; box-shadow: none; }
 .ops-shell .ops-operator-directory-tools .ops-operator-search input:not([type='checkbox']):focus-visible { outline: 0; box-shadow: none; }
+.ops-shell .ops-driver-filters .ops-operator-search input:not([type='checkbox']):focus-visible { outline: 0; box-shadow: none; }
 .ops-operator-list { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); align-items: stretch; gap: 12px; }
 .ops-operator-row { min-width: 0; padding: 16px; display: grid; grid-template-columns: minmax(0,1fr) auto; align-content: start; align-items: start; gap: 12px; border: 1px solid var(--ops-line); border-radius: 12px; background: var(--ev-surface,#fff); box-shadow: var(--ev-shadow-sm,0 2px 8px rgba(20,45,33,.04)); }
 .ops-operator-identity { grid-column: 1 / -1; }
