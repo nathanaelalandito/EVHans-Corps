@@ -554,6 +554,7 @@
 
 .settings-back-btn,
 .settings-panel .mapdash-notif-close {
+  position: static;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -563,6 +564,8 @@
   border-radius: var(--ev-radius-sm);
   background: var(--ev-surface);
   color: var(--ev-text);
+  transform: none;
+  opacity: 1;
 }
 
 .settings-pin-form,
