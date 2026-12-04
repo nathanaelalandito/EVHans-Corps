@@ -634,6 +634,12 @@ export default function OperatorAdminDashboard({ user, onLogout }) {
         return () => window.clearTimeout(timeoutId);
     }, [feedback]);
 
+    useEffect(() => {
+        if (operatorNotice?.type !== 'success') return undefined;
+        const timeoutId = window.setTimeout(() => setOperatorNotice(null), 7000);
+        return () => window.clearTimeout(timeoutId);
+    }, [operatorNotice]);
+
     /** Menyaring daftar station berdasarkan nama/alamat dan status operasional. */
     const filteredStations = useMemo(() => {
         const query = stationSearch.trim().toLocaleLowerCase('id-ID');
@@ -1084,9 +1090,13 @@ export default function OperatorAdminDashboard({ user, onLogout }) {
         setOperatorSubmitting(true);
         const operatorName = operatorForm.nama_lengkap.trim();
         try {
-            await createOperator({ ...operatorForm, email: buildOperatorEmail(operatorForm.email), id_locations: operatorForm.id_locations.map(Number) });
+            const createdOperator = await createOperator({ ...operatorForm, email: buildOperatorEmail(operatorForm.email), id_locations: operatorForm.id_locations.map(Number) });
+            const createdOperatorName = createdOperator?.profile?.nama_lengkap?.trim() || operatorName;
+            const successMessage = createdOperatorName
+                ? `Akun Operator ${createdOperatorName} berhasil dibuat.`
+                : 'Akun Operator berhasil dibuat.';
             setOperatorForm({ nama_lengkap: '', email: '', password: '', nomor_telepon: '', id_locations: [] });
-            setOperatorNotice({ type: 'success', message: `Akun Operator ${operatorName} berhasil dibuat.` });
+            setOperatorNotice({ type: 'success', message: successMessage });
 
             try {
                 const dashboard = await getOperationsDashboard();
@@ -1096,7 +1106,7 @@ export default function OperatorAdminDashboard({ user, onLogout }) {
                 console.error('Operator berhasil dibuat, tetapi daftar gagal diperbarui:', refreshError);
                 setOperatorNotice({
                     type: 'success',
-                    message: `Akun Operator ${operatorName} berhasil dibuat. Muat ulang halaman untuk memperbarui daftar Operator.`,
+                    message: `${successMessage} Muat ulang halaman untuk memperbarui daftar Operator.`,
                 });
             }
         } catch (err) {
@@ -1565,7 +1575,7 @@ export default function OperatorAdminDashboard({ user, onLogout }) {
                     </div>
                     <form className="ops-form ops-operator-form" autoComplete="off" onSubmit={submitOperator}>
                         <div className="ops-form-title"><strong>Buat akun Operator</strong><span>Setelah akun dibuat, tetapkan petugas dari Detail Station → Petugas.</span></div>
-                        {operatorNotice && <div className={`ops-operator-notice is-${operatorNotice.type}`} role={operatorNotice.type === 'error' ? 'alert' : 'status'}>{operatorNotice.message}</div>}
+                        {operatorNotice && <div className={`ops-operator-notice ops-operator-notice--dismissible is-${operatorNotice.type}`} role={operatorNotice.type === 'error' ? 'alert' : 'status'}><span>{operatorNotice.message}</span><button type="button" className="ops-notice-close" aria-label="Tutup pemberitahuan akun Operator" onClick={() => setOperatorNotice(null)}><FaTimes aria-hidden="true" /></button></div>}
                         <div className="ops-operator-fields">
                             <label>Nama lengkap<input placeholder="Nama Operator" value={operatorForm.nama_lengkap} onChange={(e) => setOperatorForm((p) => ({ ...p, nama_lengkap: e.target.value }))} required /></label>
                             <label>Email Operator<div className="ops-email-input"><input required type="text" inputMode="email" name="new-operator-email-admin" autoComplete="off" autoCapitalize="none" spellCheck={false} maxLength={64} pattern="[a-z0-9][a-z0-9._-]*" title="Gunakan huruf, angka, titik, garis bawah, atau tanda hubung." placeholder="nama.pengguna" value={operatorForm.email} onChange={(e) => setOperatorForm((p) => ({ ...p, email: normalizeOperatorEmailLocalPart(e.target.value) }))} /><span>{OPERATOR_EMAIL_DOMAIN}</span></div></label>

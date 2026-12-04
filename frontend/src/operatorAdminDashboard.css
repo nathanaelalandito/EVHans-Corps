@@ -183,6 +183,32 @@
     font-weight: 600;
 }
 
+.ops-operator-notice--dismissible {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.ops-notice-close {
+    width: 30px;
+    height: 30px;
+    flex: 0 0 auto;
+    display: grid;
+    place-items: center;
+    margin: -6px -8px -6px 0;
+    padding: 0;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+}
+
+.ops-notice-close:hover {
+    background: rgb(0 0 0 / 6%);
+}
+
 .ops-operator-notice.is-success {
     border-color: #b8dfc8;
     background: #eef8f1;
