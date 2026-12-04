@@ -19,6 +19,9 @@ export default function OperatorSettingsModal({ user, onClose, refreshInterval, 
     const [saving, setSaving] = useState(false);
     const [notice, setNotice] = useState('');
     const assignment = profile?.assignment;
+    const operatorStatus = profile?.user?.status_akun === 'Aktif'
+        ? (assignment?.id_location ? 'Bertugas' : 'Belum ditugaskan')
+        : (profile?.user?.status_akun || 'Tidak diketahui');
 
     useEffect(() => {
         let mounted = true;
@@ -67,6 +70,7 @@ export default function OperatorSettingsModal({ user, onClose, refreshInterval, 
                         <small>{PHONE_VALIDATION_MESSAGE}</small>
                         <label>Alamat<input value={form.alamat} maxLength={1000} onChange={event => setForm({ ...form, alamat: event.target.value })} placeholder="Alamat domisili operator" /></label>
                         <label>Email akun<input type="email" autoComplete="email" value={form.email} maxLength={255} onChange={event => setForm({ ...form, email: event.target.value })} required /></label>
+                        <label>Status bertugas<input value={operatorStatus} readOnly /></label>
                         <LoadingButton type="submit" className="os-save" loading={saving} loadingText="Menyimpan…">Simpan perubahan</LoadingButton>
                     </>
                 )}
