@@ -399,10 +399,9 @@ class OperationsController extends Controller
             }
 
             $httpRequest = Http::timeout(8);
-            if (PHP_OS_FAMILY === 'Windows' && defined('CURLSSLOPT_NATIVE_CA')) {
-                $httpRequest->withOptions([
-                    'curl' => [CURLOPT_SSL_OPTIONS => CURLSSLOPT_NATIVE_CA],
-                ]);
+            $caBundlePath = $this->geocodingCaBundlePath();
+            if ($caBundlePath !== null) {
+                $httpRequest->withOptions(['verify' => $caBundlePath]);
             }
 
             $places = $httpRequest
@@ -425,6 +424,40 @@ class OperationsController extends Controller
         Cache::put($cacheKey, $results, now()->addDay());
 
         return response()->json(['data' => $results]);
+    }
+
+    /** Menemukan CA bundle yang dapat dipakai Guzzle tanpa mematikan verifikasi HTTPS. */
+    private function geocodingCaBundlePath(): ?string
+    {
+        $configuredPath = config('services.geocoding.ca_bundle')
+            ?: ini_get('curl.cainfo')
+            ?: ini_get('openssl.cafile');
+
+        if (is_string($configuredPath) && $configuredPath !== '' && is_file($configuredPath)) {
+            return $configuredPath;
+        }
+
+        $candidates = PHP_OS_FAMILY === 'Windows'
+            ? [
+                'C:/xampp/apache/bin/curl-ca-bundle.crt',
+                'C:/Program Files/Git/usr/ssl/certs/ca-bundle.crt',
+                'C:/Windows/System32/curl-ca-bundle.crt',
+                'C:/Windows/curl-ca-bundle.crt',
+            ]
+            : [
+                '/etc/ssl/certs/ca-certificates.crt',
+                '/etc/ssl/cert.pem',
+                '/etc/pki/tls/certs/ca-bundle.crt',
+                '/usr/local/share/certs/ca-root-nss.crt',
+            ];
+
+        foreach ($candidates as $candidate) {
+            if (is_file($candidate)) {
+                return $candidate;
+            }
+        }
+
+        return null;
     }
 
     /** Membuat charger pada station staf dan mencatat alasan penambahan di audit. */
