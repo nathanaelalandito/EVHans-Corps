@@ -81,7 +81,11 @@ export default function ProfilOps({
 
     useEffect(() => {
         let cancelled = false;
-        void syncProfileData(() => cancelled);
+        Promise.resolve().then(() => {
+            if (!cancelled) {
+                void syncProfileData(() => cancelled);
+            }
+        });
         return () => {
             cancelled = true;
         };

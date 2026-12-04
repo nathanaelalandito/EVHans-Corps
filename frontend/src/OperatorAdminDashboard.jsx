@@ -330,8 +330,12 @@ export default function OperatorAdminDashboard({ user, onLogout }) {
     };
 
     /** Memuat direktori Driver sesuai pencarian, filter status, dan halaman aktif. */
-    const fetchDrivers = async (overrides = {}) => {
-        const filters = { ...driverFilters, ...overrides };
+    const fetchDrivers = useCallback(async (overrides = {}) => {
+        const filters = {
+            search: overrides.search ?? driverFilters.search,
+            status: overrides.status ?? driverFilters.status,
+            page: overrides.page ?? 1,
+        };
         setDriversLoading(true);
         setDriversError('');
         try {
@@ -344,7 +348,7 @@ export default function OperatorAdminDashboard({ user, onLogout }) {
         } finally {
             setDriversLoading(false);
         }
-    };
+    }, [driverFilters.search, driverFilters.status]);
 
     /** Memuat detail Driver yang dipilih tanpa menutup daftar utama. */
     const openDriverDetail = async (id) => {
@@ -383,7 +387,7 @@ export default function OperatorAdminDashboard({ user, onLogout }) {
             setDriverStatusAction(null);
             setDriverStatusReason('');
             setFeedback(`Status akun Driver ${driver.nama_lengkap || driver.email} berhasil diubah menjadi ${nextStatus}.`);
-            await fetchDrivers();
+            await fetchDrivers({ page: driverFilters.page, search: driverFilters.search, status: driverFilters.status });
             if (selectedDriverId === driver.id_user) await openDriverDetail(driver.id_user);
         } catch (err) {
             setDriverStatusError(errorMessage(err, 'Gagal mengubah status akun Driver.'));
@@ -634,7 +638,7 @@ export default function OperatorAdminDashboard({ user, onLogout }) {
             fetchDrivers({ page: 1, search: driverFilters.search, status: driverFilters.status });
         }, driverFilters.search ? 100 : 0);
         return () => window.clearTimeout(timeoutId);
-    }, [activeTab, driverFilters.search, driverFilters.status]);
+    }, [activeTab, driverFilters.search, driverFilters.status, fetchDrivers]);
 
     useEffect(() => {
         if (!feedback) return undefined;

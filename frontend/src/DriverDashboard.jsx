@@ -329,7 +329,7 @@ export default function DriverDashboard({
     if (map) map.flyTo([s.lat, s.lng], 16);
     setSelectedStationId(s.id_location);
     markersRef.current[s.id_location]?.openPopup();
-  }, []);
+  }, [setSelectedStationId]);
 
   /** Mengambil riwayat transaksi untuk daftar dan panel invoice. */
   const fetchTransactionHistory = useCallback(async () => {
@@ -865,29 +865,48 @@ export default function DriverDashboard({
         distToSelectedM <= chargingSettings.arrival_radius_m));
 
   /** Memuat kebijakan kedatangan yang sama dengan aturan validasi server. */
+  const loadChargingSettings = useCallback(async () => {
+    const settings = await getChargingSettings();
+    const radius = Number(settings.arrival_radius_m);
+    if (typeof settings.require_arrival !== "boolean" || !Number.isFinite(radius) || radius <= 0) {
+      throw new Error("Konfigurasi radius kedatangan tidak valid.");
+    }
+    return {
+      require_arrival: settings.require_arrival,
+      arrival_radius_m: radius,
+    };
+  }, []);
+
   const fetchChargingSettings = useCallback(async () => {
     setChargingSettingsStatus("loading");
     try {
-      const settings = await getChargingSettings();
-      const radius = Number(settings.arrival_radius_m);
-      if (typeof settings.require_arrival !== "boolean" || !Number.isFinite(radius) || radius <= 0) {
-        throw new Error("Konfigurasi radius kedatangan tidak valid.");
-      }
-      setChargingSettings({
-        require_arrival: settings.require_arrival,
-        arrival_radius_m: radius,
-      });
+      setChargingSettings(await loadChargingSettings());
       setChargingSettingsStatus("ready");
     } catch (error) {
       console.error("Gagal memuat konfigurasi kedatangan:", error);
       setChargingSettings(null);
       setChargingSettingsStatus("error");
     }
-  }, []);
+  }, [loadChargingSettings]);
 
   useEffect(() => {
-    fetchChargingSettings();
-  }, [fetchChargingSettings]);
+    let cancelled = false;
+    loadChargingSettings()
+      .then((settings) => {
+        if (cancelled) return;
+        setChargingSettings(settings);
+        setChargingSettingsStatus("ready");
+      })
+      .catch((error) => {
+        if (cancelled) return;
+        console.error("Gagal memuat konfigurasi kedatangan:", error);
+        setChargingSettings(null);
+        setChargingSettingsStatus("error");
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [loadChargingSettings]);
 
   const filteredStations = stations
     .filter((station) => {
@@ -1181,7 +1200,7 @@ export default function DriverDashboard({
       cancelled = true;
       clearInterval(interval);
     };
-  }, [activeSessionId]);
+  }, [activeSessionId, fetchWallet, fetchTransactionHistory]);
 
   const sessionProgressPct =
     activeSession && activeSession.target_kwh > 0
