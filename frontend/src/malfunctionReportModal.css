@@ -314,6 +314,11 @@
     text-align: right;
 }
 
+.malfunction-modal-message.is-error {
+    color: var(--ev-danger, #c13d45);
+    font-weight: 600;
+}
+
 @media (max-width: 620px) {
     .malfunction-modal-backdrop { padding: 10px; }
     .malfunction-modal-card { max-height: calc(100vh - 20px); }

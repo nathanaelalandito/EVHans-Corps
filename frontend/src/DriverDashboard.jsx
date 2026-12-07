@@ -219,7 +219,13 @@ export default function DriverDashboard({
   const [stationsLoading, setStationsLoading] = useState(true);
   const [detailStationId, setDetailStationId] = useState(null);
   const [showStartCharging, setShowStartCharging] = useState(false);
-  const [sessionError, setSessionError] = useState("");
+  const [sessionError, setSessionErrorState] = useState("");
+  const [sessionErrorTone, setSessionErrorTone] = useState("error");
+  /** Menampilkan pesan sesi dengan nada sesuai hasil: hijau untuk sukses, merah untuk gagal. */
+  const setSessionError = (message, tone = "error") => {
+    setSessionErrorTone(tone);
+    setSessionErrorState(message);
+  };
   const [stoppingSession, setStoppingSession] = useState(false);
   const [pausingSession, setPausingSession] = useState(false);
   const [showInterruptModal, setShowInterruptModal] = useState(false);
@@ -1177,7 +1183,7 @@ export default function DriverDashboard({
                 reloadStations();
                 fetchWallet();
                 fetchTransactionHistory();
-                setSessionError("Sesi charging terhenti karena simulasi gangguan charger.");
+                setSessionError("Sesi charging terhenti karena simulasi gangguan charger.", "success");
               })
               .catch(() => {
                 if (cancelled) return;
@@ -1364,11 +1370,11 @@ export default function DriverDashboard({
       afterSessionSettled(interruptedInvoice)
         .then(() => {
           setMalfunctionNotice("");
-          setSessionError("Laporan gangguan terkirim.");
+          setSessionError("Laporan gangguan terkirim.", "success");
         })
         .catch(() => {
           setMalfunctionNotice("");
-          setSessionError("Laporan gangguan terkirim.");
+          setSessionError("Laporan gangguan terkirim.", "success");
         });
     } catch (err) {
       setSessionError(
@@ -1993,7 +1999,7 @@ export default function DriverDashboard({
                 </button>
               </div>
               {sessionError && (
-                <p className="home-session-error" role="alert">
+                <p className={`home-session-error${sessionErrorTone === "success" ? " is-success" : ""}`} role={sessionErrorTone === "success" ? "status" : "alert"}>
                   {sessionError}
                 </p>
               )}
@@ -2147,7 +2153,7 @@ export default function DriverDashboard({
                       </label>
                     )}
                     {sessionError && (
-                      <p className="interrupt-error" role="alert">
+                      <p className={`interrupt-error${sessionErrorTone === "success" ? " is-success" : ""}`} role={sessionErrorTone === "success" ? "status" : "alert"}>
                         {sessionError}
                       </p>
                     )}
@@ -2610,8 +2616,8 @@ export default function DriverDashboard({
           (sessionSyncError && !activeSession) ||
           (sessionNotice && !activeSession)) && (
           <div
-            className={`mapdash-location-notice${sessionError || sessionSyncError ? ' is-error' : ''}`}
-            role={sessionError || sessionSyncError ? "alert" : "status"}
+            className={`mapdash-location-notice${(sessionError && sessionErrorTone === "error") || sessionSyncError ? " is-error" : sessionError ? " is-success" : ""}`}
+            role={(sessionError && sessionErrorTone === "error") || sessionSyncError ? "alert" : "status"}
           >
             {(sessionError || sessionSyncError || sessionNotice) && (
               <span>{sessionError || sessionSyncError || sessionNotice}</span>
@@ -2872,7 +2878,7 @@ export default function DriverDashboard({
                 </button>
               </div>
               {sessionError && (
-                <p className="home-session-error" role="alert">
+                <p className={`home-session-error${sessionErrorTone === "success" ? " is-success" : ""}`} role={sessionErrorTone === "success" ? "status" : "alert"}>
                   {sessionError}
                 </p>
               )}

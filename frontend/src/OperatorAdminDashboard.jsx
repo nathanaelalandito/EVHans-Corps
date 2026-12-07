@@ -252,7 +252,12 @@ export default function OperatorAdminDashboard({ user, onLogout }) {
     const [operatorStationFilter, setOperatorStationFilter] = useState('all');
     const [operatorNotice, setOperatorNotice] = useState(null);
     const [operatorSubmitting, setOperatorSubmitting] = useState(false);
-    const [feedback, setFeedback] = useState('');
+    const [feedback, setFeedbackState] = useState('');
+    const [feedbackTone, setFeedbackTone] = useState('success');
+    /** Menampilkan feedback halaman dengan nada sesuai hasil aksi: hijau untuk sukses, merah untuk gagal. */
+    const setFeedback = (message, tone = 'success') => { setFeedbackTone(tone); setFeedbackState(message); };
+    /** Menampilkan feedback gagal (merah) tanpa mengubah pesan menjadi sukses. */
+    const setFeedbackError = (message) => setFeedback(message, 'error');
     const [driversData, setDriversData] = useState(null);
     const [driverFilters, setDriverFilters] = useState({ search: '', status: 'all', page: 1 });
     const [driversLoading, setDriversLoading] = useState(false);
@@ -596,7 +601,7 @@ export default function OperatorAdminDashboard({ user, onLogout }) {
             await updateSystemConfig(configData);
             setFeedback('Konfigurasi sistem berhasil disimpan dan diterapkan.');
         } catch (err) {
-            setFeedback(errorMessage(err, 'Gagal menyimpan konfigurasi sistem.'));
+            setFeedbackError(errorMessage(err, 'Gagal menyimpan konfigurasi sistem.'));
         }
     };
 
@@ -609,7 +614,7 @@ export default function OperatorAdminDashboard({ user, onLogout }) {
             await fetchDashboard();
             setFeedback(`Status akun operator ${operator.nama_lengkap} berhasil diubah menjadi ${nextStatus}.`);
         } catch (err) {
-            setFeedback(errorMessage(err, 'Gagal mengubah status akun operator.'));
+            setFeedbackError(errorMessage(err, 'Gagal mengubah status akun operator.'));
         }
     };
 
@@ -767,7 +772,7 @@ export default function OperatorAdminDashboard({ user, onLogout }) {
             setFeedback('Status station berhasil diperbarui.');
             return true;
         } catch (err) {
-            setFeedback(errorMessage(err, 'Gagal memperbarui status station.'));
+            setFeedbackError(errorMessage(err, 'Gagal memperbarui status station.'));
             return false;
         }
     };
@@ -925,7 +930,9 @@ export default function OperatorAdminDashboard({ user, onLogout }) {
             setEditingStation(false);
             setFeedback('Data station berhasil diperbarui.');
         } catch (err) {
-            setFeedback(errorMessage(err, 'Gagal memperbarui station.'));
+            // Tutup form edit agar pesan gagal terbaca, bukan tertutup formulir yang masih terbuka.
+            setEditingStation(false);
+            setFeedbackError(errorMessage(err, 'Gagal memperbarui station.'));
         }
     };
 
@@ -938,7 +945,7 @@ export default function OperatorAdminDashboard({ user, onLogout }) {
             setFeedback('Status charger berhasil diperbarui.');
             return true;
         } catch (err) {
-            setFeedback(errorMessage(err, 'Gagal memperbarui status charger.'));
+            setFeedbackError(errorMessage(err, 'Gagal memperbarui status charger.'));
             return false;
         }
     };
@@ -959,7 +966,9 @@ export default function OperatorAdminDashboard({ user, onLogout }) {
             await fetchDashboard();
             setFeedback('Data teknis charger berhasil diperbarui.');
         } catch (err) {
-            setFeedback(errorMessage(err, 'Gagal memperbarui data charger.'));
+            // Tutup form agar pesan gagal terbaca, bukan tertutup formulir yang masih terbuka.
+            setEditingChargerId(null);
+            setFeedbackError(errorMessage(err, 'Gagal memperbarui data charger.'));
         }
     };
 
@@ -980,7 +989,9 @@ export default function OperatorAdminDashboard({ user, onLogout }) {
             await fetchDashboard();
             setFeedback('Data teknis port berhasil diperbarui.');
         } catch (err) {
-            setFeedback(errorMessage(err, 'Gagal memperbarui data port.'));
+            // Tutup form edit port agar pesan gagal terbaca.
+            setEditingPortId(null);
+            setFeedbackError(errorMessage(err, 'Gagal memperbarui data port.'));
         }
     };
 
@@ -994,7 +1005,11 @@ export default function OperatorAdminDashboard({ user, onLogout }) {
             setAddingCharger(false);
             await fetchDashboard();
             setFeedback('Charger berhasil ditambahkan.');
-        } catch (err) { setFeedback(errorMessage(err, 'Charger tidak dapat ditambahkan.')); }
+        } catch (err) {
+            // Tutup form tambah agar pesan gagal (kode unit sudah dipakai) terlihat.
+            setAddingCharger(false);
+            setFeedbackError(errorMessage(err, 'Charger tidak dapat ditambahkan.'));
+        }
     };
 
     /** Membuat port baru pada charger terpilih dengan alasan audit wajib. */
@@ -1006,7 +1021,11 @@ export default function OperatorAdminDashboard({ user, onLogout }) {
             setAddingPortFor(null);
             await fetchDashboard();
             setFeedback('Port berhasil ditambahkan.');
-        } catch (err) { setFeedback(errorMessage(err, 'Port tidak dapat ditambahkan.')); }
+        } catch (err) {
+            // Tutup form tambah port agar pesan gagal terbaca.
+            setAddingPortFor(null);
+            setFeedbackError(errorMessage(err, 'Port tidak dapat ditambahkan.'));
+        }
     };
 
     /** Menyimpan perubahan status port setelah pengguna mengisi alasan. */
@@ -1016,7 +1035,7 @@ export default function OperatorAdminDashboard({ user, onLogout }) {
             await fetchDashboard();
             setFeedback('Status port berhasil diperbarui.');
             return true;
-        } catch (err) { setFeedback(errorMessage(err, 'Status port tidak dapat diperbarui.')); return false; }
+        } catch (err) { setFeedbackError(errorMessage(err, 'Status port tidak dapat diperbarui.')); return false; }
     };
 
     /** Mengonfirmasi perubahan status dengan alasan sebelum perubahan disimpan. */
@@ -1031,7 +1050,12 @@ export default function OperatorAdminDashboard({ user, onLogout }) {
         } else {
             saved = await saveChargerStatus(reasonAction.item, reasonAction.value, reasonText.trim());
         }
-        if (!saved) return;
+        if (!saved) {
+            // Dialog ditutup agar pesan gagal perubahan status terlihat sebagai feedback halaman.
+            setReasonAction(null);
+            setReasonText('');
+            return;
+        }
         setReasonAction(null);
         setReasonText('');
     };
@@ -1059,7 +1083,7 @@ export default function OperatorAdminDashboard({ user, onLogout }) {
             await fetchDashboard();
             setFeedback('Tarif berhasil disimpan.');
         } catch (err) {
-            setFeedback(errorMessage(err, 'Gagal menyimpan tarif.'));
+            setFeedbackError(errorMessage(err, 'Gagal menyimpan tarif.'));
         }
     };
 
@@ -1069,7 +1093,7 @@ export default function OperatorAdminDashboard({ user, onLogout }) {
         const inactiveSelected = stationOperatorDraft.some((id) => (data?.operators ?? []).some((operator) => String(operator.id_user) === id && operator.status_akun !== 'Aktif'));
         const activeSelectedCount = stationOperatorDraft.filter((id) => (data?.operators ?? []).some((operator) => String(operator.id_user) === id && operator.status_akun === 'Aktif')).length;
         if (inactiveSelected || (selectedStation.status === 'Aktif' && activeSelectedCount === 0)) {
-            setFeedback(inactiveSelected ? 'Lepas akun Operator nonaktif sebelum menyimpan penugasan.' : 'Station aktif harus memiliki minimal satu Operator aktif.');
+            setFeedbackError(inactiveSelected ? 'Lepas akun Operator nonaktif sebelum menyimpan penugasan.' : 'Station aktif harus memiliki minimal satu Operator aktif.');
             return;
         }
         const after = [...stationOperatorDraft];
@@ -1081,7 +1105,7 @@ export default function OperatorAdminDashboard({ user, onLogout }) {
             setStationOperatorDraft(after);
             setFeedback(`Petugas tersimpan. Ditambahkan: ${stationOperatorChanges.addedNames.join(', ') || 'tidak ada'}. Dilepas: ${stationOperatorChanges.removedNames.join(', ') || 'tidak ada'}.`);
         } catch (err) {
-            setFeedback(errorMessage(err, 'Perubahan petugas belum berhasil disimpan.'));
+            setFeedbackError(errorMessage(err, 'Perubahan petugas belum berhasil disimpan.'));
         } finally {
             setSavingStationOperators(false);
         }
@@ -1202,7 +1226,7 @@ export default function OperatorAdminDashboard({ user, onLogout }) {
             </nav>
 
             <div className="ops-main-content">
-            {feedback && <div className="ops-feedback" role="status">{feedback}</div>}
+            {feedback && <div className={`ops-feedback${feedbackTone === 'error' ? ' ops-feedback-error' : ' ops-feedback-success'}`} role={feedbackTone === 'error' ? 'alert' : 'status'}>{feedback}</div>}
 
             {!isAdmin && (
                 <section className="ops-stats" aria-label="Ringkasan operasional">
@@ -1482,7 +1506,7 @@ export default function OperatorAdminDashboard({ user, onLogout }) {
                                     <span>Tarif baru: {tarifForm.harga_per_kwh ? rupiah(tarifForm.harga_per_kwh) : '—'}/kWh · minimum {tarifForm.biaya_minimum ? rupiah(tarifForm.biaya_minimum) : '—'} · parkir flat {tarifForm.biaya_parkir_flat ? rupiah(tarifForm.biaya_parkir_flat) : '—'}</span>
                                     <span>Mulai berlaku: {tarifForm.mode === 'scheduled' ? formatTariffDate(tarifForm.effective_at) : 'Setelah perubahan disimpan'}. Sesi yang sudah berjalan tetap memakai tarif saat sesi dimulai.</span>
                                 </div>
-                                {selectedStation.tarif_terjadwal?.length > 0 && <section className="ops-scheduled-tariffs"><h3>Jadwal tarif</h3>{selectedStation.tarif_terjadwal.map((tarif) => <article key={tarif.id_tarif}><div><strong>{new Date(tarif.periode_mulai).toLocaleString('id-ID')}</strong><span>{rupiah(tarif.harga_per_kwh)}/kWh · minimum {rupiah(tarif.biaya_minimum)} · parkir flat {rupiah(tarif.biaya_parkir_flat)}</span></div><div><button type="button" onClick={() => { const date = new Date(tarif.periode_mulai); date.setMinutes(date.getMinutes() - date.getTimezoneOffset()); setEditingScheduledTarifId(tarif.id_tarif); setTarifForm({ harga_per_kwh: String(tarif.harga_per_kwh), biaya_minimum: String(tarif.biaya_minimum), biaya_parkir_flat: String(tarif.biaya_parkir_flat), mode: 'scheduled', effective_at: date.toISOString().slice(0, 16) }); }}>Ubah</button><button type="button" onClick={async () => { try { await cancelScheduledTarif(tarif.id_tarif); await fetchDashboard(); setFeedback('Jadwal tarif dibatalkan.'); } catch (err) { setFeedback(errorMessage(err, 'Jadwal tarif tidak dapat dibatalkan.')); } }}>Batalkan</button></div></article>)}</section>}
+                                {selectedStation.tarif_terjadwal?.length > 0 && <section className="ops-scheduled-tariffs"><h3>Jadwal tarif</h3>{selectedStation.tarif_terjadwal.map((tarif) => <article key={tarif.id_tarif}><div><strong>{new Date(tarif.periode_mulai).toLocaleString('id-ID')}</strong><span>{rupiah(tarif.harga_per_kwh)}/kWh · minimum {rupiah(tarif.biaya_minimum)} · parkir flat {rupiah(tarif.biaya_parkir_flat)}</span></div><div><button type="button" onClick={() => { const date = new Date(tarif.periode_mulai); date.setMinutes(date.getMinutes() - date.getTimezoneOffset()); setEditingScheduledTarifId(tarif.id_tarif); setTarifForm({ harga_per_kwh: String(tarif.harga_per_kwh), biaya_minimum: String(tarif.biaya_minimum), biaya_parkir_flat: String(tarif.biaya_parkir_flat), mode: 'scheduled', effective_at: date.toISOString().slice(0, 16) }); }}>Ubah</button><button type="button" onClick={async () => { try { await cancelScheduledTarif(tarif.id_tarif); await fetchDashboard(); setFeedback('Jadwal tarif dibatalkan.'); } catch (err) { setFeedbackError(errorMessage(err, 'Jadwal tarif tidak dapat dibatalkan.')); } }}>Batalkan</button></div></article>)}</section>}
                                 </>}
 
                                 {stationDetailTab === 'chargers' && <>

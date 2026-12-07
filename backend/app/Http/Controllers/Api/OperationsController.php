@@ -471,6 +471,15 @@ class OperationsController extends Controller
             'kap_tot_kw' => ['required', 'numeric', 'min:1'],
             'status_mesin' => ['sometimes', Rule::in(['Active', 'Maintenance', 'Offline'])],
             'alasan' => ['required', 'string', 'min:5', 'max:500'],
+        ], [
+            'kode_perangkat.required' => 'Kode perangkat wajib diisi.',
+            'kode_perangkat.max' => 'Kode perangkat maksimal 12 karakter.',
+            'kode_perangkat.unique' => 'Kode perangkat sudah dipakai oleh charger lain.',
+            'merek_model.required' => 'Merek model wajib diisi.',
+            'kap_tot_kw.required' => 'Kapasitas daya wajib diisi.',
+            'kap_tot_kw.min' => 'Kapasitas daya minimal 1 kW.',
+            'alasan.required' => 'Alasan wajib diisi.',
+            'alasan.min' => 'Alasan minimal 5 karakter.',
         ]);
         $reason = $data['alasan'];
         unset($data['alasan']);
@@ -524,6 +533,12 @@ class OperationsController extends Controller
             'kap_tot_kw' => ['sometimes', 'integer', 'min:1'],
             'status_mesin' => ['sometimes', Rule::in(['Active', 'Maintenance', 'Offline'])],
             'alasan' => ['required', 'string', 'min:5', 'max:500'],
+        ], [
+            'kode_perangkat.max' => 'Kode perangkat maksimal 12 karakter.',
+            'kode_perangkat.unique' => 'Kode perangkat sudah dipakai oleh charger lain.',
+            'kap_tot_kw.min' => 'Kapasitas daya minimal 1 kW.',
+            'alasan.required' => 'Alasan wajib diisi.',
+            'alasan.min' => 'Alasan minimal 5 karakter.',
         ]);
 
         $activeDriverIds = [];

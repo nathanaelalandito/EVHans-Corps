@@ -733,6 +733,12 @@
   color: var(--ev-danger);
 }
 
+.mapdash-location-notice.is-success {
+  border-color: #bce5cf;
+  background: var(--ev-success-soft);
+  color: var(--ev-success);
+}
+
 .mapdash-modal-backdrop {
   position: fixed;
   inset: 0;

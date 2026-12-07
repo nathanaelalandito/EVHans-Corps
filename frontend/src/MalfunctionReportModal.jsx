@@ -34,7 +34,11 @@ function statusClass(status) {
 /** Modal rincian satu laporan gangguan dengan aksi cetak dan bagikan PDF. */
 export default function MalfunctionReportModal({ log, onClose, onSetHandling }) {
     const [message, setMessage] = useState('');
+    const [messageTone, setMessageTone] = useState('success');
     const [reason, setReason] = useState('');
+
+    /** Menampilkan pesan dengan nada sesuai hasil aksi: hijau untuk sukses, merah untuk gagal. */
+    const showMessage = (text, tone = 'success') => { setMessageTone(tone); setMessage(text); };
     const [handlingAction, setHandlingAction] = useState(null);
     const [sharing, setSharing] = useState(false);
     const savingStatus = handlingAction !== null;
@@ -52,7 +56,7 @@ export default function MalfunctionReportModal({ log, onClose, onSetHandling }) 
     const updateHandling = async (nextStatus) => {
         if (!onSetHandling) return;
         if (reason.trim().length < 5) {
-            setMessage('Alasan tindak lanjut minimal 5 karakter.');
+            showMessage('Alasan tindak lanjut minimal 5 karakter.', 'error');
             return;
         }
         setHandlingAction(nextStatus);
@@ -60,7 +64,7 @@ export default function MalfunctionReportModal({ log, onClose, onSetHandling }) 
         try {
             await onSetHandling(nextStatus, reason.trim());
         } catch (error) {
-            setMessage(error?.message || 'Status laporan tidak dapat diperbarui.');
+            showMessage(error?.message || 'Status laporan tidak dapat diperbarui.', 'error');
         } finally {
             setHandlingAction(null);
         }
@@ -80,7 +84,7 @@ export default function MalfunctionReportModal({ log, onClose, onSetHandling }) 
                     title: `Laporan Gangguan ${reportNumber}`,
                     text: `Laporan gangguan ${log.kode_perangkat || 'perangkat'} di ${log.nama_lokasi || 'station'}`,
                 });
-                setMessage('PDF laporan siap dibagikan.');
+                showMessage('PDF laporan siap dibagikan.');
                 return;
             }
 
@@ -92,10 +96,10 @@ export default function MalfunctionReportModal({ log, onClose, onSetHandling }) 
             downloadLink.click();
             downloadLink.remove();
             window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 60000);
-            setMessage('PDF diunduh karena fitur berbagi file tidak tersedia di browser ini.');
+            showMessage('PDF diunduh karena fitur berbagi file tidak tersedia di browser ini.');
         } catch (error) {
             if (error?.name === 'AbortError') return;
-            setMessage('PDF belum dapat dibagikan. Coba gunakan tombol Cetak / Simpan PDF.');
+            showMessage('PDF belum dapat dibagikan. Coba gunakan tombol Cetak / Simpan PDF.', 'error');
         } finally {
             setSharing(false);
         }
@@ -204,7 +208,7 @@ export default function MalfunctionReportModal({ log, onClose, onSetHandling }) 
                         <FaShareAlt aria-hidden="true" /> Bagikan PDF
                     </LoadingButton>
                 </footer>
-                {message && <p className="malfunction-modal-message" role="status">{message}</p>}
+                {message && <p className={`malfunction-modal-message${messageTone === 'error' ? ' is-error' : ''}`} role={messageTone === 'error' ? 'alert' : 'status'}>{message}</p>}
             </section>
         </div>
     );
