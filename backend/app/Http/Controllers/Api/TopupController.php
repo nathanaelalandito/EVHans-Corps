@@ -23,7 +23,7 @@ class TopupController extends Controller
 
     private const MAX_AMOUNT = 5000000;
 
-    private const EXPIRY_HOURS = 24;
+    private const EXPIRY_MINUTES = 15;
 
     /** GET /api/topup/methods */
     public function methods()
@@ -100,7 +100,7 @@ class TopupController extends Controller
             'biaya_layanan' => (int) $metode->biaya_layanan,
             'status_topup' => 'Pending',
             'waktu_topup' => now(),
-            'kedaluwarsa_pada' => now()->addHours(self::EXPIRY_HOURS),
+            'kedaluwarsa_pada' => now()->addMinutes(self::EXPIRY_MINUTES),
         ]);
 
         return response()->json(['success' => true, 'data' => $this->format($topup)], 201);
