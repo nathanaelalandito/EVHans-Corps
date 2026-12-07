@@ -152,7 +152,10 @@ class OperatorController extends Controller
 
         $assignment = $this->getOperatorAssignment($user);
         if (! $assignment) {
-            return response()->json(['message' => 'Akun operator belum ditugaskan ke stasiun manapun.'], 403);
+            return response()->json([
+                'code' => 'no_station_assignment',
+                'message' => 'Akun operator belum ditugaskan ke stasiun manapun.',
+            ], 403);
         }
 
         $idLocation = $assignment->id_location;
@@ -282,7 +285,10 @@ class OperatorController extends Controller
     {
         $assignment = $this->getOperatorAssignment($request->user());
         if (! $assignment) {
-            return response()->json(['message' => 'Akun operator belum ditugaskan ke station manapun.'], 403);
+            return response()->json([
+                'code' => 'no_station_assignment',
+                'message' => 'Akun operator belum ditugaskan ke station manapun.',
+            ], 403);
         }
 
         // Subquery count port agar tidak N+1
@@ -322,7 +328,10 @@ class OperatorController extends Controller
 
         $assignment = $this->getOperatorAssignment($request->user());
         if (! $assignment) {
-            return response()->json(['message' => 'Akun operator belum ditugaskan ke station manapun.'], 403);
+            return response()->json([
+                'code' => 'no_station_assignment',
+                'message' => 'Akun operator belum ditugaskan ke station manapun.',
+            ], 403);
         }
 
         $chargerValues = [
@@ -362,7 +371,10 @@ class OperatorController extends Controller
     {
         $assignment = $this->getOperatorAssignment($request->user());
         if (! $assignment) {
-            return response()->json(['message' => 'Akun operator belum ditugaskan ke station manapun.'], 403);
+            return response()->json([
+                'code' => 'no_station_assignment',
+                'message' => 'Akun operator belum ditugaskan ke station manapun.',
+            ], 403);
         }
 
         $charger = DB::table('charger')
@@ -486,7 +498,10 @@ class OperatorController extends Controller
 
         $assignment = $this->getOperatorAssignment($request->user());
         if (! $assignment) {
-            return response()->json(['message' => 'Akun operator belum ditugaskan ke station manapun.'], 403);
+            return response()->json([
+                'code' => 'no_station_assignment',
+                'message' => 'Akun operator belum ditugaskan ke station manapun.',
+            ], 403);
         }
 
         $charger = DB::table('charger')->where('id_charger', $id)->where('id_location', $assignment->id_location)->first();
@@ -567,7 +582,10 @@ class OperatorController extends Controller
     {
         $assignment = $this->getOperatorAssignment($request->user());
         if (! $assignment) {
-            return response()->json(['message' => 'Akun operator belum ditugaskan ke station manapun.'], 403);
+            return response()->json([
+                'code' => 'no_station_assignment',
+                'message' => 'Akun operator belum ditugaskan ke station manapun.',
+            ], 403);
         }
 
         $charger = DB::table('charger')
@@ -641,7 +659,10 @@ class OperatorController extends Controller
     {
         $assignment = $this->getOperatorAssignment($request->user());
         if (! $assignment) {
-            return response()->json(['message' => 'Akun operator belum ditugaskan ke station manapun.'], 403);
+            return response()->json([
+                'code' => 'no_station_assignment',
+                'message' => 'Akun operator belum ditugaskan ke station manapun.',
+            ], 403);
         }
 
         $ports = DB::table('ports')
@@ -666,7 +687,10 @@ class OperatorController extends Controller
 
         $assignment = $this->getOperatorAssignment($request->user());
         if (! $assignment) {
-            return response()->json(['message' => 'Akun operator belum ditugaskan ke station manapun.'], 403);
+            return response()->json([
+                'code' => 'no_station_assignment',
+                'message' => 'Akun operator belum ditugaskan ke station manapun.',
+            ], 403);
         }
 
         $charger = DB::table('charger')
@@ -717,7 +741,10 @@ class OperatorController extends Controller
     {
         $assignment = $this->getOperatorAssignment($request->user());
         if (! $assignment) {
-            return response()->json(['message' => 'Akun operator belum ditugaskan ke station manapun.'], 403);
+            return response()->json([
+                'code' => 'no_station_assignment',
+                'message' => 'Akun operator belum ditugaskan ke station manapun.',
+            ], 403);
         }
 
         $port = DB::table('ports')
@@ -793,7 +820,10 @@ class OperatorController extends Controller
 
         $assignment = $this->getOperatorAssignment($request->user());
         if (! $assignment) {
-            return response()->json(['message' => 'Akun operator belum ditugaskan ke station manapun.'], 403);
+            return response()->json([
+                'code' => 'no_station_assignment',
+                'message' => 'Akun operator belum ditugaskan ke station manapun.',
+            ], 403);
         }
 
         $port = DB::table('ports')
@@ -871,7 +901,10 @@ class OperatorController extends Controller
     {
         $assignment = $this->getOperatorAssignment($request->user());
         if (! $assignment) {
-            return response()->json(['message' => 'Akun operator belum ditugaskan ke station manapun.'], 403);
+            return response()->json([
+                'code' => 'no_station_assignment',
+                'message' => 'Akun operator belum ditugaskan ke station manapun.',
+            ], 403);
         }
 
         $port = DB::table('ports')
@@ -905,7 +938,10 @@ class OperatorController extends Controller
     {
         $assignment = $this->getOperatorAssignment($request->user());
         if (! $assignment) {
-            return response()->json(['message' => 'Akun operator belum ditugaskan ke station manapun.'], 403);
+            return response()->json([
+                'code' => 'no_station_assignment',
+                'message' => 'Akun operator belum ditugaskan ke station manapun.',
+            ], 403);
         }
 
         $query = DB::table('charging_session')
@@ -1296,7 +1332,10 @@ class OperatorController extends Controller
         ])['alasan'];
         $assignment = $this->getOperatorAssignment($request->user());
         if (! $assignment) {
-            return response()->json(['message' => 'Akun operator belum ditugaskan ke station manapun.'], 403);
+            return response()->json([
+                'code' => 'no_station_assignment',
+                'message' => 'Akun operator belum ditugaskan ke station manapun.',
+            ], 403);
         }
 
         $charger = DB::table('charger')
@@ -1356,7 +1395,10 @@ class OperatorController extends Controller
         ])['alasan'];
         $assignment = $this->getOperatorAssignment($request->user());
         if (! $assignment) {
-            return response()->json(['message' => 'Akun operator belum ditugaskan ke station manapun.'], 403);
+            return response()->json([
+                'code' => 'no_station_assignment',
+                'message' => 'Akun operator belum ditugaskan ke station manapun.',
+            ], 403);
         }
 
         $charger = DB::table('charger')

@@ -515,17 +515,14 @@
 }
 
 .notifbell-group-header {
-    position: sticky;
-    top: 0;
-    z-index: 2;
     margin: 4px 0 2px;
     padding: 6px 8px;
     border-radius: 8px;
     background: var(--ev-surface-subtle, #f9fbfa);
-    color: var(--ev-text-muted, #6d7c75);
-    font-size: 11px;
+    color: var(--ev-ink, #182721);
+    font-size: 12px;
     font-weight: 800;
-    letter-spacing: 0.04em;
+    letter-spacing: 0.03em;
     text-transform: uppercase;
 }
 
@@ -633,6 +630,11 @@
     font-size: 10.5px;
     color: var(--ev-text-muted, #6d7c75);
     font-weight: 600;
+}
+
+.notifbell-item-date {
+    font-weight: 800;
+    color: var(--ev-ink, #182721);
 }
 
 .notifbell-type-pill {

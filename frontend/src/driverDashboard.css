@@ -4648,6 +4648,19 @@
     grid-column: 1 / -1;
 }
 
+.home-history-range-error {
+    grid-column: 1 / -1;
+    flex-basis: 100%;
+    margin: 0;
+    padding: 8px 10px;
+    border: 1px solid #edc7cc;
+    border-radius: 8px;
+    background: var(--ev-danger-soft);
+    color: var(--ev-danger);
+    font-size: 12px;
+    font-weight: 600;
+}
+
 .home-history-search {
     grid-column: 1 / -1;
     grid-row: 2;

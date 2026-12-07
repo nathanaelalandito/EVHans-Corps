@@ -8,6 +8,7 @@ import LoadingButton from './components/LoadingButton';
 import './chargerMonitor.css';
 import logoECH from './assets/Gemini_Generated_Image_8581rg8581rg8581.jfif.jpeg';
 import { createCharger, updateCharger } from './api/operations';
+import { isNoStationAssignmentError, operatorErrorDetail, operatorErrorTitle } from './utils/operatorError';
 
 const EMPTY_FORM = { kode_perangkat: '', merek_model: '', kap_tot_kw: 60, status_mesin: 'Active', alasan: '' };
 const labelStatus = { Active: 'Aktif', Maintenance: 'Perawatan', Offline: 'Gangguan' };
@@ -35,6 +36,7 @@ export default function ChargerMonitor({ user, onLogout, onNavigateToOpsDash, on
     const [alerts, setAlerts] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
+    const [errorUnassigned, setErrorUnassigned] = useState(false);
     const [lastUpdated, setLastUpdated] = useState(null);
     const [statusFilter, setStatusFilter] = useState('ALL');
     const [query, setQuery] = useState('');
@@ -59,6 +61,7 @@ export default function ChargerMonitor({ user, onLogout, onNavigateToOpsDash, on
     const load = useCallback(async (silent = false) => {
         if (!silent) setLoading(true);
         setError('');
+        setErrorUnassigned(false);
         try {
             const [chargerResponse, dashboardResponse, tarifResponse] = await Promise.all([
                 api.get('/operator/chargers'),
@@ -72,6 +75,7 @@ export default function ChargerMonitor({ user, onLogout, onNavigateToOpsDash, on
             setLastUpdated(new Date());
         } catch (err) {
             setError(err.response?.data?.message || 'Daftar charger belum dapat dimuat. Periksa koneksi lalu coba lagi.');
+            setErrorUnassigned(isNoStationAssignmentError(err));
         } finally { if (!silent) setLoading(false); }
     }, []);
     useEffect(() => { const timer = window.setTimeout(() => load(), 0); return () => window.clearTimeout(timer); }, [load]);
@@ -144,7 +148,7 @@ export default function ChargerMonitor({ user, onLogout, onNavigateToOpsDash, on
         <div className="cm-body-wrapper"><aside className="cm-sidebar" aria-label="Navigasi Operator"><nav><button className="cm-menu-item" onClick={onNavigateToOpsDash}><FaTachometerAlt /><span>Dashboard</span></button><button className="cm-menu-item active" aria-current="page"><FaChargingStation /><span>Kelola charger</span></button><button className="cm-menu-item" onClick={onNavigateToOpsReport}><FaFileAlt /><span>Laporan transaksi</span></button><div className="cm-sidebar-exit"><button className="cm-logout-btn" onClick={onLogout}><FaSignOutAlt /><span>Keluar</span></button></div></nav></aside>
             <main className="cm-main-content"><div className="cm-container">
                 <section className="cm-page-head"><div><p className="cm-eyebrow">INVENTARIS PERANGKAT</p><h1>Kelola charger</h1><p>Kelola status, kapasitas, dan konfigurasi setiap unit di stasiun Anda.</p></div><div className="cm-head-actions"><span>Disinkronkan {lastUpdated ? new Intl.DateTimeFormat('id-ID', { hour: '2-digit', minute: '2-digit' }).format(lastUpdated) : '—'}</span><button className="cm-refresh-btn" onClick={() => load()} disabled={loading}><FaSyncAlt className={loading ? 'fa-spin' : ''} />Segarkan</button><button className="cm-refresh-btn" onClick={openTarif}>Kelola tarif</button><button className="cm-add-btn" onClick={() => openForm()}><FaPlus />Tambah Charger</button></div></section>
-                {error && <div className="cm-inline-state"><FaExclamationTriangle /><div><strong>Data tidak tersinkron</strong><p>{error}</p></div><LoadingButton type="button" loading={loading} loadingText="Memuat…" onClick={() => load()}>Coba lagi</LoadingButton></div>}
+                {error && <div className="cm-inline-state"><FaExclamationTriangle /><div><strong>{operatorErrorTitle(errorUnassigned)}</strong><p>{operatorErrorDetail(errorUnassigned, error)}</p></div><LoadingButton type="button" loading={loading} loadingText="Memuat…" onClick={() => load()}>Coba lagi</LoadingButton></div>}
                 {notice && <div className={`cm-toast${noticeTone === 'error' ? ' cm-toast-error' : ''}`} role={noticeTone === 'error' ? 'alert' : 'status'}>{notice}</div>}
                 {alerts.length > 0 && <section className="cm-attention"><div><FaWrench /><span><strong>{alerts.length} gangguan perangkat perlu ditinjau</strong><small>Pastikan unit terkait sebelum mengubah statusnya.</small></span></div><button onClick={onNavigateToOpsReport}>Buka laporan gangguan</button></section>}
                 <section className="cm-summary" aria-label="Ringkasan status unit"><button className={statusFilter === 'ALL' ? 'active' : ''} onClick={() => setStatusFilter('ALL')}><span>Semua unit</span><strong>{chargers.length}</strong></button><button className={statusFilter === 'Active' ? 'active ready' : 'ready'} onClick={() => setStatusFilter('Active')}><span>Aktif</span><strong>{counts.Active || 0}</strong></button><button className={statusFilter === 'Maintenance' ? 'active warning' : 'warning'} onClick={() => setStatusFilter('Maintenance')}><span>Perawatan</span><strong>{counts.Maintenance || 0}</strong></button><button className={statusFilter === 'Offline' ? 'active danger' : 'danger'} onClick={() => setStatusFilter('Offline')}><span>Gangguan</span><strong>{counts.Offline || 0}</strong></button></section>

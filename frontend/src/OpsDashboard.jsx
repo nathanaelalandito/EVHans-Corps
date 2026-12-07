@@ -6,6 +6,7 @@ import OperatorSettingsModal from './OperatorSettingsModal';
 import './opsDashboard.css';
 import NotificationsBell from './NotificationsBell';
 import logoECH from './assets/Gemini_Generated_Image_8581rg8581rg8581.jfif.jpeg';
+import { isNoStationAssignmentError, operatorErrorDetail, operatorErrorTitle } from './utils/operatorError';
 
 /** Memilih sapaan berdasarkan waktu lokal perangkat Operator. */
 function greeting() {
@@ -32,6 +33,7 @@ export default function OperatorDashboard({ user, onLogout, onNavigateToCharger,
     const [dashboard, setDashboard] = useState({ station: null, stats: {}, criticalAlerts: [], activeSessions: [] });
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
+    const [errorUnassigned, setErrorUnassigned] = useState(false);
     const [lastUpdated, setLastUpdated] = useState(null);
     const [refreshInterval, setRefreshInterval] = useState(30);
     const [modal, setModal] = useState(null);
@@ -49,6 +51,7 @@ export default function OperatorDashboard({ user, onLogout, onNavigateToCharger,
     const load = useCallback(async (silent = false) => {
         if (!silent) setLoading(true);
         setError('');
+        setErrorUnassigned(false);
         try {
             const { data } = await api.get('/operator/dashboard');
             setDashboard({
@@ -60,6 +63,7 @@ export default function OperatorDashboard({ user, onLogout, onNavigateToCharger,
             setLastUpdated(new Date());
         } catch (err) {
             setError(err.response?.data?.message || 'Data operasional belum dapat dimuat. Periksa koneksi lalu coba lagi.');
+            setErrorUnassigned(isNoStationAssignmentError(err));
         } finally { if (!silent) setLoading(false); }
     }, []);
     useEffect(() => {
@@ -102,7 +106,7 @@ export default function OperatorDashboard({ user, onLogout, onNavigateToCharger,
             <aside className="op-sidebar" aria-label="Navigasi Operator"><nav><button className="op-menu-item active" aria-current="page"><FaTachometerAlt /><span>Dashboard</span></button><button className="op-menu-item" onClick={onNavigateToCharger}><FaChargingStation /><span>Kelola charger</span></button><button className="op-menu-item" onClick={onNavigateToOpsReport}><FaFileAlt /><span>Laporan transaksi</span></button><div className="op-sidebar-exit"><button className="op-logout-btn" onClick={onLogout}><FaSignOutAlt /><span>Keluar</span></button></div></nav></aside>
             <main className="op-main-content"><div className="op-dashboard-container">
                 <section className="op-page-head"><div><p className="op-eyebrow">RINGKASAN STASIUN</p><h1>Dashboard operasional</h1><p className="op-station-context"><FaMapMarkerAlt aria-hidden="true" />{dashboard.station?.nama_lokasi || (loading ? 'Memuat station aktif…' : error ? 'Station belum dapat dimuat' : 'Belum ada station tugas')}</p></div><div className="op-refresh-wrap"><span>Terakhir diperbarui {displayTime(lastUpdated)}</span><button className="op-refresh-btn" onClick={() => load()} disabled={loading}><FaSyncAlt className={loading ? 'fa-spin' : ''} />{loading ? 'Memuat' : 'Segarkan'}</button></div></section>
-                {error && <section className="op-inline-state error"><FaExclamationTriangle /><div><strong>Data tidak tersinkron</strong><p>{error}</p></div><button onClick={() => load()}>Coba lagi</button></section>}
+                {error && <section className="op-inline-state error"><FaExclamationTriangle /><div><strong>{operatorErrorTitle(errorUnassigned)}</strong><p>{operatorErrorDetail(errorUnassigned, error)}</p></div><button onClick={() => load()}>Coba lagi</button></section>}
                 {notice && <div className={`op-toast${noticeTone === 'error' ? ' op-toast-error' : ''}`} role={noticeTone === 'error' ? 'alert' : 'status'}>{notice}</div>}
                 {dashboard.criticalAlerts.length > 0 && <section className="op-attention"><div><span className="op-attention-icon"><FaExclamationTriangle /></span><div><p className="op-eyebrow">PERLU TINDAKAN</p><strong>{dashboard.criticalAlerts.length} gangguan unit perlu ditangani</strong><p>Periksa detail gangguan sebelum mengubah status unit.</p></div></div><button onClick={onNavigateToOpsReport}>Buka laporan gangguan <FaArrowRight /></button></section>}
                 <section className="op-stats-grid" aria-label="Kondisi port"><Metric loading={loading && !lastUpdated} tone="charging" icon={<FaBolt />} label="Sedang mengisi" value={`${stats.activeCharging || 0} port`} note="Sesi aktif saat ini" /><Metric loading={loading && !lastUpdated} tone="ready" icon={<FaCheckCircle />} label="Port siap" value={`${stats.availablePorts || 0} port`} note="Tersedia untuk driver" /><Metric loading={loading && !lastUpdated} tone="warning" icon={<FaExclamationTriangle />} label="Perlu perhatian" value={`${stats.errorPorts || 0} port`} note="Gangguan atau perawatan" /></section>
