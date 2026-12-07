@@ -128,6 +128,32 @@ class VehicleManagementTest extends TestCase
             ->assertJsonPath('errors.tipe_konektor.0', 'Tipe konektor tidak valid.');
     }
 
+    public function test_special_characters_in_brand_and_model_are_rejected(): void
+    {
+        $driver = $this->makeDriver('DRV0000000001');
+        $vehicle = $this->makeVehicle($driver, 'B1111AA');
+        Sanctum::actingAs($driver);
+
+        $this->postJson('/api/vehicles', $this->vehiclePayload([
+            'merek' => 'Tesla@#$',
+            'model' => 'Model 3!',
+        ]))
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['merek', 'model'])
+            ->assertJsonPath('errors.merek.0', 'Merek hanya boleh berisi huruf dan angka.')
+            ->assertJsonPath('errors.model.0', 'Model hanya boleh berisi huruf dan angka.');
+
+        $this->putJson("/api/vehicles/{$vehicle->id_vehicle}", $this->vehiclePayload([
+            'merek' => 'Hyundai (Baru)',
+            'model' => 'Ioniq 5*',
+        ]))
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['merek', 'model']);
+
+        $this->assertDatabaseMissing('vehicle', ['id_user' => $driver->id_user, 'merek' => 'Tesla@#$']);
+        $this->assertDatabaseHas('vehicle', ['id_vehicle' => $vehicle->id_vehicle, 'merek' => 'Test']);
+    }
+
     public function test_driver_can_update_own_vehicle(): void
     {
         $driver = $this->makeDriver('DRV0000000001');

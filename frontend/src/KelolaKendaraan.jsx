@@ -4,6 +4,7 @@ import './kelolaKendaraan.css';
 import './kelolaKendaraanEV.css';
 import LoadingButton from './components/LoadingButton';
 import { getVehicles, createVehicle, updateVehicle, deleteVehicle } from './api/vehicle';
+import { isVehicleTextValid, sanitizeVehicleText, VEHICLE_TEXT_MESSAGE } from './utils/vehicleText';
 
 // Pilihan tipe konektor — value harus sama persis dengan enum di backend
 // (lihat migration `vehicle.tipe_konektor`).
@@ -143,14 +144,22 @@ export default function KelolaKendaraan({ onBack }) {
 
     /** Membuat handler perubahan input untuk field kendaraan tertentu. */
     const handleFormChange = (field) => (e) => {
-        setForm((prev) => ({ ...prev, [field]: e.target.value }));
+        // Merek & model hanya boleh huruf, angka, dan spasi — simbol dibuang saat diketik.
+        const value = field === 'merek' || field === 'model'
+            ? sanitizeVehicleText(e.target.value)
+            : e.target.value;
+        setForm((prev) => ({ ...prev, [field]: value }));
     };
 
     /** Memvalidasi lalu membuat atau memperbarui kendaraan pada backend. */
     const handleSubmit = async (e) => {
         e.preventDefault();
-        setSubmitting(true);
         setFormError('');
+        if (!isVehicleTextValid(form.merek) || !isVehicleTextValid(form.model)) {
+            setFormError(VEHICLE_TEXT_MESSAGE);
+            return;
+        }
+        setSubmitting(true);
         try {
             if (editingId) {
                 const updated = await updateVehicle(editingId, form);
@@ -340,7 +349,9 @@ export default function KelolaKendaraan({ onBack }) {
                                     placeholder="Hyundai"
                                     required
                                     maxLength={100}
+                                    autoComplete="off"
                                 />
+                                <small className="kk-field-hint">Huruf dan angka saja</small>
                             </label>
 
                             <label className="kk-field">
@@ -352,7 +363,9 @@ export default function KelolaKendaraan({ onBack }) {
                                     placeholder="Ioniq 5"
                                     required
                                     maxLength={50}
+                                    autoComplete="off"
                                 />
+                                <small className="kk-field-hint">Huruf dan angka saja</small>
                             </label>
                         </div>
 

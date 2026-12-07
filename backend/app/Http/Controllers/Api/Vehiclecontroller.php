@@ -77,8 +77,8 @@ class VehicleController extends Controller
         ]);
 
         $validator = Validator::make($request->all(), [
-            'merek' => 'required|string|max:100',
-            'model' => 'required|string|max:50',
+            'merek' => ['required', 'string', 'max:100', 'regex:/^[A-Za-z0-9 ]+$/'],
+            'model' => ['required', 'string', 'max:50', 'regex:/^[A-Za-z0-9 ]+$/'],
             'nomor_polisi' => [
                 'required',
                 'regex:/^[A-Z]{1,2}\d{1,4}[A-Z]{0,3}$/',
@@ -86,6 +86,8 @@ class VehicleController extends Controller
             ],
             'tipe_konektor' => ['required', Rule::in(self::KONEKTOR)],
         ], [
+            'merek.regex' => 'Merek hanya boleh berisi huruf dan angka.',
+            'model.regex' => 'Model hanya boleh berisi huruf dan angka.',
             'nomor_polisi.regex' => 'Format nomor polisi tidak valid (contoh: B 1234 EV).',
             'nomor_polisi.unique' => 'Nomor polisi ini sudah terdaftar.',
             'tipe_konektor.in' => 'Tipe konektor tidak valid.',
