@@ -3626,7 +3626,7 @@ export default function DriverDashboard({
                             </span>
                           </p>
                         </div>
-                      </>)
+                      </>
                     ) : (
                       <div className="settings-profile-detail-avatar-row">
 
