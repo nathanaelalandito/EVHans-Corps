@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createTopup, getTopup, getTopupMethods, simulatePayTopup } from './api/Topup';
 import { verifyPin } from './api/wallet';
+import PinResetPrompt from './PinResetPrompt';
+import LoadingButton from './components/LoadingButton';
 import { shouldShowTopupPollRetry } from './utils/topupPolling';
 import './Topup.css';
 
@@ -70,6 +72,7 @@ function getPayInfo(topup, phoneNumber) {
 export default function TopUp({ phoneNumber, onBack, onDone, wallet, skipPinConfirmation = false, onManagePin }) {
   const [step, setStep] = useState('select'); // select | pay | success
   const [methods, setMethods] = useState([]);
+  const [methodsLoading, setMethodsLoading] = useState(true);
   const [limits, setLimits] = useState({ min: 10000, max: 5000000 });
   const [method, setMethod] = useState('');
   const [amount, setAmount] = useState(100000);
@@ -80,7 +83,9 @@ export default function TopUp({ phoneNumber, onBack, onDone, wallet, skipPinConf
   const [pollError, setPollError] = useState('');
   const [copied, setCopied] = useState(false);
   const [showPinPrompt, setShowPinPrompt] = useState(false);
+  const [showPinReset, setShowPinReset] = useState(false);
   const [pin, setPin] = useState('');
+  const [pinResetNotice, setPinResetNotice] = useState('');
   const [pinVerified, setPinVerified] = useState(skipPinConfirmation);
   const [hideBalance] = useState(() => localStorage.getItem('ev_hide_saldo') === '1');
   const pollRef = useRef(null);
@@ -93,7 +98,8 @@ export default function TopUp({ phoneNumber, onBack, onDone, wallet, skipPinConf
         setMethods((d.methods || []).filter((m) => !/dompet\s*digital/i.test(String(m.method_name || m.nama_metode || m.name || ''))));
         setLimits({ min: d.min_amount, max: d.max_amount });
       })
-      .catch((e) => setError(errMessage(e)));
+      .catch((e) => setError(errMessage(e)))
+      .finally(() => setMethodsLoading(false));
   }, []);
 
   useEffect(() => {
@@ -330,9 +336,14 @@ export default function TopUp({ phoneNumber, onBack, onDone, wallet, skipPinConf
         )}
 
         {import.meta.env.DEV && !expired && (
-          <button className="tu-btn" onClick={handleSimulate} disabled={loading}>
-            {loading ? 'Memproses pembayaran…' : 'Simulasi bayar'}
-          </button>
+          <LoadingButton
+            className="tu-btn"
+            onClick={handleSimulate}
+            loading={loading}
+            loadingText="Memproses pembayaran…"
+          >
+            Simulasi bayar
+          </LoadingButton>
         )}
       </div>
     );
@@ -392,11 +403,11 @@ export default function TopUp({ phoneNumber, onBack, onDone, wallet, skipPinConf
           className="tu-select"
           value={method}
           onChange={(event) => setMethod(event.target.value)}
-          disabled={methods.length === 0}
+          disabled={methodsLoading || methods.length === 0}
           required
         >
           <option value="" disabled>
-            {methods.length ? 'Pilih metode pembayaran' : 'Metode pembayaran belum tersedia'}
+            {methodsLoading ? 'Memuat metode pembayaran...' : methods.length ? 'Pilih metode pembayaran' : 'Metode pembayaran belum tersedia'}
           </option>
           {methods.map((m) => (
             <option key={m.id} value={m.id}>
@@ -424,6 +435,20 @@ export default function TopUp({ phoneNumber, onBack, onDone, wallet, skipPinConf
       {error && <p className="tu-error" role="alert">{error}</p>}
 
       {showPinPrompt ? (
+        showPinReset ? (
+          <section className="tu-card tu-pin-confirm" aria-label="Atur ulang PIN">
+            <PinResetPrompt
+              idPrefix="topup-pin-reset"
+              onCancel={() => setShowPinReset(false)}
+              onSuccess={() => {
+                setShowPinReset(false);
+                setPin('');
+                setError('');
+                setPinResetNotice('PIN berhasil diatur ulang. Masukkan PIN baru untuk melanjutkan.');
+              }}
+            />
+          </section>
+        ) : (
         <form className="tu-card tu-pin-confirm" onSubmit={handleConfirmPin}>
           <h2>Konfirmasi PIN</h2>
           <p className="tu-muted">Masukkan PIN untuk membuat instruksi pembayaran.</p>
@@ -439,22 +464,39 @@ export default function TopUp({ phoneNumber, onBack, onDone, wallet, skipPinConf
             onChange={(event) => setPin(event.target.value.replace(/\D/g, '').slice(0, 6))}
             autoFocus
           />
-          <button className="tu-btn" type="submit" disabled={loading || pin.length !== 6}>
-            {loading ? 'Memeriksa PIN…' : 'Konfirmasi & Lanjut Bayar'}
+          {pinResetNotice && <p className="tu-muted" role="status">{pinResetNotice}</p>}
+          <button
+            className="tu-text-btn"
+            type="button"
+            onClick={() => { setPinResetNotice(''); setError(''); setShowPinReset(true); }}
+          >
+            Lupa PIN?
           </button>
+          <LoadingButton
+            className="tu-btn"
+            type="submit"
+            loading={loading}
+            loadingText="Memeriksa PIN…"
+            disabled={pin.length !== 6}
+          >
+            Konfirmasi &amp; Lanjut Bayar
+          </LoadingButton>
           <button className="tu-text-btn" type="button" onClick={() => { setShowPinPrompt(false); setPin(''); setError(''); }}>
             Kembali ke ringkasan
           </button>
         </form>
+        )
       ) : (
         <>
-          <button
+          <LoadingButton
             className="tu-btn"
-            disabled={!method || !amountValid || loading || !walletActive}
+            loading={loading}
+            loadingText="Memproses…"
+            disabled={!method || !amountValid || !walletActive}
             onClick={handleCreate}
           >
-            {loading ? 'Memproses…' : 'Lanjut Bayar'}
-          </button>
+            Lanjut Bayar
+          </LoadingButton>
           <button type="button" className="tu-text-btn" onClick={onManagePin}>
             Kelola PIN
           </button>

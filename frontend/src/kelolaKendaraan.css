@@ -252,6 +252,13 @@
     gap: 12px;
 }
 
+.kk-loading-text {
+    margin: 0;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: #6b7280;
+}
+
 .kk-card {
     display: flex;
     align-items: center;

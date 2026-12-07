@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseEntity>
+   <description>Fuzzing validasi data: SQL Injection pada pencarian station, normalisasi &amp; duplikat plat kendaraan, serta batas nominal Top Up.</description>
+   <name>TC03_Data_Validation_SQLi_dan_Fuzzing</name>
+   <tag>bughunter,sqli,validation,data</tag>
+   <comment></comment>
+   <recordOption>OTHER</recordOption>
+   <testCaseGuid>b1000003-0000-4000-8000-000000000003</testCaseGuid>
+</TestCaseEntity>

@@ -35,4 +35,8 @@ return [
         ],
     ],
 
+    'geocoding' => [
+        'ca_bundle' => env('GEOCODING_CA_BUNDLE'),
+    ],
+
 ];

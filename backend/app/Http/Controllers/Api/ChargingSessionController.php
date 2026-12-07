@@ -40,7 +40,7 @@ class ChargingSessionController extends Controller
         return response()->json([
             'data' => [
                 'require_arrival' => (bool) config('charging.require_arrival', true),
-                'arrival_radius_m' => (int) config('charging.arrival_radius_m', 200),
+                'arrival_radius_m' => (int) config('charging.arrival_radius_m', 1000),
             ],
         ]);
     }
@@ -138,9 +138,8 @@ class ChargingSessionController extends Controller
         $data = $request->validate([
             'id_port' => ['required', 'integer', 'exists:ports,id_port'],
             'id_vehicle' => ['required', 'integer', 'exists:vehicle,id_vehicle'],
-            'latitude' => ['required', 'numeric', 'between:-90,90'],
-            'longitude' => ['required', 'numeric', 'between:-180,180'],
-        ]);
+            ...$this->arrivalLocationRules(),
+        ], $this->arrivalValidationMessages());
 
         $ctx = $this->checkStartable($request->user(), $data);
         if ($ctx instanceof JsonResponse) {
@@ -231,9 +230,8 @@ class ChargingSessionController extends Controller
             'soc_awal' => ['required', 'integer', 'between:0,100'],
             'target_kwh' => ['required', 'numeric', 'min:'.self::MIN_TARGET_KWH, 'max:'.self::MAX_TARGET_KWH],
             'pin' => ['required', 'digits:6'],
-            'latitude' => ['required', 'numeric', 'between:-90,90'],
-            'longitude' => ['required', 'numeric', 'between:-180,180'],
-        ]);
+            ...$this->arrivalLocationRules(),
+        ], $this->arrivalValidationMessages());
 
         $user = $request->user();
 
@@ -754,7 +752,13 @@ class ChargingSessionController extends Controller
             return $this->fail('Station sedang tutup.', 422);
         }
 
-        if ($arrival = $this->ensureArrived($location, (float) $data['latitude'], (float) $data['longitude'])) {
+        if ($arrival = $this->ensureArrived(
+            $location,
+            isset($data['latitude']) ? (float) $data['latitude'] : null,
+            isset($data['longitude']) ? (float) $data['longitude'] : null,
+            isset($data['location_accuracy_m']) ? (float) $data['location_accuracy_m'] : null,
+            isset($data['location_timestamp']) ? (int) $data['location_timestamp'] : null,
+        )) {
             return $arrival;
         }
 
@@ -771,10 +775,66 @@ class ChargingSessionController extends Controller
     }
 
     /** Verifikasi kedatangan di sisi server — jangan percaya klien saja. */
-    private function ensureArrived(Location $location, float $driverLat, float $driverLng): ?JsonResponse
+    private function arrivalLocationRules(): array
     {
+        $required = (bool) config('charging.require_arrival', true);
+        $coordinatePresence = $required ? 'required' : 'nullable';
+        $metadataPresence = $required ? 'required' : 'nullable';
+
+        return [
+            'latitude' => [$coordinatePresence, 'numeric', 'between:-90,90'],
+            'longitude' => [$coordinatePresence, 'numeric', 'between:-180,180'],
+            'location_accuracy_m' => [
+                $metadataPresence,
+                'numeric',
+                'min:0',
+                'max:'.(int) config('charging.arrival_max_accuracy_m', 150),
+            ],
+            'location_timestamp' => [$metadataPresence, 'integer', 'min:0'],
+        ];
+    }
+
+    private function arrivalValidationMessages(): array
+    {
+        return [
+            'latitude.required' => 'Lokasi perangkat diperlukan untuk memulai charging.',
+            'longitude.required' => 'Lokasi perangkat diperlukan untuk memulai charging.',
+            'location_accuracy_m.required' => 'Akurasi lokasi perangkat tidak tersedia. Ambil ulang lokasi.',
+            'location_accuracy_m.max' => 'Akurasi GPS belum cukup baik. Coba lagi di area terbuka.',
+            'location_timestamp.required' => 'Waktu pengambilan lokasi tidak tersedia. Ambil ulang lokasi.',
+            'location_timestamp.integer' => 'Waktu pengambilan lokasi tidak valid. Ambil ulang lokasi.',
+        ];
+    }
+
+    private function ensureArrived(
+        Location $location,
+        ?float $driverLat,
+        ?float $driverLng,
+        ?float $accuracyM,
+        ?int $locationTimestamp,
+    ): ?JsonResponse {
         if (! config('charging.require_arrival')) {
             return null;
+        }
+
+        if ($driverLat === null || $driverLng === null || $accuracyM === null || $locationTimestamp === null) {
+            return $this->fail('Ambil ulang lokasi perangkat sebelum melanjutkan.', 422, ['kode' => 'lokasi_tidak_valid']);
+        }
+
+        $maxAccuracyM = (int) config('charging.arrival_max_accuracy_m', 150);
+        if ($accuracyM > $maxAccuracyM) {
+            return $this->fail(
+                'Akurasi lokasi belum cukup baik. Coba lagi di area terbuka.',
+                422,
+                ['kode' => 'lokasi_tidak_akurat', 'akurasi_m' => (int) round($accuracyM), 'batas_akurasi_m' => $maxAccuracyM]
+            );
+        }
+
+        $nowMs = (int) now()->valueOf();
+        $locationAgeMs = $nowMs - $locationTimestamp;
+        $maxAgeMs = (int) config('charging.arrival_location_max_age_seconds', 30) * 1000;
+        if ($locationAgeMs < -5000 || $locationAgeMs > $maxAgeMs) {
+            return $this->fail('Lokasi sudah kedaluwarsa. Ambil ulang lokasi perangkat.', 422, ['kode' => 'lokasi_kedaluwarsa']);
         }
 
         $distanceM = $this->distanceMeters($driverLat, $driverLng, (float) $location->latitude, (float) $location->longitude);
@@ -784,7 +844,7 @@ class ChargingSessionController extends Controller
             return $this->fail(
                 'Anda belum sampai di station. Mulai charging bisa dilakukan setelah Anda berada di lokasi.',
                 422,
-                ['jarak_m' => (int) round($distanceM), 'radius_m' => $radiusM]
+                ['kode' => 'belum_sampai', 'jarak_m' => (int) round($distanceM), 'radius_m' => $radiusM]
             );
         }
 

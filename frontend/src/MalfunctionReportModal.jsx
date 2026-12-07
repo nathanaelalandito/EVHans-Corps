@@ -9,6 +9,7 @@ import {
     FaTimes,
     FaWrench,
 } from 'react-icons/fa';
+import LoadingButton from './components/LoadingButton';
 import { createMalfunctionPdf, malfunctionPdfName } from './utils/malfunctionPdf';
 import './malfunctionReportModal.css';
 
@@ -34,7 +35,9 @@ function statusClass(status) {
 export default function MalfunctionReportModal({ log, onClose, onSetHandling }) {
     const [message, setMessage] = useState('');
     const [reason, setReason] = useState('');
-    const [savingStatus, setSavingStatus] = useState(false);
+    const [handlingAction, setHandlingAction] = useState(null);
+    const [sharing, setSharing] = useState(false);
+    const savingStatus = handlingAction !== null;
 
     if (!log) return null;
 
@@ -52,18 +55,20 @@ export default function MalfunctionReportModal({ log, onClose, onSetHandling }) 
             setMessage('Alasan tindak lanjut minimal 5 karakter.');
             return;
         }
-        setSavingStatus(true);
+        setHandlingAction(nextStatus);
         setMessage('');
         try {
             await onSetHandling(nextStatus, reason.trim());
         } catch (error) {
             setMessage(error?.message || 'Status laporan tidak dapat diperbarui.');
         } finally {
-            setSavingStatus(false);
+            setHandlingAction(null);
         }
     };
 
     const handleShare = async () => {
+        setSharing(true);
+        setMessage('');
         try {
             const file = new File([createMalfunctionPdf(log)], malfunctionPdfName(log), {
                 type: 'application/pdf',
@@ -91,6 +96,8 @@ export default function MalfunctionReportModal({ log, onClose, onSetHandling }) 
         } catch (error) {
             if (error?.name === 'AbortError') return;
             setMessage('PDF belum dapat dibagikan. Coba gunakan tombol Cetak / Simpan PDF.');
+        } finally {
+            setSharing(false);
         }
     };
 
@@ -157,23 +164,27 @@ export default function MalfunctionReportModal({ log, onClose, onSetHandling }) 
                         </label>
                         <div className="malfunction-modal-handling-actions">
                             {status === 'Menunggu' && (
-                                <button
+                                <LoadingButton
                                     type="button"
                                     className="malfunction-modal-button is-warning"
+                                    loading={handlingAction === 'Sedang Ditangani'}
+                                    loadingText="Memproses…"
                                     disabled={savingStatus || reason.trim().length < 5}
                                     onClick={() => updateHandling('Sedang Ditangani')}
                                 >
                                     <FaPlay aria-hidden="true" /> Mulai penanganan
-                                </button>
+                                </LoadingButton>
                             )}
-                            <button
+                            <LoadingButton
                                 type="button"
                                 className="malfunction-modal-button is-primary"
+                                loading={handlingAction === 'Selesai'}
+                                loadingText="Menyimpan…"
                                 disabled={savingStatus || reason.trim().length < 5}
                                 onClick={() => updateHandling('Selesai')}
                             >
-                                <FaCheckCircle aria-hidden="true" /> {savingStatus ? 'Menyimpan…' : 'Tandai selesai'}
-                            </button>
+                                <FaCheckCircle aria-hidden="true" /> Tandai selesai
+                            </LoadingButton>
                         </div>
                     </section>
                 )}
@@ -183,9 +194,15 @@ export default function MalfunctionReportModal({ log, onClose, onSetHandling }) 
                     <button type="button" className="malfunction-modal-button is-primary" onClick={handlePrint}>
                         <FaPrint aria-hidden="true" /> Cetak / Simpan PDF
                     </button>
-                    <button type="button" className="malfunction-modal-button is-primary" onClick={handleShare}>
+                    <LoadingButton
+                        type="button"
+                        className="malfunction-modal-button is-primary"
+                        loading={sharing}
+                        loadingText="Menyiapkan PDF…"
+                        onClick={handleShare}
+                    >
                         <FaShareAlt aria-hidden="true" /> Bagikan PDF
-                    </button>
+                    </LoadingButton>
                 </footer>
                 {message && <p className="malfunction-modal-message" role="status">{message}</p>}
             </section>

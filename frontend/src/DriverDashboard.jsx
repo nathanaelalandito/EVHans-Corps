@@ -51,7 +51,6 @@ import {
   getStations,
   distanceKm,
   distanceMeters,
-  ARRIVAL_RADIUS_M,
   konektorLabel,
   sameConnector,
   stationAvailabilityLabel,
@@ -330,7 +329,7 @@ export default function DriverDashboard({
     if (map) map.flyTo([s.lat, s.lng], 16);
     setSelectedStationId(s.id_location);
     markersRef.current[s.id_location]?.openPopup();
-  }, []);
+  }, [setSelectedStationId]);
 
   /** Mengambil riwayat transaksi untuk daftar dan panel invoice. */
   const fetchTransactionHistory = useCallback(async () => {
@@ -660,10 +659,8 @@ export default function DriverDashboard({
   const [locationStatus, setLocationStatus] = useState(() =>
     "geolocation" in navigator ? "locating" : "unsupported",
   );
-  const [chargingSettings, setChargingSettings] = useState({
-    require_arrival: true,
-    arrival_radius_m: ARRIVAL_RADIUS_M,
-  });
+  const [chargingSettings, setChargingSettings] = useState(null);
+  const [chargingSettingsStatus, setChargingSettingsStatus] = useState("loading");
   const [view, setView] = useState("home");
 
   /** Memuat kendaraan pengemudi dan memilih kendaraan aktif bila perlu. */
@@ -860,34 +857,56 @@ export default function DriverDashboard({
     selectedStation && locationStatus === "live" && driverPosition
       ? distanceMeters(driverPosition, selectedStation)
       : null;
+  const requireArrival = chargingSettings?.require_arrival ?? true;
   const hasArrived =
-    !chargingSettings.require_arrival ||
-    (distToSelectedM != null &&
-      distToSelectedM <= chargingSettings.arrival_radius_m);
+    chargingSettingsStatus === "ready" &&
+    (!requireArrival ||
+      (distToSelectedM != null &&
+        distToSelectedM <= chargingSettings.arrival_radius_m));
 
-  const [chargingSettingsLoaded, setChargingSettingsLoaded] = useState(false);
-  void chargingSettingsLoaded;
   /** Memuat kebijakan kedatangan yang sama dengan aturan validasi server. */
+  const loadChargingSettings = useCallback(async () => {
+    const settings = await getChargingSettings();
+    const radius = Number(settings.arrival_radius_m);
+    if (typeof settings.require_arrival !== "boolean" || !Number.isFinite(radius) || radius <= 0) {
+      throw new Error("Konfigurasi radius kedatangan tidak valid.");
+    }
+    return {
+      require_arrival: settings.require_arrival,
+      arrival_radius_m: radius,
+    };
+  }, []);
+
+  const fetchChargingSettings = useCallback(async () => {
+    setChargingSettingsStatus("loading");
+    try {
+      setChargingSettings(await loadChargingSettings());
+      setChargingSettingsStatus("ready");
+    } catch (error) {
+      console.error("Gagal memuat konfigurasi kedatangan:", error);
+      setChargingSettings(null);
+      setChargingSettingsStatus("error");
+    }
+  }, [loadChargingSettings]);
+
   useEffect(() => {
     let cancelled = false;
-    getChargingSettings()
+    loadChargingSettings()
       .then((settings) => {
-        if (!cancelled) {
-          setChargingSettings({
-            require_arrival: settings.require_arrival ?? true,
-            arrival_radius_m: settings.arrival_radius_m ?? ARRIVAL_RADIUS_M,
-          });
-          setChargingSettingsLoaded(true);
-        }
+        if (cancelled) return;
+        setChargingSettings(settings);
+        setChargingSettingsStatus("ready");
       })
       .catch((error) => {
+        if (cancelled) return;
         console.error("Gagal memuat konfigurasi kedatangan:", error);
+        setChargingSettings(null);
+        setChargingSettingsStatus("error");
       });
-
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [loadChargingSettings]);
 
   const filteredStations = stations
     .filter((station) => {
@@ -999,7 +1018,12 @@ export default function DriverDashboard({
     }
     const watchId = navigator.geolocation.watchPosition(
       (pos) => {
-        const next = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+        const next = {
+          lat: pos.coords.latitude,
+          lng: pos.coords.longitude,
+          accuracy: pos.coords.accuracy,
+          timestamp: pos.timestamp,
+        };
         setDriverPosition(next);
         setLocationStatus("live");
         if (driverMarkerRef.current) {
@@ -1176,7 +1200,7 @@ export default function DriverDashboard({
       cancelled = true;
       clearInterval(interval);
     };
-  }, [activeSessionId]);
+  }, [activeSessionId, fetchWallet, fetchTransactionHistory]);
 
   const sessionProgressPct =
     activeSession && activeSession.target_kwh > 0
@@ -1381,8 +1405,16 @@ export default function DriverDashboard({
       );
       return;
     }
+    if (chargingSettingsStatus !== "ready") {
+      setSessionError(
+        chargingSettingsStatus === "loading"
+          ? "Sedang memuat aturan kedatangan dari server. Coba lagi sebentar."
+          : "Aturan kedatangan belum berhasil dimuat. Muat ulang konfigurasi sebelum memulai charging.",
+      );
+      return;
+    }
     if (
-      chargingSettings.require_arrival &&
+      requireArrival &&
       (locationStatus !== "live" || !driverPosition)
     ) {
       setSessionError(
@@ -1428,16 +1460,17 @@ export default function DriverDashboard({
   const handleCopyInvoiceId = async () => {
     const invoiceId = selectedInvoice?.id_payment ?? selectedInvoice?.id_session;
     if (invoiceId == null || invoiceId === "") return;
+    const invoiceNumber = `INV-${String(invoiceId).padStart(6, "0")}`;
     if (invoiceCopyTimerRef.current) {
       window.clearTimeout(invoiceCopyTimerRef.current);
       invoiceCopyTimerRef.current = null;
     }
     try {
       if (navigator.clipboard && window.isSecureContext) {
-        await navigator.clipboard.writeText(String(invoiceId));
+        await navigator.clipboard.writeText(invoiceNumber);
       } else if (typeof document.execCommand === "function") {
         const textarea = document.createElement("textarea");
-        textarea.value = String(invoiceId);
+        textarea.value = invoiceNumber;
         textarea.setAttribute("readonly", "");
         textarea.style.position = "fixed";
         textarea.style.top = "-9999px";
@@ -1538,6 +1571,8 @@ export default function DriverDashboard({
         const next = {
           lat: position.coords.latitude,
           lng: position.coords.longitude,
+          accuracy: position.coords.accuracy,
+          timestamp: position.timestamp,
         };
         setDriverPosition(next);
         setLocationStatus("live");
@@ -1620,12 +1655,14 @@ export default function DriverDashboard({
 
   /** Membuka tampilan gabungan peta dan daftar station. */
   const openStationSearch = () => {
+    fetchChargingSettings();
     setView("map");
   };
 
   /** Memilih station sebagai fokus peta dan kembali ke area peta. */
   const goToMap = (station) => {
     pendingFocusStationRef.current = station || null;
+    fetchChargingSettings();
     setView("map");
     if (station) setSelectedStationId(station.id_location);
   };
@@ -1791,7 +1828,7 @@ export default function DriverDashboard({
                   {hideWalletBalance
                     ? "Rp ••••••"
                     : walletLoading
-                      ? "..."
+                      ? "Memuat..."
                       : formatRupiah(wallet?.saldo ?? 0)}
                 </p>
                 <p className="home-wallet-held">
@@ -1800,7 +1837,7 @@ export default function DriverDashboard({
                     {hideWalletBalance
                       ? "Rp ••••••"
                       : walletLoading
-                        ? "..."
+                        ? "Memuat..."
                         : formatRupiah(wallet?.saldo_hold ?? 0)}
                   </strong>
                 </p>
@@ -2365,6 +2402,8 @@ export default function DriverDashboard({
                   <FiSearch aria-hidden="true" />
                   <input
                     type="search"
+                    name="transaction-search-query"
+                    autoComplete="off"
                     value={historyKeyword}
                     onChange={(event) => {
                       setHistoryKeyword(event.target.value);
@@ -2527,16 +2566,17 @@ export default function DriverDashboard({
         {/* Top bar mengambang di atas peta */}
         <div className="mapdash-topbar">
           <div className="mapdash-topbar-right">
-            <button
-              type="button"
-              className="mapdash-round-btn"
-              aria-label="Tampilkan status sesi aktif"
-              title="Status sesi charging"
-              disabled={!activeSession}
-              onClick={() => setShowSessionStatus((visible) => !visible)}
-            >
-              <FiZap aria-hidden="true" />
-            </button>
+            {activeSession && (
+              <button
+                type="button"
+                className="mapdash-round-btn"
+                aria-label="Tampilkan status sesi aktif"
+                title="Status sesi charging"
+                onClick={() => setShowSessionStatus((visible) => !visible)}
+              >
+                <FiZap aria-hidden="true" />
+              </button>
+            )}
             <button
               type="button"
               className="mapdash-round-btn"
@@ -2642,7 +2682,18 @@ export default function DriverDashboard({
                   . Mulai charging tidak tersedia; Anda masih dapat melihat
                   rute, membuka Google Maps, atau melihat detail.
                 </p>
-              ) : !chargingSettings.require_arrival ? (
+              ) : chargingSettingsStatus === "loading" ? (
+                <p className="route-card-hint" role="status">
+                  Memuat aturan lokasi dari server...
+                </p>
+              ) : chargingSettingsStatus === "error" ? (
+                <div className="route-card-error" role="alert">
+                  <p>Aturan lokasi belum dapat dimuat. Charging belum bisa dimulai.</p>
+                  <button type="button" onClick={fetchChargingSettings}>
+                    Coba lagi
+                  </button>
+                </div>
+              ) : !requireArrival ? (
                 <p className="route-card-arrived">
                   Mode uji coba jarak jauh aktif.
                 </p>
@@ -2653,7 +2704,7 @@ export default function DriverDashboard({
               ) : (
                 <p className="route-card-hint">
                   {distToSelectedM != null
-                    ? `Mulai charging aktif setelah Anda sampai dalam radius ${chargingSettings.arrival_radius_m} m (± ${formatJarak(distToSelectedM)} lagi).`
+                    ? `Mulai charging aktif setelah Anda sampai dalam radius ${chargingSettings?.arrival_radius_m} m (± ${formatJarak(distToSelectedM)} lagi).`
                     : "Aktifkan izin lokasi agar kami tahu kapan Anda sampai di station."}
                 </p>
               )}
@@ -2661,9 +2712,10 @@ export default function DriverDashboard({
                 className="route-card-start"
                 onClick={() => openStartCharging(selectedStation, null)}
                 disabled={
+                  chargingSettingsStatus !== "ready" ||
                   isStationClosed(selectedStation) ||
                   selectedStation?.can_start === false ||
-                  (chargingSettings.require_arrival && !hasArrived)
+                  (requireArrival && !hasArrived)
                 }
               >
                 <FiZap aria-hidden="true" /> Mulai Charging
@@ -2840,6 +2892,8 @@ export default function DriverDashboard({
                     <span className="sr-only">Cari nama, kode, atau alamat station</span>
                     <input
                       type="search"
+                      name="station-search-query"
+                      autoComplete="off"
                       value={stationKeyword}
                       onChange={(event) => setStationKeyword(event.target.value)}
                       placeholder="Cari station atau alamat"
@@ -2879,7 +2933,7 @@ export default function DriverDashboard({
               </section>
               <div className="mapdash-sheet-title-row">
                 <span className="mapdash-sheet-title">
-                  {filteredStations.length} station
+                  {stationsLoading ? "Memuat station..." : `${filteredStations.length} station`}
                 </span>
               </div>
 
@@ -2974,7 +3028,12 @@ export default function DriverDashboard({
                       </div>
                     );
                   })}
-                  {filteredStations.length === 0 && (
+                  {stationsLoading && (
+                    <p className="dash-empty" role="status">
+                      Memuat daftar station...
+                    </p>
+                  )}
+                  {!stationsLoading && filteredStations.length === 0 && (
                     <p className="dash-empty">
                       Tidak ada station yang cocok. Ubah kata kunci atau filter.
                     </p>
@@ -3149,6 +3208,7 @@ export default function DriverDashboard({
         <main className="profile-content">
           {profileLoading && (
             <>
+              <p className="dash-empty" role="status">Memuat profil...</p>
               <div className="profile-hero profile-skeleton-hero">
                 <span className="profile-skeleton profile-skeleton-avatar" />
                 <span
@@ -3588,7 +3648,7 @@ export default function DriverDashboard({
           key={selectedStation.id_location}
           station={selectedStation}
           vehicle={activeVehicle}
-          position={driverPosition ?? INITIAL_MAP_POSITION}
+          requireArrival={requireArrival}
           initialPortId={startPortId}
           onClose={() => {
             setShowStartCharging(false);

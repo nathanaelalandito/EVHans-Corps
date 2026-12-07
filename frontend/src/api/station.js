@@ -74,10 +74,6 @@ export function distanceKm(a, b) {
     return Math.round(km * 10) / 10;
 }
 
-// Driver dianggap "sudah sampai" kalau jaraknya <= nilai ini (meter).
-// Harus sama dengan CHARGING_ARRIVAL_RADIUS_M di backend (config/charging.php).
-export const ARRIVAL_RADIUS_M = 200;
-
 // Jarak garis lurus (haversine) dalam meter.
 /** Menghitung jarak haversine dalam meter untuk validasi tiba di station. */
 export function distanceMeters(a, b) {

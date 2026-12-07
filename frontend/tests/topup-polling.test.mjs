@@ -7,6 +7,7 @@ import {
 } from '../src/utils/topupPolling.js';
 
 const topupSource = readFileSync(new URL('../src/Topup.jsx', import.meta.url), 'utf8');
+const loadingButtonSource = readFileSync(new URL('../src/components/LoadingButton.jsx', import.meta.url), 'utf8');
 
 test('Top Up polling shows retry after three consecutive failures', () => {
   assert.equal(MAX_TOPUP_POLL_FAILURES, 3);
@@ -20,5 +21,6 @@ test('Top Up exposes retry action, clears failures after a successful poll, and 
   assert.match(topupSource, /pollRetryRef\.current\s*=\s*poll/);
   assert.match(topupSource, /pollRetryRef\.current\?\.\(\)/);
   assert.match(topupSource, /Coba lagi/);
-  assert.match(topupSource, /onClick=\{handleSimulate\}\s+disabled=\{loading\}/);
+  assert.match(topupSource, /onClick=\{handleSimulate\}\s+loading=\{loading\}/);
+  assert.match(loadingButtonSource, /disabled=\{disabled\s*\|\|\s*loading\}/);
 });

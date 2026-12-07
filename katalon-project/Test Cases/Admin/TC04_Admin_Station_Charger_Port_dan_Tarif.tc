@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseEntity>
+   <description>Excel Admin #2-#12: Buat station, validasi aktivasi tanpa operator/alasan, ubah station, assign petugas, tambah charger &amp; port (auto-increment), dan atur tarif.</description>
+   <name>TC04_Admin_Station_Charger_Port_dan_Tarif</name>
+   <tag>admin,station,charger,port,tarif</tag>
+   <comment></comment>
+   <recordOption>OTHER</recordOption>
+   <testCaseGuid>f1000004-0000-4000-8000-000000000004</testCaseGuid>
+</TestCaseEntity>

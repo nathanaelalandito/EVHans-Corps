@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseEntity>
+   <description>Driver membuka Kelola Kendaraan, menambah kendaraan baru, mengedit, lalu menghapusnya.</description>
+   <name>TC03_Driver_Kendaraan_CRUD</name>
+   <tag>driver,vehicle</tag>
+   <integratedEntity>
+      <productName>TESTOPS</productName>
+      <properties>
+         <entry>
+            <key>lastModifiedByName</key>
+            <value>nathanael santosa</value>
+         </entry>
+         <entry>
+            <key>lastModifiedByUuid</key>
+            <value>c2779c4e-641e-4835-afd1-9bc4a9411eea</value>
+         </entry>
+      </properties>
+      <type>TESTCASE</type>
+   </integratedEntity>
+   <comment></comment>
+   <recordOption>OTHER</recordOption>
+   <testCaseGuid>d1000003-0000-4000-8000-000000000003</testCaseGuid>
+</TestCaseEntity>

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import './registrasi.css';
 import { login } from './api/auth';
+import LoadingButton from './components/LoadingButton';
 
 export default function Login({ onBackToWelcome, onLoginSuccess }) {
     const [formData, setFormData] = useState({ email: '', password: '' });
@@ -76,9 +77,14 @@ export default function Login({ onBackToWelcome, onLoginSuccess }) {
                         {errors.password && <span className="error-text">{errors.password[0]}</span>}
                     </div>
 
-                    <button type="submit" disabled={loading} className="btn-submit">
-                        {loading ? 'Memproses...' : 'Masuk'}
-                    </button>
+                    <LoadingButton
+                        type="submit"
+                        loading={loading}
+                        loadingText="Memproses..."
+                        className="btn-submit"
+                    >
+                        Masuk
+                    </LoadingButton>
                 </form>
             </div>
         </div>

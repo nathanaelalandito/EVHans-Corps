@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseEntity>
+   <description>Excel Operator #9-#21: Tambah, Detail, Ubah, Kontrol (start/stop/maintenance), &amp; Hapus Charger dan Port.</description>
+   <name>TC03_Operator_Charger_Port_CRUD_dan_Kontrol</name>
+   <tag>operator,charger,port</tag>
+   <comment></comment>
+   <recordOption>OTHER</recordOption>
+   <testCaseGuid>e1000003-0000-4000-8000-000000000003</testCaseGuid>
+</TestCaseEntity>

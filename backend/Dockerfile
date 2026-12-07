@@ -3,6 +3,7 @@ FROM php:8.3-cli-alpine
 # curl, dom, mbstring, simplexml, xml, xmlreader, xmlwriter sudah built-in di php:8.3-cli-alpine.
 # Hanya bcmath, pcntl, pdo_mysql, dan zip yang perlu di-install.
 RUN apk add --no-cache \
+    ca-certificates \
     curl \
     git \
     libzip-dev \

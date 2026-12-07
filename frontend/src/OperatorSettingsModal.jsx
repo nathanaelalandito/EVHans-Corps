@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { FaBuilding, FaTimes, FaUser } from 'react-icons/fa';
 import api from './api/client';
+import LoadingButton from './components/LoadingButton';
 import { updateStoredUser } from './api/auth';
 import OperatorStationPicker from './OperatorStationPicker';
 import { PHONE_MAX_DIGITS, PHONE_PATTERN, PHONE_VALIDATION_MESSAGE, normalizePhone } from './utils/phone';
@@ -14,9 +15,14 @@ import './operatorSettingsModal.css';
 export default function OperatorSettingsModal({ user, onClose, refreshInterval, onRefreshIntervalChange, onStationChange }) {
     const [profile, setProfile] = useState(null);
     const [form, setForm] = useState({ nama_lengkap: '', email: '', nomor_telepon: '', alamat: '' });
+    const [loadingProfile, setLoadingProfile] = useState(true);
     const [saving, setSaving] = useState(false);
     const [notice, setNotice] = useState('');
     const assignment = profile?.assignment;
+    const operatorStatus = profile?.user?.status_akun === 'Aktif'
+        ? (assignment?.id_location ? 'Bertugas' : 'Belum ditugaskan')
+        : (profile?.user?.status_akun || 'Tidak diketahui');
+    const isPhoneChanged = normalizePhone(form.nomor_telepon) !== normalizePhone(profile?.profile?.nomor_telepon || '');
 
     useEffect(() => {
         let mounted = true;
@@ -30,7 +36,11 @@ export default function OperatorSettingsModal({ user, onClose, refreshInterval, 
                 nomor_telepon: result?.profile?.nomor_telepon || '',
                 alamat: result?.profile?.alamat || '',
             });
-        }).catch(() => {});
+        }).catch(() => {
+            if (mounted) setNotice('Data profil akun gagal dimuat. Tutup lalu buka kembali pengaturan untuk mencoba lagi.');
+        }).finally(() => {
+            if (mounted) setLoadingProfile(false);
+        });
         return () => { mounted = false; };
     }, [user]);
     /** Menyimpan profil operator yang boleh diubah sendiri oleh operator. */
@@ -50,7 +60,23 @@ export default function OperatorSettingsModal({ user, onClose, refreshInterval, 
     return <div className="os-modal-backdrop" onClick={onClose}>
         <section className="os-modal" role="dialog" aria-modal="true" aria-label="Pengaturan" onClick={event => event.stopPropagation()}>
             <header><div><p>PENGATURAN</p><h2>Pengaturan</h2></div><button aria-label="Tutup pengaturan" onClick={onClose}><FaTimes /></button></header>
-            <form className="os-section os-account-form" onSubmit={saveProfile}><h3><FaUser />Akun operator</h3><label>Nama lengkap<input value={form.nama_lengkap} maxLength={255} autoComplete="name" onChange={event => setForm({ ...form, nama_lengkap: event.target.value })} required /></label><label>Nomor telepon<input type="tel" inputMode="numeric" pattern={PHONE_PATTERN} autoComplete="tel" value={form.nomor_telepon} maxLength={PHONE_MAX_DIGITS} title={PHONE_VALIDATION_MESSAGE} onChange={event => setForm({ ...form, nomor_telepon: normalizePhone(event.target.value) })} required /></label><small>{PHONE_VALIDATION_MESSAGE}</small><label>Alamat<input value={form.alamat} maxLength={1000} onChange={event => setForm({ ...form, alamat: event.target.value })} placeholder="Alamat domisili operator" /></label><label>Email akun<input type="email" autoComplete="email" value={form.email} maxLength={255} onChange={event => setForm({ ...form, email: event.target.value })} required /></label>{notice && <span className="os-notice">{notice}</span>}<button className="os-save" disabled={saving}>{saving ? 'Menyimpan…' : 'Simpan perubahan'}</button></form>
+            <form className="os-section os-account-form" onSubmit={saveProfile}>
+                <h3><FaUser />Akun operator</h3>
+                {loadingProfile ? (
+                    <p className="os-loading" role="status" aria-live="polite">Memuat data profil akun operator...</p>
+                ) : (
+                    <>
+                        <label>Nama lengkap<input value={form.nama_lengkap} maxLength={255} autoComplete="name" onChange={event => setForm({ ...form, nama_lengkap: event.target.value })} required /></label>
+                        <label>Nomor telepon<input type="tel" inputMode="numeric" pattern={PHONE_PATTERN} autoComplete="tel" value={form.nomor_telepon} maxLength={PHONE_MAX_DIGITS} title={PHONE_VALIDATION_MESSAGE} onChange={event => setForm({ ...form, nomor_telepon: normalizePhone(event.target.value) })} required /></label>
+                        {isPhoneChanged && <small>{PHONE_VALIDATION_MESSAGE}</small>}
+                        <label>Alamat<input value={form.alamat} maxLength={1000} onChange={event => setForm({ ...form, alamat: event.target.value })} placeholder="Alamat domisili operator" /></label>
+                        <label>Email akun<input type="email" autoComplete="email" value={form.email} maxLength={255} onChange={event => setForm({ ...form, email: event.target.value })} required /></label>
+                        <label>Status bertugas<input value={operatorStatus} readOnly /></label>
+                        <LoadingButton type="submit" className="os-save" loading={saving} loadingText="Menyimpan…">Simpan perubahan</LoadingButton>
+                    </>
+                )}
+                {!loadingProfile && notice && <span className="os-notice" role="status">{notice}</span>}
+            </form>
             <div className="os-section"><h3><FaBuilding />Lokasi kerja</h3><OperatorStationPicker onStationChange={onStationChange} /><span>{assignment?.alamat || 'Lokasi kerja belum ditetapkan oleh admin.'}</span></div>
             <div className="os-section os-preference"><div><h3>Pembaruan otomatis</h3><span>Sinkronisasi data untuk halaman yang sedang dibuka.</span></div><select value={refreshInterval} onChange={event => onRefreshIntervalChange(Number(event.target.value))}><option value={15}>15 detik</option><option value={30}>30 detik</option><option value={60}>1 menit</option></select></div>
         </section>

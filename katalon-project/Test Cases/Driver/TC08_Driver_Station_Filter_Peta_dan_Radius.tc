@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseEntity>
+   <description>Excel Driver #12, #13, #15, #21: Filter station konektor/status, urutkan jarak terdekat, cek peta Leaflet, dan tolak prepare di luar radius.</description>
+   <name>TC08_Driver_Station_Filter_Peta_dan_Radius</name>
+   <tag>driver,station,map,radius</tag>
+   <comment></comment>
+   <recordOption>OTHER</recordOption>
+   <testCaseGuid>d1000008-0000-4000-8000-000000000008</testCaseGuid>
+</TestCaseEntity>

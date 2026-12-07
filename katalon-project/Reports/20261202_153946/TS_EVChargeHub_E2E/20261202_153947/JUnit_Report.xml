@@ -1,0 +1,832 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="TS_EVChargeHub_E2E" time="84.954" tests="4" passed="2" failures="2" errors="0" incompleted="0" skipped="0">
+   <testsuite name="TS_EVChargeHub_E2E" tests="4" passed="2" failures="2" errors="0" incompleted="0" skipped="0" time="84.954" timestamp="2026-12-02T08:39:50.972Z" hostname="Pongo - Pongo.lan" id="Test Suites/TS_EVChargeHub_E2E" status="FAILED">
+      <properties>
+         <property name="deviceName" value=""/>
+         <property name="devicePlatform"/>
+         <property name="logFolder" value="D:\\My Study\\Kelas\\Semester 5\\Rekayasa Perangkat Lunak\\EVChargeApp\\katalon-project\\Reports\\20261202_153946\\TS_EVChargeHub_E2E\\20261202_153947"/>
+         <property name="logFiles" value="D:\\My Study\\Kelas\\Semester 5\\Rekayasa Perangkat Lunak\\EVChargeApp\\katalon-project\\Reports\\20261202_153946\\TS_EVChargeHub_E2E\\20261202_153947\\console0.log, D:\\My Study\\Kelas\\Semester 5\\Rekayasa Perangkat Lunak\\EVChargeApp\\katalon-project\\Reports\\20261202_153946\\TS_EVChargeHub_E2E\\20261202_153947\\execution0.log"/>
+         <property name="attachments" value="D:\\My Study\\Kelas\\Semester 5\\Rekayasa Perangkat Lunak\\EVChargeApp\\katalon-project\\Reports\\20261202_153946\\TS_EVChargeHub_E2E\\20261202_153947\\1796200847272.png, D:\\My Study\\Kelas\\Semester 5\\Rekayasa Perangkat Lunak\\EVChargeApp\\katalon-project\\Reports\\20261202_153946\\TS_EVChargeHub_E2E\\20261202_153947\\1796200875735.png, D:\\My Study\\Kelas\\Semester 5\\Rekayasa Perangkat Lunak\\EVChargeApp\\katalon-project\\Reports\\20261202_153946\\TS_EVChargeHub_E2E\\20261202_153947\\1796200875841.png"/>
+         <property name="executionBindingVariables" value="[]"/>
+         <property name="hostName" value="Pongo - Pongo.lan"/>
+         <property name="os" value="Windows 11 64bit"/>
+         <property name="katalonVersion" value="11.7.0"/>
+         <property name="browser" value="Chrome 158.0.8127.89"/>
+         <property name="userFullName" value="nathanael santosa"/>
+         <property name="hostAddress" value="192.168.110.102"/>
+         <property name="sessionId" value="35faeee6d5eabfb6cb05eb3161260c69"/>
+         <property name="projectName" value="EVChargeHub"/>
+         <property name="seleniumVersion" value="4.46.0"/>
+         <property name="proxyInformation" value="ProxyInformation { proxyOption=NO_PROXY, proxyServerType=HTTP, username=, password=********, proxyServerAddress=, proxyServerPort=0, executionList=&quot;&quot;, isApplyToDesiredCapabilities=true }"/>
+         <property name="platform" value="Windows 11"/>
+      </properties>
+      <testcase name="Test Cases/Driver/TC02_Driver_Login_Invalid" time="7.913" classname="Test Cases/Driver/TC02_Driver_Login_Invalid" status="PASSED" tag="driver,auth">
+         <system-out><![CDATA[02-12-2026T15:39:51 - [TEST_CASE][PASSED] - Test Cases/Driver/TC02_Driver_Login_Invalid: Test Cases/Driver/TC02_Driver_Login_Invalid
+
+02-12-2026T15:39:51 - [TEST_STEP][PASSED] - openBrowser(""): Browser is opened with url: ''
+
+02-12-2026T15:39:51 - [MESSAGE][INFO] - Starting 'Chrome' driver
+
+02-12-2026T15:39:51 - [MESSAGE][WARNING] - The "Wait for network requests to finish" option is deprecated and can slow down execution. Smart Wait already waits for the target element to be ready.
+
+02-12-2026T15:39:51 - [MESSAGE][INFO] - Action delay is set to 0 milliseconds
+
+02-12-2026T15:39:53 - [MESSAGE][PASSED] - Browser is opened with url: ''
+
+02-12-2026T15:39:53 - [TEST_STEP][PASSED] - maximizeWindow(): Current window maximized
+
+02-12-2026T15:39:53 - [MESSAGE][PASSED] - Current window maximized
+
+02-12-2026T15:39:53 - [TEST_STEP][PASSED] - navigateToUrl(baseUrl): Navigate to 'http://localhost:5173' successfully
+
+02-12-2026T15:39:54 - [MESSAGE][PASSED] - Navigate to 'http://localhost:5173' successfully
+
+02-12-2026T15:39:54 - [TEST_STEP][PASSED] - waitForElementVisible(byCss("#welcome-email"), 10): null
+
+02-12-2026T15:39:54 - [TEST_STEP][PASSED] - to = new com.kms.katalon.core.testobject.TestObject(css): null
+
+02-12-2026T15:39:54 - [TEST_STEP][PASSED] - to.addProperty("css", EQUALS, css): null
+
+02-12-2026T15:39:54 - [TEST_STEP][PASSED] - return to: Object '#welcome-email' is visible
+
+02-12-2026T15:39:54 - [MESSAGE][PASSED] - Object '#welcome-email' is visible
+
+02-12-2026T15:39:54 - [TEST_STEP][PASSED] - setText(byCss("#welcome-email"), driverEmail): null
+
+02-12-2026T15:39:54 - [TEST_STEP][PASSED] - to = new com.kms.katalon.core.testobject.TestObject(css): null
+
+02-12-2026T15:39:54 - [TEST_STEP][PASSED] - to.addProperty("css", EQUALS, css): null
+
+02-12-2026T15:39:54 - [TEST_STEP][PASSED] - return to: Text 'budi.driver@ac.id' is set on object '#welcome-email'
+
+02-12-2026T15:39:55 - [MESSAGE][PASSED] - Text 'budi.driver@ac.id' is set on object '#welcome-email'
+
+02-12-2026T15:39:55 - [TEST_STEP][PASSED] - setText(byCss("#welcome-password"), "PasswordSalah999"): null
+
+02-12-2026T15:39:55 - [TEST_STEP][PASSED] - to = new com.kms.katalon.core.testobject.TestObject(css): null
+
+02-12-2026T15:39:55 - [TEST_STEP][PASSED] - to.addProperty("css", EQUALS, css): null
+
+02-12-2026T15:39:55 - [TEST_STEP][PASSED] - return to: Text 'PasswordSalah999' is set on object '#welcome-password'
+
+02-12-2026T15:39:56 - [MESSAGE][PASSED] - Text 'PasswordSalah999' is set on object '#welcome-password'
+
+02-12-2026T15:39:56 - [TEST_STEP][PASSED] - click(byCss("form.welcome-login-form button[type=\"submit\"]")): null
+
+02-12-2026T15:39:56 - [TEST_STEP][PASSED] - to = new com.kms.katalon.core.testobject.TestObject(css): null
+
+02-12-2026T15:39:56 - [TEST_STEP][PASSED] - to.addProperty("css", EQUALS, css): null
+
+02-12-2026T15:39:56 - [TEST_STEP][PASSED] - return to: Object: 'form.welcome-login-form button[type="submit"]' is clicked on
+
+02-12-2026T15:39:56 - [MESSAGE][PASSED] - Object: 'form.welcome-login-form button[type="submit"]' is clicked on
+
+02-12-2026T15:39:56 - [TEST_STEP][PASSED] - waitForElementVisible(byCss(".welcome-alert"), 10): null
+
+02-12-2026T15:39:56 - [TEST_STEP][PASSED] - to = new com.kms.katalon.core.testobject.TestObject(css): null
+
+02-12-2026T15:39:56 - [TEST_STEP][PASSED] - to.addProperty("css", EQUALS, css): null
+
+02-12-2026T15:39:56 - [TEST_STEP][PASSED] - return to: Object '.welcome-alert' is visible
+
+02-12-2026T15:39:58 - [MESSAGE][PASSED] - Object '.welcome-alert' is visible
+
+02-12-2026T15:39:58 - [TEST_STEP][PASSED] - verifyElementText(byCss(".welcome-alert"), "Email atau password salah."): null
+
+02-12-2026T15:39:58 - [TEST_STEP][PASSED] - to = new com.kms.katalon.core.testobject.TestObject(css): null
+
+02-12-2026T15:39:58 - [TEST_STEP][PASSED] - to.addProperty("css", EQUALS, css): null
+
+02-12-2026T15:39:58 - [TEST_STEP][PASSED] - return to: Actual text and expected text of test object '.welcome-alert' are matched.
+
+02-12-2026T15:39:58 - [MESSAGE][PASSED] - Actual text and expected text of test object '.welcome-alert' are matched.
+
+02-12-2026T15:39:58 - [TEST_STEP][PASSED] - verifyElementPresent(byCss("#welcome-email"), 5): null
+
+02-12-2026T15:39:58 - [TEST_STEP][PASSED] - to = new com.kms.katalon.core.testobject.TestObject(css): null
+
+02-12-2026T15:39:58 - [TEST_STEP][PASSED] - to.addProperty("css", EQUALS, css): null
+
+02-12-2026T15:39:58 - [TEST_STEP][PASSED] - return to: Object '#welcome-email' is present
+
+02-12-2026T15:39:58 - [MESSAGE][PASSED] - Object '#welcome-email' is present
+
+02-12-2026T15:39:58 - [TEST_STEP][PASSED] - closeBrowser(): Browser is closed
+
+02-12-2026T15:39:59 - [MESSAGE][PASSED] - Browser is closed]]></system-out>
+         <system-err><![CDATA[]]></system-err>
+      </testcase>
+      <testcase name="Test Cases/Driver/TC03_Driver_Kendaraan_CRUD" time="33.237" classname="Test Cases/Driver/TC03_Driver_Kendaraan_CRUD" status="PASSED" tag="driver,vehicle">
+         <system-out><![CDATA[02-12-2026T15:39:59 - [TEST_CASE][PASSED] - Test Cases/Driver/TC03_Driver_Kendaraan_CRUD: Test Cases/Driver/TC03_Driver_Kendaraan_CRUD
+
+02-12-2026T15:39:59 - [TEST_STEP][PASSED] - uniquePlate = "B " + 1000 + System.currentTimeMillis() % 8999 + " KT": null
+
+02-12-2026T15:39:59 - [TEST_STEP][PASSED] - openBrowser(""): Browser is opened with url: ''
+
+02-12-2026T15:39:59 - [MESSAGE][INFO] - Starting 'Chrome' driver
+
+02-12-2026T15:39:59 - [MESSAGE][INFO] - Action delay is set to 0 milliseconds
+
+02-12-2026T15:39:59 - [MESSAGE][PASSED] - Browser is opened with url: ''
+
+02-12-2026T15:39:59 - [TEST_STEP][PASSED] - maximizeWindow(): Current window maximized
+
+02-12-2026T15:39:59 - [MESSAGE][PASSED] - Current window maximized
+
+02-12-2026T15:39:59 - [TEST_STEP][PASSED] - navigateToUrl(baseUrl): Navigate to 'http://localhost:5173' successfully
+
+02-12-2026T15:40:00 - [MESSAGE][PASSED] - Navigate to 'http://localhost:5173' successfully
+
+02-12-2026T15:40:00 - [TEST_STEP][PASSED] - waitForElementVisible(byCss("#welcome-email"), 10): null
+
+02-12-2026T15:40:00 - [TEST_STEP][PASSED] - to = new com.kms.katalon.core.testobject.TestObject(css): null
+
+02-12-2026T15:40:00 - [TEST_STEP][PASSED] - to.addProperty("css", EQUALS, css): null
+
+02-12-2026T15:40:00 - [TEST_STEP][PASSED] - return to: Object '#welcome-email' is visible
+
+02-12-2026T15:40:00 - [MESSAGE][PASSED] - Object '#welcome-email' is visible
+
+02-12-2026T15:40:00 - [TEST_STEP][PASSED] - setText(byCss("#welcome-email"), driverEmail): null
+
+02-12-2026T15:40:00 - [TEST_STEP][PASSED] - to = new com.kms.katalon.core.testobject.TestObject(css): null
+
+02-12-2026T15:40:00 - [TEST_STEP][PASSED] - to.addProperty("css", EQUALS, css): null
+
+02-12-2026T15:40:00 - [TEST_STEP][PASSED] - return to: Text 'budi.driver@ac.id' is set on object '#welcome-email'
+
+02-12-2026T15:40:01 - [MESSAGE][PASSED] - Text 'budi.driver@ac.id' is set on object '#welcome-email'
+
+02-12-2026T15:40:01 - [TEST_STEP][PASSED] - setText(byCss("#welcome-password"), demoPassword): null
+
+02-12-2026T15:40:01 - [TEST_STEP][PASSED] - to = new com.kms.katalon.core.testobject.TestObject(css): null
+
+02-12-2026T15:40:01 - [TEST_STEP][PASSED] - to.addProperty("css", EQUALS, css): null
+
+02-12-2026T15:40:01 - [TEST_STEP][PASSED] - return to: Text 'password123' is set on object '#welcome-password'
+
+02-12-2026T15:40:02 - [MESSAGE][PASSED] - Text 'password123' is set on object '#welcome-password'
+
+02-12-2026T15:40:02 - [TEST_STEP][PASSED] - click(byCss("form.welcome-login-form button[type=\"submit\"]")): null
+
+02-12-2026T15:40:02 - [TEST_STEP][PASSED] - to = new com.kms.katalon.core.testobject.TestObject(css): null
+
+02-12-2026T15:40:02 - [TEST_STEP][PASSED] - to.addProperty("css", EQUALS, css): null
+
+02-12-2026T15:40:02 - [TEST_STEP][PASSED] - return to: Object: 'form.welcome-login-form button[type="submit"]' is clicked on
+
+02-12-2026T15:40:02 - [MESSAGE][PASSED] - Object: 'form.welcome-login-form button[type="submit"]' is clicked on
+
+02-12-2026T15:40:02 - [TEST_STEP][PASSED] - waitForElementVisible(byCss(".home-vehicle-add-link"), 15): null
+
+02-12-2026T15:40:02 - [TEST_STEP][PASSED] - to = new com.kms.katalon.core.testobject.TestObject(css): null
+
+02-12-2026T15:40:02 - [TEST_STEP][PASSED] - to.addProperty("css", EQUALS, css): null
+
+02-12-2026T15:40:02 - [TEST_STEP][PASSED] - return to: Object '.home-vehicle-add-link' is visible
+
+02-12-2026T15:40:03 - [MESSAGE][PASSED] - Object '.home-vehicle-add-link' is visible
+
+02-12-2026T15:40:03 - [TEST_STEP][PASSED] - click(byCss(".home-vehicle-add-link")): null
+
+02-12-2026T15:40:03 - [TEST_STEP][PASSED] - to = new com.kms.katalon.core.testobject.TestObject(css): null
+
+02-12-2026T15:40:03 - [TEST_STEP][PASSED] - to.addProperty("css", EQUALS, css): null
+
+02-12-2026T15:40:03 - [TEST_STEP][PASSED] - return to: Object: '.home-vehicle-add-link' is clicked on
+
+02-12-2026T15:40:06 - [MESSAGE][PASSED] - Object: '.home-vehicle-add-link' is clicked on
+
+02-12-2026T15:40:06 - [TEST_STEP][PASSED] - waitForElementVisible(byXpath("//h1[contains(., 'Kelola Kendaraan')]"), 10): null
+
+02-12-2026T15:40:06 - [TEST_STEP][PASSED] - to = new com.kms.katalon.core.testobject.TestObject(xp): null
+
+02-12-2026T15:40:06 - [TEST_STEP][PASSED] - to.addProperty("xpath", EQUALS, xp): null
+
+02-12-2026T15:40:06 - [TEST_STEP][PASSED] - return to: Object '//h1[contains(., 'Kelola Kendaraan')]' is visible
+
+02-12-2026T15:40:08 - [MESSAGE][PASSED] - Object '//h1[contains(., 'Kelola Kendaraan')]' is visible
+
+02-12-2026T15:40:08 - [TEST_STEP][PASSED] - click(byXpath("//button[contains(., 'Tambah Kendaraan')]")): null
+
+02-12-2026T15:40:08 - [TEST_STEP][PASSED] - to = new com.kms.katalon.core.testobject.TestObject(xp): null
+
+02-12-2026T15:40:08 - [TEST_STEP][PASSED] - to.addProperty("xpath", EQUALS, xp): null
+
+02-12-2026T15:40:08 - [TEST_STEP][PASSED] - return to: Object: '//button[contains(., 'Tambah Kendaraan')]' is clicked on
+
+02-12-2026T15:40:08 - [MESSAGE][PASSED] - Object: '//button[contains(., 'Tambah Kendaraan')]' is clicked on
+
+02-12-2026T15:40:08 - [TEST_STEP][PASSED] - waitForElementVisible(byCss("input[placeholder=\"Hyundai\"]"), 10): null
+
+02-12-2026T15:40:08 - [TEST_STEP][PASSED] - to = new com.kms.katalon.core.testobject.TestObject(css): null
+
+02-12-2026T15:40:08 - [TEST_STEP][PASSED] - to.addProperty("css", EQUALS, css): null
+
+02-12-2026T15:40:08 - [TEST_STEP][PASSED] - return to: Object 'input[placeholder="Hyundai"]' is visible
+
+02-12-2026T15:40:08 - [MESSAGE][PASSED] - Object 'input[placeholder="Hyundai"]' is visible
+
+02-12-2026T15:40:08 - [TEST_STEP][PASSED] - setText(byCss("input[placeholder=\"Hyundai\"]"), "Wuling"): null
+
+02-12-2026T15:40:08 - [TEST_STEP][PASSED] - to = new com.kms.katalon.core.testobject.TestObject(css): null
+
+02-12-2026T15:40:08 - [TEST_STEP][PASSED] - to.addProperty("css", EQUALS, css): null
+
+02-12-2026T15:40:08 - [TEST_STEP][PASSED] - return to: Text 'Wuling' is set on object 'input[placeholder="Hyundai"]'
+
+02-12-2026T15:40:09 - [MESSAGE][PASSED] - Text 'Wuling' is set on object 'input[placeholder="Hyundai"]'
+
+02-12-2026T15:40:09 - [TEST_STEP][PASSED] - setText(byCss("input[placeholder=\"Ioniq 5\"]"), "Air EV"): null
+
+02-12-2026T15:40:09 - [TEST_STEP][PASSED] - to = new com.kms.katalon.core.testobject.TestObject(css): null
+
+02-12-2026T15:40:09 - [TEST_STEP][PASSED] - to.addProperty("css", EQUALS, css): null
+
+02-12-2026T15:40:09 - [TEST_STEP][PASSED] - return to: Text 'Air EV' is set on object 'input[placeholder="Ioniq 5"]'
+
+02-12-2026T15:40:09 - [MESSAGE][PASSED] - Text 'Air EV' is set on object 'input[placeholder="Ioniq 5"]'
+
+02-12-2026T15:40:09 - [TEST_STEP][PASSED] - setText(byCss("input[placeholder=\"B 1234 EV\"]"), uniquePlate): null
+
+02-12-2026T15:40:09 - [TEST_STEP][PASSED] - to = new com.kms.katalon.core.testobject.TestObject(css): null
+
+02-12-2026T15:40:09 - [TEST_STEP][PASSED] - to.addProperty("css", EQUALS, css): null
+
+02-12-2026T15:40:09 - [TEST_STEP][PASSED] - return to: Text 'B 4152 KT' is set on object 'input[placeholder="B 1234 EV"]'
+
+02-12-2026T15:40:10 - [MESSAGE][PASSED] - Text 'B 4152 KT' is set on object 'input[placeholder="B 1234 EV"]'
+
+02-12-2026T15:40:10 - [TEST_STEP][PASSED] - click(byCss("button.kk-btn-primary[type=\"submit\"]")): null
+
+02-12-2026T15:40:10 - [TEST_STEP][PASSED] - to = new com.kms.katalon.core.testobject.TestObject(css): null
+
+02-12-2026T15:40:10 - [TEST_STEP][PASSED] - to.addProperty("css", EQUALS, css): null
+
+02-12-2026T15:40:10 - [TEST_STEP][PASSED] - return to: Object: 'button.kk-btn-primary[type="submit"]' is clicked on
+
+02-12-2026T15:40:10 - [MESSAGE][PASSED] - Object: 'button.kk-btn-primary[type="submit"]' is clicked on
+
+02-12-2026T15:40:10 - [TEST_STEP][PASSED] - waitForElementVisible(byXpath("//*[contains(text(), 'Wuling Air EV')]"), 10): null
+
+02-12-2026T15:40:10 - [TEST_STEP][PASSED] - to = new com.kms.katalon.core.testobject.TestObject(xp): null
+
+02-12-2026T15:40:10 - [TEST_STEP][PASSED] - to.addProperty("xpath", EQUALS, xp): null
+
+02-12-2026T15:40:10 - [TEST_STEP][WARNING] - return to: Web element with id: '//*[contains(text(), 'Wuling Air EV')]' located by 'By.xpath: //*[contains(text(), 'Wuling Air EV')]' not found
+
+02-12-2026T15:40:20 - [MESSAGE][WARNING] - Web element with id: '//*[contains(text(), 'Wuling Air EV')]' located by 'By.xpath: //*[contains(text(), 'Wuling Air EV')]' not found
+
+02-12-2026T15:40:20 - [TEST_STEP][PASSED] - click(byCss("button[aria-label=\"Hapus Wuling Air EV\"]")): null
+
+02-12-2026T15:40:20 - [TEST_STEP][PASSED] - to = new com.kms.katalon.core.testobject.TestObject(css): null
+
+02-12-2026T15:40:20 - [TEST_STEP][PASSED] - to.addProperty("css", EQUALS, css): null
+
+02-12-2026T15:40:20 - [TEST_STEP][PASSED] - return to: Object: 'button[aria-label="Hapus Wuling Air EV"]' is clicked on
+
+02-12-2026T15:40:21 - [MESSAGE][PASSED] - Object: 'button[aria-label="Hapus Wuling Air EV"]' is clicked on
+
+02-12-2026T15:40:21 - [TEST_STEP][PASSED] - waitForElementVisible(byCss("button.kk-btn-danger"), 10): null
+
+02-12-2026T15:40:21 - [TEST_STEP][PASSED] - to = new com.kms.katalon.core.testobject.TestObject(css): null
+
+02-12-2026T15:40:21 - [TEST_STEP][PASSED] - to.addProperty("css", EQUALS, css): null
+
+02-12-2026T15:40:21 - [TEST_STEP][PASSED] - return to: Object 'button.kk-btn-danger' is visible
+
+02-12-2026T15:40:21 - [MESSAGE][PASSED] - Object 'button.kk-btn-danger' is visible
+
+02-12-2026T15:40:21 - [TEST_STEP][PASSED] - click(byCss("button.kk-btn-danger")): null
+
+02-12-2026T15:40:21 - [TEST_STEP][PASSED] - to = new com.kms.katalon.core.testobject.TestObject(css): null
+
+02-12-2026T15:40:21 - [TEST_STEP][PASSED] - to.addProperty("css", EQUALS, css): null
+
+02-12-2026T15:40:21 - [TEST_STEP][PASSED] - return to: Object: 'button.kk-btn-danger' is clicked on
+
+02-12-2026T15:40:21 - [MESSAGE][PASSED] - Object: 'button.kk-btn-danger' is clicked on
+
+02-12-2026T15:40:21 - [TEST_STEP][PASSED] - waitForElementVisible(byXpath("//*[contains(text(), 'Kendaraan berhasil dihapus')]"), 10): null
+
+02-12-2026T15:40:21 - [TEST_STEP][PASSED] - to = new com.kms.katalon.core.testobject.TestObject(xp): null
+
+02-12-2026T15:40:21 - [TEST_STEP][PASSED] - to.addProperty("xpath", EQUALS, xp): null
+
+02-12-2026T15:40:21 - [TEST_STEP][WARNING] - return to: Web element with id: '//*[contains(text(), 'Kendaraan berhasil dihapus')]' located by 'By.xpath: //*[contains(text(), 'Kendaraan berhasil dihapus')]' not found
+
+02-12-2026T15:40:32 - [MESSAGE][WARNING] - Web element with id: '//*[contains(text(), 'Kendaraan berhasil dihapus')]' located by 'By.xpath: //*[contains(text(), 'Kendaraan berhasil dihapus')]' not found
+
+02-12-2026T15:40:32 - [TEST_STEP][PASSED] - closeBrowser(): Browser is closed
+
+02-12-2026T15:40:32 - [MESSAGE][PASSED] - Browser is closed]]></system-out>
+         <system-err><![CDATA[]]></system-err>
+      </testcase>
+      <testcase name="Test Cases/Operator/TC01_Operator_Login_dan_Dashboard" time="15.104" classname="Test Cases/Operator/TC01_Operator_Login_dan_Dashboard" status="FAILED" tag="operator,dashboard">
+         <failure type="FAILED" message="Test Cases/Operator/TC01_Operator_Login_dan_Dashboard FAILED.&#xa;Reason:&#xa;com.kms.katalon.core.exception.StepFailedException: Unable to click on object '//aside[contains(@class,'op-sidebar')]//button[contains(., 'Charger')]'&#xa;	at com.kms.katalon.core.webui.keyword.internal.WebUIKeywordMain.stepFailed(WebUIKeywordMain.groovy:177)&#xa;	at com.kms.katalon.core.webui.keyword.internal.WebUIKeywordMain.runKeyword(WebUIKeywordMain.groovy:49)&#xa;	at com.kms.katalon.core.webui.keyword.internal.WebUIKeywordMain.runKeywordUntilTimeout(WebUIKeywordMain.groovy:133)&#xa;	at com.kms.katalon.core.webui.keyword.builtin.ClickKeyword.click(ClickKeyword.groovy:72)&#xa;	at com.kms.katalon.core.webui.keyword.builtin.ClickKeyword.execute(ClickKeyword.groovy:38)&#xa;	at com.kms.katalon.core.keyword.internal.KeywordExecutor.executeKeywordForPlatform(KeywordExecutor.groovy:110)&#xa;	at com.kms.katalon.core.webui.keyword.WebUiBuiltInKeywords.click(WebUiBuiltInKeywords.groovy:722)&#xa;	at TC01_Operator_Login_dan_Dashboard.run(TC01_Operator_Login_dan_Dashboard:28)&#xa;	at com.kms.katalon.core.main.ScriptEngine.run(ScriptEngine.java:203)&#xa;	at com.kms.katalon.core.main.ScriptEngine.runScriptAsRawText(ScriptEngine.java:115)&#xa;	at com.kms.katalon.core.main.TestCaseExecutor.runScript(TestCaseExecutor.java:533)&#xa;	at com.kms.katalon.core.main.TestCaseExecutor.doExecute(TestCaseExecutor.java:524)&#xa;	at com.kms.katalon.core.main.TestCaseExecutor.processExecutionPhase(TestCaseExecutor.java:503)&#xa;	at com.kms.katalon.core.main.TestCaseExecutor.accessMainPhase(TestCaseExecutor.java:495)&#xa;	at com.kms.katalon.core.main.TestCaseExecutor.execute(TestCaseExecutor.java:359)&#xa;	at com.kms.katalon.core.common.CommonExecutor.accessTestCaseMainPhase(CommonExecutor.java:71)&#xa;	at com.kms.katalon.core.main.TestSuiteExecutor.accessTestSuiteMainPhase(TestSuiteExecutor.java:188)&#xa;	at com.kms.katalon.core.main.TestSuiteExecutor.execute(TestSuiteExecutor.java:115)&#xa;	at com.kms.katalon.core.main.TestCaseMain.startTestSuite(TestCaseMain.java:241)&#xa;	at S1202_0.run(S1202_0.groovy:41)&#xa;	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)&#xa;Caused by: java.lang.NullPointerException: Cannot invoke &quot;java.nio.file.Path.toString()&quot; because the return value of &quot;java.nio.file.Path.getFileName()&quot; is null&#xa;	at com.katalon.selfhealing.execution.healers.WebStandardTestObjectMapper.map(WebStandardTestObjectMapper.java:17)&#xa;	at com.kms.katalon.core.webui.keyword.internal.WebUIAbstractKeyword.lambda$2(WebUIAbstractKeyword.java:161)&#xa;	at com.katalon.selfhealing.execution.healers.SelfHealingPipeline.lambda$1(SelfHealingPipeline.java:200)&#xa;	at com.kms.katalon.core.executionpipeline.SubExecutionPipeline.execute(SubExecutionPipeline.java:31)&#xa;	at com.kms.katalon.core.executionpipeline.SubExecutionPipeline.execute(SubExecutionPipeline.java:25)&#xa;	at com.kms.katalon.core.executionpipeline.ExecutionPipeline.execute(ExecutionPipeline.java:16)&#xa;	at com.katalon.selfhealing.execution.healers.SelfHealingPipeline.execute(SelfHealingPipeline.java:277)&#xa;	at com.kms.katalon.core.webui.keyword.internal.WebUIAbstractKeyword.findElemnentsWithSelfHealing(WebUIAbstractKeyword.java:216)&#xa;	at com.kms.katalon.core.webui.keyword.internal.WebUIAbstractKeyword.lambda$1(WebUIAbstractKeyword.java:126)&#xa;	at com.kms.katalon.core.webui.model.SeleniumActionRetryController.performAction(SeleniumActionRetryController.java:96)&#xa;	at com.kms.katalon.core.webui.model.SeleniumActionRetryController.performAction(SeleniumActionRetryController.java:83)&#xa;	at com.kms.katalon.core.webui.model.SeleniumActionRetryController.retry(SeleniumActionRetryController.java:49)&#xa;	at com.kms.katalon.core.webui.model.SeleniumActionRetryController.retry(SeleniumActionRetryController.java:44)&#xa;	at com.kms.katalon.core.webui.keyword.internal.WebUIAbstractKeyword.findWebElement(WebUIAbstractKeyword.java:116)&#xa;	at com.kms.katalon.core.webui.keyword.builtin.ClickKeyword$_click_closure1.doCall(ClickKeyword.groovy:52)&#xa;	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)&#xa;	at jdk.proxy2/jdk.proxy2.$Proxy53.execute(Unknown Source)&#xa;	at com.kms.katalon.core.webui.model.SeleniumActionRetryController.performAction(SeleniumActionRetryController.java:96)&#xa;	at com.kms.katalon.core.webui.model.SeleniumActionRetryController.performAction(SeleniumActionRetryController.java:83)&#xa;	at com.kms.katalon.core.webui.keyword.internal.WebUIKeywordMain$_runKeywordUntilTimeout_closure1.doCall(WebUIKeywordMain.groovy:135)&#xa;	at com.kms.katalon.core.webui.keyword.internal.WebUIKeywordMain$_runKeywordUntilTimeout_closure1.call(WebUIKeywordMain.groovy)&#xa;	at com.kms.katalon.core.webui.keyword.internal.WebUIKeywordMain.runKeyword(WebUIKeywordMain.groovy:41)&#xa;	... 19 more&#xa;"/>
+         <system-out><![CDATA[02-12-2026T15:40:32 - [TEST_CASE][FAILED] - Test Cases/Operator/TC01_Operator_Login_dan_Dashboard: Test Cases/Operator/TC01_Operator_Login_dan_Dashboard FAILED.
+Reason:
+com.kms.katalon.core.exception.StepFailedException: Unable to click on object '//aside[contains(@class,'op-sidebar')]//button[contains(., 'Charger')]'
+	at com.kms.katalon.core.webui.keyword.internal.WebUIKeywordMain.stepFailed(WebUIKeywordMain.groovy:177)
+	at com.kms.katalon.core.webui.keyword.internal.WebUIKeywordMain.runKeyword(WebUIKeywordMain.groovy:49)
+	at com.kms.katalon.core.webui.keyword.internal.WebUIKeywordMain.runKeywordUntilTimeout(WebUIKeywordMain.groovy:133)
+	at com.kms.katalon.core.webui.keyword.builtin.ClickKeyword.click(ClickKeyword.groovy:72)
+	at com.kms.katalon.core.webui.keyword.builtin.ClickKeyword.execute(ClickKeyword.groovy:38)
+	at com.kms.katalon.core.keyword.internal.KeywordExecutor.executeKeywordForPlatform(KeywordExecutor.groovy:110)
+	at com.kms.katalon.core.webui.keyword.WebUiBuiltInKeywords.click(WebUiBuiltInKeywords.groovy:722)
+	at TC01_Operator_Login_dan_Dashboard.run(TC01_Operator_Login_dan_Dashboard:28)
+	at com.kms.katalon.core.main.ScriptEngine.run(ScriptEngine.java:203)
+	at com.kms.katalon.core.main.ScriptEngine.runScriptAsRawText(ScriptEngine.java:115)
+	at com.kms.katalon.core.main.TestCaseExecutor.runScript(TestCaseExecutor.java:533)
+	at com.kms.katalon.core.main.TestCaseExecutor.doExecute(TestCaseExecutor.java:524)
+	at com.kms.katalon.core.main.TestCaseExecutor.processExecutionPhase(TestCaseExecutor.java:503)
+	at com.kms.katalon.core.main.TestCaseExecutor.accessMainPhase(TestCaseExecutor.java:495)
+	at com.kms.katalon.core.main.TestCaseExecutor.execute(TestCaseExecutor.java:359)
+	at com.kms.katalon.core.common.CommonExecutor.accessTestCaseMainPhase(CommonExecutor.java:71)
+	at com.kms.katalon.core.main.TestSuiteExecutor.accessTestSuiteMainPhase(TestSuiteExecutor.java:188)
+	at com.kms.katalon.core.main.TestSuiteExecutor.execute(TestSuiteExecutor.java:115)
+	at com.kms.katalon.core.main.TestCaseMain.startTestSuite(TestCaseMain.java:241)
+	at S1202_0.run(S1202_0.groovy:41)
+	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)
+Caused by: java.lang.NullPointerException: Cannot invoke "java.nio.file.Path.toString()" because the return value of "java.nio.file.Path.getFileName()" is null
+	at com.katalon.selfhealing.execution.healers.WebStandardTestObjectMapper.map(WebStandardTestObjectMapper.java:17)
+	at com.kms.katalon.core.webui.keyword.internal.WebUIAbstractKeyword.lambda$2(WebUIAbstractKeyword.java:161)
+	at com.katalon.selfhealing.execution.healers.SelfHealingPipeline.lambda$1(SelfHealingPipeline.java:200)
+	at com.kms.katalon.core.executionpipeline.SubExecutionPipeline.execute(SubExecutionPipeline.java:31)
+	at com.kms.katalon.core.executionpipeline.SubExecutionPipeline.execute(SubExecutionPipeline.java:25)
+	at com.kms.katalon.core.executionpipeline.ExecutionPipeline.execute(ExecutionPipeline.java:16)
+	at com.katalon.selfhealing.execution.healers.SelfHealingPipeline.execute(SelfHealingPipeline.java:277)
+	at com.kms.katalon.core.webui.keyword.internal.WebUIAbstractKeyword.findElemnentsWithSelfHealing(WebUIAbstractKeyword.java:216)
+	at com.kms.katalon.core.webui.keyword.internal.WebUIAbstractKeyword.lambda$1(WebUIAbstractKeyword.java:126)
+	at com.kms.katalon.core.webui.model.SeleniumActionRetryController.performAction(SeleniumActionRetryController.java:96)
+	at com.kms.katalon.core.webui.model.SeleniumActionRetryController.performAction(SeleniumActionRetryController.java:83)
+	at com.kms.katalon.core.webui.model.SeleniumActionRetryController.retry(SeleniumActionRetryController.java:49)
+	at com.kms.katalon.core.webui.model.SeleniumActionRetryController.retry(SeleniumActionRetryController.java:44)
+	at com.kms.katalon.core.webui.keyword.internal.WebUIAbstractKeyword.findWebElement(WebUIAbstractKeyword.java:116)
+	at com.kms.katalon.core.webui.keyword.builtin.ClickKeyword$_click_closure1.doCall(ClickKeyword.groovy:52)
+	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)
+	at jdk.proxy2/jdk.proxy2.$Proxy53.execute(Unknown Source)
+	at com.kms.katalon.core.webui.model.SeleniumActionRetryController.performAction(SeleniumActionRetryController.java:96)
+	at com.kms.katalon.core.webui.model.SeleniumActionRetryController.performAction(SeleniumActionRetryController.java:83)
+	at com.kms.katalon.core.webui.keyword.internal.WebUIKeywordMain$_runKeywordUntilTimeout_closure1.doCall(WebUIKeywordMain.groovy:135)
+	at com.kms.katalon.core.webui.keyword.internal.WebUIKeywordMain$_runKeywordUntilTimeout_closure1.call(WebUIKeywordMain.groovy)
+	at com.kms.katalon.core.webui.keyword.internal.WebUIKeywordMain.runKeyword(WebUIKeywordMain.groovy:41)
+	... 19 more
+
+
+02-12-2026T15:40:32 - [TEST_STEP][PASSED] - openBrowser(""): Browser is opened with url: ''
+
+02-12-2026T15:40:32 - [MESSAGE][INFO] - Starting 'Chrome' driver
+
+02-12-2026T15:40:32 - [MESSAGE][INFO] - Action delay is set to 0 milliseconds
+
+02-12-2026T15:40:32 - [MESSAGE][PASSED] - Browser is opened with url: ''
+
+02-12-2026T15:40:32 - [TEST_STEP][PASSED] - maximizeWindow(): Current window maximized
+
+02-12-2026T15:40:32 - [MESSAGE][PASSED] - Current window maximized
+
+02-12-2026T15:40:32 - [TEST_STEP][PASSED] - navigateToUrl(baseUrl): Navigate to 'http://localhost:5173' successfully
+
+02-12-2026T15:40:33 - [MESSAGE][PASSED] - Navigate to 'http://localhost:5173' successfully
+
+02-12-2026T15:40:33 - [TEST_STEP][PASSED] - waitForElementVisible(byCss("#welcome-email"), 10): null
+
+02-12-2026T15:40:33 - [TEST_STEP][PASSED] - to = new com.kms.katalon.core.testobject.TestObject(css): null
+
+02-12-2026T15:40:33 - [TEST_STEP][PASSED] - to.addProperty("css", EQUALS, css): null
+
+02-12-2026T15:40:33 - [TEST_STEP][PASSED] - return to: Object '#welcome-email' is visible
+
+02-12-2026T15:40:33 - [MESSAGE][PASSED] - Object '#welcome-email' is visible
+
+02-12-2026T15:40:33 - [TEST_STEP][PASSED] - setText(byCss("#welcome-email"), operatorEmail): null
+
+02-12-2026T15:40:33 - [TEST_STEP][PASSED] - to = new com.kms.katalon.core.testobject.TestObject(css): null
+
+02-12-2026T15:40:33 - [TEST_STEP][PASSED] - to.addProperty("css", EQUALS, css): null
+
+02-12-2026T15:40:33 - [TEST_STEP][PASSED] - return to: Text 'ops.lapangan@ops.ac.id' is set on object '#welcome-email'
+
+02-12-2026T15:40:34 - [MESSAGE][PASSED] - Text 'ops.lapangan@ops.ac.id' is set on object '#welcome-email'
+
+02-12-2026T15:40:34 - [TEST_STEP][PASSED] - setText(byCss("#welcome-password"), demoPassword): null
+
+02-12-2026T15:40:34 - [TEST_STEP][PASSED] - to = new com.kms.katalon.core.testobject.TestObject(css): null
+
+02-12-2026T15:40:34 - [TEST_STEP][PASSED] - to.addProperty("css", EQUALS, css): null
+
+02-12-2026T15:40:34 - [TEST_STEP][PASSED] - return to: Text 'password123' is set on object '#welcome-password'
+
+02-12-2026T15:40:35 - [MESSAGE][PASSED] - Text 'password123' is set on object '#welcome-password'
+
+02-12-2026T15:40:35 - [TEST_STEP][PASSED] - click(byCss("form.welcome-login-form button[type=\"submit\"]")): null
+
+02-12-2026T15:40:35 - [TEST_STEP][PASSED] - to = new com.kms.katalon.core.testobject.TestObject(css): null
+
+02-12-2026T15:40:35 - [TEST_STEP][PASSED] - to.addProperty("css", EQUALS, css): null
+
+02-12-2026T15:40:35 - [TEST_STEP][PASSED] - return to: Object: 'form.welcome-login-form button[type="submit"]' is clicked on
+
+02-12-2026T15:40:35 - [MESSAGE][PASSED] - Object: 'form.welcome-login-form button[type="submit"]' is clicked on
+
+02-12-2026T15:40:35 - [TEST_STEP][PASSED] - waitForElementVisible(byXpath("//*[contains(text(), 'RINGKASAN STASIUN')]"), 15): null
+
+02-12-2026T15:40:35 - [TEST_STEP][PASSED] - to = new com.kms.katalon.core.testobject.TestObject(xp): null
+
+02-12-2026T15:40:35 - [TEST_STEP][PASSED] - to.addProperty("xpath", EQUALS, xp): null
+
+02-12-2026T15:40:35 - [TEST_STEP][PASSED] - return to: Object '//*[contains(text(), 'RINGKASAN STASIUN')]' is visible
+
+02-12-2026T15:40:37 - [MESSAGE][PASSED] - Object '//*[contains(text(), 'RINGKASAN STASIUN')]' is visible
+
+02-12-2026T15:40:37 - [TEST_STEP][PASSED] - click(byXpath("//aside[contains(@class,'op-sidebar')]//button[contains(., 'Charger')]")): null
+
+02-12-2026T15:40:37 - [TEST_STEP][PASSED] - to = new com.kms.katalon.core.testobject.TestObject(xp): null
+
+02-12-2026T15:40:37 - [TEST_STEP][PASSED] - to.addProperty("xpath", EQUALS, xp): null
+
+02-12-2026T15:40:37 - [TEST_STEP][FAILED] - return to: Unable to click on object '//aside[contains(@class,'op-sidebar')]//button[contains(., 'Charger')]' (Root cause: com.kms.katalon.core.exception.StepFailedException: Unable to click on object '//aside[contains(@class,'op-sidebar')]//button[contains(., 'Charger')]'
+	at com.kms.katalon.core.webui.keyword.internal.WebUIKeywordMain.stepFailed(WebUIKeywordMain.groovy:177)
+	at com.kms.katalon.core.webui.keyword.internal.WebUIKeywordMain.runKeyword(WebUIKeywordMain.groovy:49)
+	at com.kms.katalon.core.webui.keyword.internal.WebUIKeywordMain.runKeywordUntilTimeout(WebUIKeywordMain.groovy:133)
+	at com.kms.katalon.core.webui.keyword.builtin.ClickKeyword.click(ClickKeyword.groovy:72)
+	at com.kms.katalon.core.webui.keyword.builtin.ClickKeyword.execute(ClickKeyword.groovy:38)
+	at com.kms.katalon.core.keyword.internal.KeywordExecutor.executeKeywordForPlatform(KeywordExecutor.groovy:110)
+	at com.kms.katalon.core.webui.keyword.WebUiBuiltInKeywords.click(WebUiBuiltInKeywords.groovy:722)
+	at TC01_Operator_Login_dan_Dashboard.run(TC01_Operator_Login_dan_Dashboard:28)
+	at com.kms.katalon.core.main.ScriptEngine.run(ScriptEngine.java:203)
+	at com.kms.katalon.core.main.ScriptEngine.runScriptAsRawText(ScriptEngine.java:115)
+	at com.kms.katalon.core.main.TestCaseExecutor.runScript(TestCaseExecutor.java:533)
+	at com.kms.katalon.core.main.TestCaseExecutor.doExecute(TestCaseExecutor.java:524)
+	at com.kms.katalon.core.main.TestCaseExecutor.processExecutionPhase(TestCaseExecutor.java:503)
+	at com.kms.katalon.core.main.TestCaseExecutor.accessMainPhase(TestCaseExecutor.java:495)
+	at com.kms.katalon.core.main.TestCaseExecutor.execute(TestCaseExecutor.java:359)
+	at com.kms.katalon.core.common.CommonExecutor.accessTestCaseMainPhase(CommonExecutor.java:71)
+	at com.kms.katalon.core.main.TestSuiteExecutor.accessTestSuiteMainPhase(TestSuiteExecutor.java:188)
+	at com.kms.katalon.core.main.TestSuiteExecutor.execute(TestSuiteExecutor.java:115)
+	at com.kms.katalon.core.main.TestCaseMain.startTestSuite(TestCaseMain.java:241)
+	at S1202_0.run(S1202_0.groovy:41)
+	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)
+Caused by: java.lang.NullPointerException: Cannot invoke "java.nio.file.Path.toString()" because the return value of "java.nio.file.Path.getFileName()" is null
+	at com.katalon.selfhealing.execution.healers.WebStandardTestObjectMapper.map(WebStandardTestObjectMapper.java:17)
+	at com.kms.katalon.core.webui.keyword.internal.WebUIAbstractKeyword.lambda$2(WebUIAbstractKeyword.java:161)
+	at com.katalon.selfhealing.execution.healers.SelfHealingPipeline.lambda$1(SelfHealingPipeline.java:200)
+	at com.kms.katalon.core.executionpipeline.SubExecutionPipeline.execute(SubExecutionPipeline.java:31)
+	at com.kms.katalon.core.executionpipeline.SubExecutionPipeline.execute(SubExecutionPipeline.java:25)
+	at com.kms.katalon.core.executionpipeline.ExecutionPipeline.execute(ExecutionPipeline.java:16)
+	at com.katalon.selfhealing.execution.healers.SelfHealingPipeline.execute(SelfHealingPipeline.java:277)
+	at com.kms.katalon.core.webui.keyword.internal.WebUIAbstractKeyword.findElemnentsWithSelfHealing(WebUIAbstractKeyword.java:216)
+	at com.kms.katalon.core.webui.keyword.internal.WebUIAbstractKeyword.lambda$1(WebUIAbstractKeyword.java:126)
+	at com.kms.katalon.core.webui.model.SeleniumActionRetryController.performAction(SeleniumActionRetryController.java:96)
+	at com.kms.katalon.core.webui.model.SeleniumActionRetryController.performAction(SeleniumActionRetryController.java:83)
+	at com.kms.katalon.core.webui.model.SeleniumActionRetryController.retry(SeleniumActionRetryController.java:49)
+	at com.kms.katalon.core.webui.model.SeleniumActionRetryController.retry(SeleniumActionRetryController.java:44)
+	at com.kms.katalon.core.webui.keyword.internal.WebUIAbstractKeyword.findWebElement(WebUIAbstractKeyword.java:116)
+	at com.kms.katalon.core.webui.keyword.builtin.ClickKeyword$_click_closure1.doCall(ClickKeyword.groovy:52)
+	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)
+	at jdk.proxy2/jdk.proxy2.$Proxy53.execute(Unknown Source)
+	at com.kms.katalon.core.webui.model.SeleniumActionRetryController.performAction(SeleniumActionRetryController.java:96)
+	at com.kms.katalon.core.webui.model.SeleniumActionRetryController.performAction(SeleniumActionRetryController.java:83)
+	at com.kms.katalon.core.webui.keyword.internal.WebUIKeywordMain$_runKeywordUntilTimeout_closure1.doCall(WebUIKeywordMain.groovy:135)
+	at com.kms.katalon.core.webui.keyword.internal.WebUIKeywordMain$_runKeywordUntilTimeout_closure1.call(WebUIKeywordMain.groovy)
+	at com.kms.katalon.core.webui.keyword.internal.WebUIKeywordMain.runKeyword(WebUIKeywordMain.groovy:41)
+	at com.kms.katalon.core.webui.keyword.internal.WebUIKeywordMain.runKeywordUntilTimeout(WebUIKeywordMain.groovy:133)
+	at com.kms.katalon.core.webui.keyword.builtin.ClickKeyword.click(ClickKeyword.groovy:72)
+	at com.kms.katalon.core.webui.keyword.builtin.ClickKeyword.execute(ClickKeyword.groovy:38)
+	at com.kms.katalon.core.keyword.internal.KeywordExecutor.executeKeywordForPlatform(KeywordExecutor.groovy:110)
+	at com.kms.katalon.core.webui.keyword.WebUiBuiltInKeywords.click(WebUiBuiltInKeywords.groovy:722)
+	at Script1733128000004.run(Script1733128000004.groovy:28)
+	... 13 more
+)
+
+02-12-2026T15:40:47 - [MESSAGE][INFO] - [AI Self-Healing] Recovering element locator by using AI Self-Healing...
+
+02-12-2026T15:40:47 - [MESSAGE][FAILED] - Unable to click on object '//aside[contains(@class,'op-sidebar')]//button[contains(., 'Charger')]' (Root cause: com.kms.katalon.core.exception.StepFailedException: Unable to click on object '//aside[contains(@class,'op-sidebar')]//button[contains(., 'Charger')]'
+	at com.kms.katalon.core.webui.keyword.internal.WebUIKeywordMain.stepFailed(WebUIKeywordMain.groovy:177)
+	at com.kms.katalon.core.webui.keyword.internal.WebUIKeywordMain.runKeyword(WebUIKeywordMain.groovy:49)
+	at com.kms.katalon.core.webui.keyword.internal.WebUIKeywordMain.runKeywordUntilTimeout(WebUIKeywordMain.groovy:133)
+	at com.kms.katalon.core.webui.keyword.builtin.ClickKeyword.click(ClickKeyword.groovy:72)
+	at com.kms.katalon.core.webui.keyword.builtin.ClickKeyword.execute(ClickKeyword.groovy:38)
+	at com.kms.katalon.core.keyword.internal.KeywordExecutor.executeKeywordForPlatform(KeywordExecutor.groovy:110)
+	at com.kms.katalon.core.webui.keyword.WebUiBuiltInKeywords.click(WebUiBuiltInKeywords.groovy:722)
+	at TC01_Operator_Login_dan_Dashboard.run(TC01_Operator_Login_dan_Dashboard:28)
+	at com.kms.katalon.core.main.ScriptEngine.run(ScriptEngine.java:203)
+	at com.kms.katalon.core.main.ScriptEngine.runScriptAsRawText(ScriptEngine.java:115)
+	at com.kms.katalon.core.main.TestCaseExecutor.runScript(TestCaseExecutor.java:533)
+	at com.kms.katalon.core.main.TestCaseExecutor.doExecute(TestCaseExecutor.java:524)
+	at com.kms.katalon.core.main.TestCaseExecutor.processExecutionPhase(TestCaseExecutor.java:503)
+	at com.kms.katalon.core.main.TestCaseExecutor.accessMainPhase(TestCaseExecutor.java:495)
+	at com.kms.katalon.core.main.TestCaseExecutor.execute(TestCaseExecutor.java:359)
+	at com.kms.katalon.core.common.CommonExecutor.accessTestCaseMainPhase(CommonExecutor.java:71)
+	at com.kms.katalon.core.main.TestSuiteExecutor.accessTestSuiteMainPhase(TestSuiteExecutor.java:188)
+	at com.kms.katalon.core.main.TestSuiteExecutor.execute(TestSuiteExecutor.java:115)
+	at com.kms.katalon.core.main.TestCaseMain.startTestSuite(TestCaseMain.java:241)
+	at S1202_0.run(S1202_0.groovy:41)
+	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)
+Caused by: java.lang.NullPointerException: Cannot invoke "java.nio.file.Path.toString()" because the return value of "java.nio.file.Path.getFileName()" is null
+	at com.katalon.selfhealing.execution.healers.WebStandardTestObjectMapper.map(WebStandardTestObjectMapper.java:17)
+	at com.kms.katalon.core.webui.keyword.internal.WebUIAbstractKeyword.lambda$2(WebUIAbstractKeyword.java:161)
+	at com.katalon.selfhealing.execution.healers.SelfHealingPipeline.lambda$1(SelfHealingPipeline.java:200)
+	at com.kms.katalon.core.executionpipeline.SubExecutionPipeline.execute(SubExecutionPipeline.java:31)
+	at com.kms.katalon.core.executionpipeline.SubExecutionPipeline.execute(SubExecutionPipeline.java:25)
+	at com.kms.katalon.core.executionpipeline.ExecutionPipeline.execute(ExecutionPipeline.java:16)
+	at com.katalon.selfhealing.execution.healers.SelfHealingPipeline.execute(SelfHealingPipeline.java:277)
+	at com.kms.katalon.core.webui.keyword.internal.WebUIAbstractKeyword.findElemnentsWithSelfHealing(WebUIAbstractKeyword.java:216)
+	at com.kms.katalon.core.webui.keyword.internal.WebUIAbstractKeyword.lambda$1(WebUIAbstractKeyword.java:126)
+	at com.kms.katalon.core.webui.model.SeleniumActionRetryController.performAction(SeleniumActionRetryController.java:96)
+	at com.kms.katalon.core.webui.model.SeleniumActionRetryController.performAction(SeleniumActionRetryController.java:83)
+	at com.kms.katalon.core.webui.model.SeleniumActionRetryController.retry(SeleniumActionRetryController.java:49)
+	at com.kms.katalon.core.webui.model.SeleniumActionRetryController.retry(SeleniumActionRetryController.java:44)
+	at com.kms.katalon.core.webui.keyword.internal.WebUIAbstractKeyword.findWebElement(WebUIAbstractKeyword.java:116)
+	at com.kms.katalon.core.webui.keyword.builtin.ClickKeyword$_click_closure1.doCall(ClickKeyword.groovy:52)
+	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)
+	at jdk.proxy2/jdk.proxy2.$Proxy53.execute(Unknown Source)
+	at com.kms.katalon.core.webui.model.SeleniumActionRetryController.performAction(SeleniumActionRetryController.java:96)
+	at com.kms.katalon.core.webui.model.SeleniumActionRetryController.performAction(SeleniumActionRetryController.java:83)
+	at com.kms.katalon.core.webui.keyword.internal.WebUIKeywordMain$_runKeywordUntilTimeout_closure1.doCall(WebUIKeywordMain.groovy:135)
+	at com.kms.katalon.core.webui.keyword.internal.WebUIKeywordMain$_runKeywordUntilTimeout_closure1.call(WebUIKeywordMain.groovy)
+	at com.kms.katalon.core.webui.keyword.internal.WebUIKeywordMain.runKeyword(WebUIKeywordMain.groovy:41)
+	at com.kms.katalon.core.webui.keyword.internal.WebUIKeywordMain.runKeywordUntilTimeout(WebUIKeywordMain.groovy:133)
+	at com.kms.katalon.core.webui.keyword.builtin.ClickKeyword.click(ClickKeyword.groovy:72)
+	at com.kms.katalon.core.webui.keyword.builtin.ClickKeyword.execute(ClickKeyword.groovy:38)
+	at com.kms.katalon.core.keyword.internal.KeywordExecutor.executeKeywordForPlatform(KeywordExecutor.groovy:110)
+	at com.kms.katalon.core.webui.keyword.WebUiBuiltInKeywords.click(WebUiBuiltInKeywords.groovy:722)
+	at Script1733128000004.run(Script1733128000004.groovy:28)
+	... 13 more
+)
+[[ATTACHMENT|D:\\My Study\\Kelas\\Semester 5\\Rekayasa Perangkat Lunak\\EVChargeApp\\katalon-project\\Reports\\20261202_153946\\TS_EVChargeHub_E2E\\20261202_153947\\1796200847272.png]]]]></system-out>
+         <system-err><![CDATA[02-12-2026T15:40:32 - [TEST_CASE][FAILED] - Test Cases/Operator/TC01_Operator_Login_dan_Dashboard: Test Cases/Operator/TC01_Operator_Login_dan_Dashboard FAILED.
+Reason:
+com.kms.katalon.core.exception.StepFailedException: Unable to click on object '//aside[contains(@class,'op-sidebar')]//button[contains(., 'Charger')]'
+	at com.kms.katalon.core.webui.keyword.internal.WebUIKeywordMain.stepFailed(WebUIKeywordMain.groovy:177)
+	at com.kms.katalon.core.webui.keyword.internal.WebUIKeywordMain.runKeyword(WebUIKeywordMain.groovy:49)
+	at com.kms.katalon.core.webui.keyword.internal.WebUIKeywordMain.runKeywordUntilTimeout(WebUIKeywordMain.groovy:133)
+	at com.kms.katalon.core.webui.keyword.builtin.ClickKeyword.click(ClickKeyword.groovy:72)
+	at com.kms.katalon.core.webui.keyword.builtin.ClickKeyword.execute(ClickKeyword.groovy:38)
+	at com.kms.katalon.core.keyword.internal.KeywordExecutor.executeKeywordForPlatform(KeywordExecutor.groovy:110)
+	at com.kms.katalon.core.webui.keyword.WebUiBuiltInKeywords.click(WebUiBuiltInKeywords.groovy:722)
+	at TC01_Operator_Login_dan_Dashboard.run(TC01_Operator_Login_dan_Dashboard:28)
+	at com.kms.katalon.core.main.ScriptEngine.run(ScriptEngine.java:203)
+	at com.kms.katalon.core.main.ScriptEngine.runScriptAsRawText(ScriptEngine.java:115)
+	at com.kms.katalon.core.main.TestCaseExecutor.runScript(TestCaseExecutor.java:533)
+	at com.kms.katalon.core.main.TestCaseExecutor.doExecute(TestCaseExecutor.java:524)
+	at com.kms.katalon.core.main.TestCaseExecutor.processExecutionPhase(TestCaseExecutor.java:503)
+	at com.kms.katalon.core.main.TestCaseExecutor.accessMainPhase(TestCaseExecutor.java:495)
+	at com.kms.katalon.core.main.TestCaseExecutor.execute(TestCaseExecutor.java:359)
+	at com.kms.katalon.core.common.CommonExecutor.accessTestCaseMainPhase(CommonExecutor.java:71)
+	at com.kms.katalon.core.main.TestSuiteExecutor.accessTestSuiteMainPhase(TestSuiteExecutor.java:188)
+	at com.kms.katalon.core.main.TestSuiteExecutor.execute(TestSuiteExecutor.java:115)
+	at com.kms.katalon.core.main.TestCaseMain.startTestSuite(TestCaseMain.java:241)
+	at S1202_0.run(S1202_0.groovy:41)
+	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)
+Caused by: java.lang.NullPointerException: Cannot invoke "java.nio.file.Path.toString()" because the return value of "java.nio.file.Path.getFileName()" is null
+	at com.katalon.selfhealing.execution.healers.WebStandardTestObjectMapper.map(WebStandardTestObjectMapper.java:17)
+	at com.kms.katalon.core.webui.keyword.internal.WebUIAbstractKeyword.lambda$2(WebUIAbstractKeyword.java:161)
+	at com.katalon.selfhealing.execution.healers.SelfHealingPipeline.lambda$1(SelfHealingPipeline.java:200)
+	at com.kms.katalon.core.executionpipeline.SubExecutionPipeline.execute(SubExecutionPipeline.java:31)
+	at com.kms.katalon.core.executionpipeline.SubExecutionPipeline.execute(SubExecutionPipeline.java:25)
+	at com.kms.katalon.core.executionpipeline.ExecutionPipeline.execute(ExecutionPipeline.java:16)
+	at com.katalon.selfhealing.execution.healers.SelfHealingPipeline.execute(SelfHealingPipeline.java:277)
+	at com.kms.katalon.core.webui.keyword.internal.WebUIAbstractKeyword.findElemnentsWithSelfHealing(WebUIAbstractKeyword.java:216)
+	at com.kms.katalon.core.webui.keyword.internal.WebUIAbstractKeyword.lambda$1(WebUIAbstractKeyword.java:126)
+	at com.kms.katalon.core.webui.model.SeleniumActionRetryController.performAction(SeleniumActionRetryController.java:96)
+	at com.kms.katalon.core.webui.model.SeleniumActionRetryController.performAction(SeleniumActionRetryController.java:83)
+	at com.kms.katalon.core.webui.model.SeleniumActionRetryController.retry(SeleniumActionRetryController.java:49)
+	at com.kms.katalon.core.webui.model.SeleniumActionRetryController.retry(SeleniumActionRetryController.java:44)
+	at com.kms.katalon.core.webui.keyword.internal.WebUIAbstractKeyword.findWebElement(WebUIAbstractKeyword.java:116)
+	at com.kms.katalon.core.webui.keyword.builtin.ClickKeyword$_click_closure1.doCall(ClickKeyword.groovy:52)
+	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)
+	at jdk.proxy2/jdk.proxy2.$Proxy53.execute(Unknown Source)
+	at com.kms.katalon.core.webui.model.SeleniumActionRetryController.performAction(SeleniumActionRetryController.java:96)
+	at com.kms.katalon.core.webui.model.SeleniumActionRetryController.performAction(SeleniumActionRetryController.java:83)
+	at com.kms.katalon.core.webui.keyword.internal.WebUIKeywordMain$_runKeywordUntilTimeout_closure1.doCall(WebUIKeywordMain.groovy:135)
+	at com.kms.katalon.core.webui.keyword.internal.WebUIKeywordMain$_runKeywordUntilTimeout_closure1.call(WebUIKeywordMain.groovy)
+	at com.kms.katalon.core.webui.keyword.internal.WebUIKeywordMain.runKeyword(WebUIKeywordMain.groovy:41)
+	... 19 more]]></system-err>
+      </testcase>
+      <testcase name="Test Cases/Admin/TC01_Admin_Login_dan_Tabs" time="28.556" classname="Test Cases/Admin/TC01_Admin_Login_dan_Tabs" status="FAILED" tag="admin,dashboard">
+         <failure type="FAILED" message="Test Cases/Admin/TC01_Admin_Login_dan_Tabs FAILED.&#xa;Reason:&#xa;com.kms.katalon.core.exception.StepFailedException: Unable to verify object '//button[contains(., 'Operators')]' is present&#xa;	at com.kms.katalon.core.webui.keyword.internal.WebUIKeywordMain.stepFailed(WebUIKeywordMain.groovy:177)&#xa;	at com.kms.katalon.core.webui.keyword.internal.WebUIKeywordMain.runKeyword(WebUIKeywordMain.groovy:49)&#xa;	at com.kms.katalon.core.webui.keyword.builtin.VerifyElementPresentKeyword.verifyElementPresent(VerifyElementPresentKeyword.groovy:95)&#xa;	at com.kms.katalon.core.webui.keyword.builtin.VerifyElementPresentKeyword.execute(VerifyElementPresentKeyword.groovy:68)&#xa;	at com.kms.katalon.core.keyword.internal.KeywordExecutor.executeKeywordForPlatform(KeywordExecutor.groovy:110)&#xa;	at com.kms.katalon.core.webui.keyword.WebUiBuiltInKeywords.verifyElementPresent(WebUiBuiltInKeywords.groovy:1566)&#xa;	at TC01_Admin_Login_dan_Tabs.run(TC01_Admin_Login_dan_Tabs:28)&#xa;	at com.kms.katalon.core.main.ScriptEngine.run(ScriptEngine.java:203)&#xa;	at com.kms.katalon.core.main.ScriptEngine.runScriptAsRawText(ScriptEngine.java:115)&#xa;	at com.kms.katalon.core.main.TestCaseExecutor.runScript(TestCaseExecutor.java:533)&#xa;	at com.kms.katalon.core.main.TestCaseExecutor.doExecute(TestCaseExecutor.java:524)&#xa;	at com.kms.katalon.core.main.TestCaseExecutor.processExecutionPhase(TestCaseExecutor.java:503)&#xa;	at com.kms.katalon.core.main.TestCaseExecutor.accessMainPhase(TestCaseExecutor.java:495)&#xa;	at com.kms.katalon.core.main.TestCaseExecutor.execute(TestCaseExecutor.java:359)&#xa;	at com.kms.katalon.core.common.CommonExecutor.accessTestCaseMainPhase(CommonExecutor.java:71)&#xa;	at com.kms.katalon.core.main.TestSuiteExecutor.accessTestSuiteMainPhase(TestSuiteExecutor.java:188)&#xa;	at com.kms.katalon.core.main.TestSuiteExecutor.execute(TestSuiteExecutor.java:115)&#xa;	at com.kms.katalon.core.main.TestCaseMain.startTestSuite(TestCaseMain.java:241)&#xa;	at S1202_0.run(S1202_0.groovy:41)&#xa;	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)&#xa;Caused by: com.kms.katalon.core.exception.StepFailedException: com.kms.katalon.core.webui.exception.WebElementNotFoundException: Web element with id: '//button[contains(., 'Operators')]' located by 'By.xpath: //button[contains(., 'Operators')]' not found&#xa;	at com.kms.katalon.core.webui.keyword.internal.WebUIKeywordMain.stepFailed(WebUIKeywordMain.groovy:177)&#xa;	at com.kms.katalon.core.webui.keyword.builtin.VerifyElementPresentKeyword$_verifyElementPresent_closure1.doCall(VerifyElementPresentKeyword.groovy:88)&#xa;	at com.kms.katalon.core.webui.keyword.builtin.VerifyElementPresentKeyword$_verifyElementPresent_closure1.call(VerifyElementPresentKeyword.groovy)&#xa;	at com.kms.katalon.core.webui.keyword.internal.WebUIKeywordMain.runKeyword(WebUIKeywordMain.groovy:41)&#xa;	... 18 more&#xa;"/>
+         <system-out><![CDATA[02-12-2026T15:40:47 - [TEST_CASE][FAILED] - Test Cases/Admin/TC01_Admin_Login_dan_Tabs: Test Cases/Admin/TC01_Admin_Login_dan_Tabs FAILED.
+Reason:
+com.kms.katalon.core.exception.StepFailedException: Unable to verify object '//button[contains(., 'Operators')]' is present
+	at com.kms.katalon.core.webui.keyword.internal.WebUIKeywordMain.stepFailed(WebUIKeywordMain.groovy:177)
+	at com.kms.katalon.core.webui.keyword.internal.WebUIKeywordMain.runKeyword(WebUIKeywordMain.groovy:49)
+	at com.kms.katalon.core.webui.keyword.builtin.VerifyElementPresentKeyword.verifyElementPresent(VerifyElementPresentKeyword.groovy:95)
+	at com.kms.katalon.core.webui.keyword.builtin.VerifyElementPresentKeyword.execute(VerifyElementPresentKeyword.groovy:68)
+	at com.kms.katalon.core.keyword.internal.KeywordExecutor.executeKeywordForPlatform(KeywordExecutor.groovy:110)
+	at com.kms.katalon.core.webui.keyword.WebUiBuiltInKeywords.verifyElementPresent(WebUiBuiltInKeywords.groovy:1566)
+	at TC01_Admin_Login_dan_Tabs.run(TC01_Admin_Login_dan_Tabs:28)
+	at com.kms.katalon.core.main.ScriptEngine.run(ScriptEngine.java:203)
+	at com.kms.katalon.core.main.ScriptEngine.runScriptAsRawText(ScriptEngine.java:115)
+	at com.kms.katalon.core.main.TestCaseExecutor.runScript(TestCaseExecutor.java:533)
+	at com.kms.katalon.core.main.TestCaseExecutor.doExecute(TestCaseExecutor.java:524)
+	at com.kms.katalon.core.main.TestCaseExecutor.processExecutionPhase(TestCaseExecutor.java:503)
+	at com.kms.katalon.core.main.TestCaseExecutor.accessMainPhase(TestCaseExecutor.java:495)
+	at com.kms.katalon.core.main.TestCaseExecutor.execute(TestCaseExecutor.java:359)
+	at com.kms.katalon.core.common.CommonExecutor.accessTestCaseMainPhase(CommonExecutor.java:71)
+	at com.kms.katalon.core.main.TestSuiteExecutor.accessTestSuiteMainPhase(TestSuiteExecutor.java:188)
+	at com.kms.katalon.core.main.TestSuiteExecutor.execute(TestSuiteExecutor.java:115)
+	at com.kms.katalon.core.main.TestCaseMain.startTestSuite(TestCaseMain.java:241)
+	at S1202_0.run(S1202_0.groovy:41)
+	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)
+Caused by: com.kms.katalon.core.exception.StepFailedException: com.kms.katalon.core.webui.exception.WebElementNotFoundException: Web element with id: '//button[contains(., 'Operators')]' located by 'By.xpath: //button[contains(., 'Operators')]' not found
+	at com.kms.katalon.core.webui.keyword.internal.WebUIKeywordMain.stepFailed(WebUIKeywordMain.groovy:177)
+	at com.kms.katalon.core.webui.keyword.builtin.VerifyElementPresentKeyword$_verifyElementPresent_closure1.doCall(VerifyElementPresentKeyword.groovy:88)
+	at com.kms.katalon.core.webui.keyword.builtin.VerifyElementPresentKeyword$_verifyElementPresent_closure1.call(VerifyElementPresentKeyword.groovy)
+	at com.kms.katalon.core.webui.keyword.internal.WebUIKeywordMain.runKeyword(WebUIKeywordMain.groovy:41)
+	... 18 more
+
+
+02-12-2026T15:40:47 - [TEST_STEP][PASSED] - openBrowser(""): Browser is opened with url: ''
+
+02-12-2026T15:40:47 - [MESSAGE][WARNING] - A browser is already opened. Closing browser and opening a new one
+
+02-12-2026T15:40:47 - [MESSAGE][INFO] - Starting 'Chrome' driver
+
+02-12-2026T15:40:47 - [MESSAGE][INFO] - Action delay is set to 0 milliseconds
+
+02-12-2026T15:40:48 - [MESSAGE][PASSED] - Browser is opened with url: ''
+
+02-12-2026T15:40:48 - [TEST_STEP][PASSED] - maximizeWindow(): Current window maximized
+
+02-12-2026T15:40:48 - [MESSAGE][PASSED] - Current window maximized
+
+02-12-2026T15:40:48 - [TEST_STEP][PASSED] - navigateToUrl(baseUrl): Navigate to 'http://localhost:5173' successfully
+
+02-12-2026T15:40:48 - [MESSAGE][PASSED] - Navigate to 'http://localhost:5173' successfully
+
+02-12-2026T15:40:48 - [TEST_STEP][PASSED] - waitForElementVisible(byCss("#welcome-email"), 10): null
+
+02-12-2026T15:40:48 - [TEST_STEP][PASSED] - to = new com.kms.katalon.core.testobject.TestObject(css): null
+
+02-12-2026T15:40:48 - [TEST_STEP][PASSED] - to.addProperty("css", EQUALS, css): null
+
+02-12-2026T15:40:48 - [TEST_STEP][PASSED] - return to: Object '#welcome-email' is visible
+
+02-12-2026T15:40:49 - [MESSAGE][PASSED] - Object '#welcome-email' is visible
+
+02-12-2026T15:40:49 - [TEST_STEP][PASSED] - setText(byCss("#welcome-email"), adminEmail): null
+
+02-12-2026T15:40:49 - [TEST_STEP][PASSED] - to = new com.kms.katalon.core.testobject.TestObject(css): null
+
+02-12-2026T15:40:49 - [TEST_STEP][PASSED] - to.addProperty("css", EQUALS, css): null
+
+02-12-2026T15:40:49 - [TEST_STEP][PASSED] - return to: Text 'admin.utama@admin.ac.id' is set on object '#welcome-email'
+
+02-12-2026T15:40:49 - [MESSAGE][PASSED] - Text 'admin.utama@admin.ac.id' is set on object '#welcome-email'
+
+02-12-2026T15:40:49 - [TEST_STEP][PASSED] - setText(byCss("#welcome-password"), demoPassword): null
+
+02-12-2026T15:40:49 - [TEST_STEP][PASSED] - to = new com.kms.katalon.core.testobject.TestObject(css): null
+
+02-12-2026T15:40:49 - [TEST_STEP][PASSED] - to.addProperty("css", EQUALS, css): null
+
+02-12-2026T15:40:49 - [TEST_STEP][PASSED] - return to: Text 'password123' is set on object '#welcome-password'
+
+02-12-2026T15:40:50 - [MESSAGE][PASSED] - Text 'password123' is set on object '#welcome-password'
+
+02-12-2026T15:40:50 - [TEST_STEP][PASSED] - click(byCss("form.welcome-login-form button[type=\"submit\"]")): null
+
+02-12-2026T15:40:50 - [TEST_STEP][PASSED] - to = new com.kms.katalon.core.testobject.TestObject(css): null
+
+02-12-2026T15:40:50 - [TEST_STEP][PASSED] - to.addProperty("css", EQUALS, css): null
+
+02-12-2026T15:40:50 - [TEST_STEP][PASSED] - return to: Object: 'form.welcome-login-form button[type="submit"]' is clicked on
+
+02-12-2026T15:40:50 - [MESSAGE][PASSED] - Object: 'form.welcome-login-form button[type="submit"]' is clicked on
+
+02-12-2026T15:40:50 - [TEST_STEP][PASSED] - waitForElementVisible(byXpath("//button[contains(., 'Stations')]"), 15): null
+
+02-12-2026T15:40:50 - [TEST_STEP][PASSED] - to = new com.kms.katalon.core.testobject.TestObject(xp): null
+
+02-12-2026T15:40:50 - [TEST_STEP][PASSED] - to.addProperty("xpath", EQUALS, xp): null
+
+02-12-2026T15:40:50 - [TEST_STEP][WARNING] - return to: Web element with id: '//button[contains(., 'Stations')]' located by 'By.xpath: //button[contains(., 'Stations')]' not found
+
+02-12-2026T15:41:05 - [MESSAGE][WARNING] - Web element with id: '//button[contains(., 'Stations')]' located by 'By.xpath: //button[contains(., 'Stations')]' not found
+
+02-12-2026T15:41:05 - [TEST_STEP][PASSED] - verifyElementPresent(byXpath("//button[contains(., 'Operators')]"), 10): null
+
+02-12-2026T15:41:05 - [TEST_STEP][PASSED] - to = new com.kms.katalon.core.testobject.TestObject(xp): null
+
+02-12-2026T15:41:05 - [TEST_STEP][PASSED] - to.addProperty("xpath", EQUALS, xp): null
+
+02-12-2026T15:41:05 - [TEST_STEP][FAILED] - return to: Unable to verify object '//button[contains(., 'Operators')]' is present (Root cause: com.kms.katalon.core.exception.StepFailedException: Unable to verify object '//button[contains(., 'Operators')]' is present
+	at com.kms.katalon.core.webui.keyword.internal.WebUIKeywordMain.stepFailed(WebUIKeywordMain.groovy:177)
+	at com.kms.katalon.core.webui.keyword.internal.WebUIKeywordMain.runKeyword(WebUIKeywordMain.groovy:49)
+	at com.kms.katalon.core.webui.keyword.builtin.VerifyElementPresentKeyword.verifyElementPresent(VerifyElementPresentKeyword.groovy:95)
+	at com.kms.katalon.core.webui.keyword.builtin.VerifyElementPresentKeyword.execute(VerifyElementPresentKeyword.groovy:68)
+	at com.kms.katalon.core.keyword.internal.KeywordExecutor.executeKeywordForPlatform(KeywordExecutor.groovy:110)
+	at com.kms.katalon.core.webui.keyword.WebUiBuiltInKeywords.verifyElementPresent(WebUiBuiltInKeywords.groovy:1566)
+	at TC01_Admin_Login_dan_Tabs.run(TC01_Admin_Login_dan_Tabs:28)
+	at com.kms.katalon.core.main.ScriptEngine.run(ScriptEngine.java:203)
+	at com.kms.katalon.core.main.ScriptEngine.runScriptAsRawText(ScriptEngine.java:115)
+	at com.kms.katalon.core.main.TestCaseExecutor.runScript(TestCaseExecutor.java:533)
+	at com.kms.katalon.core.main.TestCaseExecutor.doExecute(TestCaseExecutor.java:524)
+	at com.kms.katalon.core.main.TestCaseExecutor.processExecutionPhase(TestCaseExecutor.java:503)
+	at com.kms.katalon.core.main.TestCaseExecutor.accessMainPhase(TestCaseExecutor.java:495)
+	at com.kms.katalon.core.main.TestCaseExecutor.execute(TestCaseExecutor.java:359)
+	at com.kms.katalon.core.common.CommonExecutor.accessTestCaseMainPhase(CommonExecutor.java:71)
+	at com.kms.katalon.core.main.TestSuiteExecutor.accessTestSuiteMainPhase(TestSuiteExecutor.java:188)
+	at com.kms.katalon.core.main.TestSuiteExecutor.execute(TestSuiteExecutor.java:115)
+	at com.kms.katalon.core.main.TestCaseMain.startTestSuite(TestCaseMain.java:241)
+	at S1202_0.run(S1202_0.groovy:41)
+	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)
+Caused by: com.kms.katalon.core.exception.StepFailedException: com.kms.katalon.core.webui.exception.WebElementNotFoundException: Web element with id: '//button[contains(., 'Operators')]' located by 'By.xpath: //button[contains(., 'Operators')]' not found
+	at com.kms.katalon.core.webui.keyword.internal.WebUIKeywordMain.stepFailed(WebUIKeywordMain.groovy:177)
+	at com.kms.katalon.core.webui.keyword.builtin.VerifyElementPresentKeyword$_verifyElementPresent_closure1.doCall(VerifyElementPresentKeyword.groovy:88)
+	at com.kms.katalon.core.webui.keyword.builtin.VerifyElementPresentKeyword$_verifyElementPresent_closure1.call(VerifyElementPresentKeyword.groovy)
+	at com.kms.katalon.core.webui.keyword.internal.WebUIKeywordMain.runKeyword(WebUIKeywordMain.groovy:41)
+	... 18 more
+)
+
+02-12-2026T15:41:15 - [MESSAGE][FAILED] - com.kms.katalon.core.webui.exception.WebElementNotFoundException: Web element with id: '//button[contains(., 'Operators')]' located by 'By.xpath: //button[contains(., 'Operators')]' not found (Root cause: com.kms.katalon.core.exception.StepFailedException: com.kms.katalon.core.webui.exception.WebElementNotFoundException: Web element with id: '//button[contains(., 'Operators')]' located by 'By.xpath: //button[contains(., 'Operators')]' not found
+	at com.kms.katalon.core.webui.keyword.internal.WebUIKeywordMain.stepFailed(WebUIKeywordMain.groovy:177)
+	at com.kms.katalon.core.webui.keyword.builtin.VerifyElementPresentKeyword$_verifyElementPresent_closure1.doCall(VerifyElementPresentKeyword.groovy:88)
+	at com.kms.katalon.core.webui.keyword.builtin.VerifyElementPresentKeyword$_verifyElementPresent_closure1.call(VerifyElementPresentKeyword.groovy)
+	at com.kms.katalon.core.webui.keyword.internal.WebUIKeywordMain.runKeyword(WebUIKeywordMain.groovy:41)
+	at com.kms.katalon.core.webui.keyword.builtin.VerifyElementPresentKeyword.verifyElementPresent(VerifyElementPresentKeyword.groovy:95)
+	at com.kms.katalon.core.webui.keyword.builtin.VerifyElementPresentKeyword.execute(VerifyElementPresentKeyword.groovy:68)
+	at com.kms.katalon.core.keyword.internal.KeywordExecutor.executeKeywordForPlatform(KeywordExecutor.groovy:110)
+	at com.kms.katalon.core.webui.keyword.WebUiBuiltInKeywords.verifyElementPresent(WebUiBuiltInKeywords.groovy:1566)
+	at TC01_Admin_Login_dan_Tabs.run(TC01_Admin_Login_dan_Tabs:28)
+	at com.kms.katalon.core.main.ScriptEngine.run(ScriptEngine.java:203)
+	at com.kms.katalon.core.main.ScriptEngine.runScriptAsRawText(ScriptEngine.java:115)
+	at com.kms.katalon.core.main.TestCaseExecutor.runScript(TestCaseExecutor.java:533)
+	at com.kms.katalon.core.main.TestCaseExecutor.doExecute(TestCaseExecutor.java:524)
+	at com.kms.katalon.core.main.TestCaseExecutor.processExecutionPhase(TestCaseExecutor.java:503)
+	at com.kms.katalon.core.main.TestCaseExecutor.accessMainPhase(TestCaseExecutor.java:495)
+	at com.kms.katalon.core.main.TestCaseExecutor.execute(TestCaseExecutor.java:359)
+	at com.kms.katalon.core.common.CommonExecutor.accessTestCaseMainPhase(CommonExecutor.java:71)
+	at com.kms.katalon.core.main.TestSuiteExecutor.accessTestSuiteMainPhase(TestSuiteExecutor.java:188)
+	at com.kms.katalon.core.main.TestSuiteExecutor.execute(TestSuiteExecutor.java:115)
+	at com.kms.katalon.core.main.TestCaseMain.startTestSuite(TestCaseMain.java:241)
+	at S1202_0.run(S1202_0.groovy:41)
+	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)
+)
+[[ATTACHMENT|D:\\My Study\\Kelas\\Semester 5\\Rekayasa Perangkat Lunak\\EVChargeApp\\katalon-project\\Reports\\20261202_153946\\TS_EVChargeHub_E2E\\20261202_153947\\1796200875735.png]]
+
+02-12-2026T15:41:15 - [MESSAGE][FAILED] - Unable to verify object '//button[contains(., 'Operators')]' is present (Root cause: com.kms.katalon.core.exception.StepFailedException: Unable to verify object '//button[contains(., 'Operators')]' is present
+	at com.kms.katalon.core.webui.keyword.internal.WebUIKeywordMain.stepFailed(WebUIKeywordMain.groovy:177)
+	at com.kms.katalon.core.webui.keyword.internal.WebUIKeywordMain.runKeyword(WebUIKeywordMain.groovy:49)
+	at com.kms.katalon.core.webui.keyword.builtin.VerifyElementPresentKeyword.verifyElementPresent(VerifyElementPresentKeyword.groovy:95)
+	at com.kms.katalon.core.webui.keyword.builtin.VerifyElementPresentKeyword.execute(VerifyElementPresentKeyword.groovy:68)
+	at com.kms.katalon.core.keyword.internal.KeywordExecutor.executeKeywordForPlatform(KeywordExecutor.groovy:110)
+	at com.kms.katalon.core.webui.keyword.WebUiBuiltInKeywords.verifyElementPresent(WebUiBuiltInKeywords.groovy:1566)
+	at TC01_Admin_Login_dan_Tabs.run(TC01_Admin_Login_dan_Tabs:28)
+	at com.kms.katalon.core.main.ScriptEngine.run(ScriptEngine.java:203)
+	at com.kms.katalon.core.main.ScriptEngine.runScriptAsRawText(ScriptEngine.java:115)
+	at com.kms.katalon.core.main.TestCaseExecutor.runScript(TestCaseExecutor.java:533)
+	at com.kms.katalon.core.main.TestCaseExecutor.doExecute(TestCaseExecutor.java:524)
+	at com.kms.katalon.core.main.TestCaseExecutor.processExecutionPhase(TestCaseExecutor.java:503)
+	at com.kms.katalon.core.main.TestCaseExecutor.accessMainPhase(TestCaseExecutor.java:495)
+	at com.kms.katalon.core.main.TestCaseExecutor.execute(TestCaseExecutor.java:359)
+	at com.kms.katalon.core.common.CommonExecutor.accessTestCaseMainPhase(CommonExecutor.java:71)
+	at com.kms.katalon.core.main.TestSuiteExecutor.accessTestSuiteMainPhase(TestSuiteExecutor.java:188)
+	at com.kms.katalon.core.main.TestSuiteExecutor.execute(TestSuiteExecutor.java:115)
+	at com.kms.katalon.core.main.TestCaseMain.startTestSuite(TestCaseMain.java:241)
+	at S1202_0.run(S1202_0.groovy:41)
+	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)
+Caused by: com.kms.katalon.core.exception.StepFailedException: com.kms.katalon.core.webui.exception.WebElementNotFoundException: Web element with id: '//button[contains(., 'Operators')]' located by 'By.xpath: //button[contains(., 'Operators')]' not found
+	at com.kms.katalon.core.webui.keyword.internal.WebUIKeywordMain.stepFailed(WebUIKeywordMain.groovy:177)
+	at com.kms.katalon.core.webui.keyword.builtin.VerifyElementPresentKeyword$_verifyElementPresent_closure1.doCall(VerifyElementPresentKeyword.groovy:88)
+	at com.kms.katalon.core.webui.keyword.builtin.VerifyElementPresentKeyword$_verifyElementPresent_closure1.call(VerifyElementPresentKeyword.groovy)
+	at com.kms.katalon.core.webui.keyword.internal.WebUIKeywordMain.runKeyword(WebUIKeywordMain.groovy:41)
+	... 18 more
+)
+[[ATTACHMENT|D:\\My Study\\Kelas\\Semester 5\\Rekayasa Perangkat Lunak\\EVChargeApp\\katalon-project\\Reports\\20261202_153946\\TS_EVChargeHub_E2E\\20261202_153947\\1796200875841.png]]]]></system-out>
+         <system-err><![CDATA[02-12-2026T15:40:47 - [TEST_CASE][FAILED] - Test Cases/Admin/TC01_Admin_Login_dan_Tabs: Test Cases/Admin/TC01_Admin_Login_dan_Tabs FAILED.
+Reason:
+com.kms.katalon.core.exception.StepFailedException: Unable to verify object '//button[contains(., 'Operators')]' is present
+	at com.kms.katalon.core.webui.keyword.internal.WebUIKeywordMain.stepFailed(WebUIKeywordMain.groovy:177)
+	at com.kms.katalon.core.webui.keyword.internal.WebUIKeywordMain.runKeyword(WebUIKeywordMain.groovy:49)
+	at com.kms.katalon.core.webui.keyword.builtin.VerifyElementPresentKeyword.verifyElementPresent(VerifyElementPresentKeyword.groovy:95)
+	at com.kms.katalon.core.webui.keyword.builtin.VerifyElementPresentKeyword.execute(VerifyElementPresentKeyword.groovy:68)
+	at com.kms.katalon.core.keyword.internal.KeywordExecutor.executeKeywordForPlatform(KeywordExecutor.groovy:110)
+	at com.kms.katalon.core.webui.keyword.WebUiBuiltInKeywords.verifyElementPresent(WebUiBuiltInKeywords.groovy:1566)
+	at TC01_Admin_Login_dan_Tabs.run(TC01_Admin_Login_dan_Tabs:28)
+	at com.kms.katalon.core.main.ScriptEngine.run(ScriptEngine.java:203)
+	at com.kms.katalon.core.main.ScriptEngine.runScriptAsRawText(ScriptEngine.java:115)
+	at com.kms.katalon.core.main.TestCaseExecutor.runScript(TestCaseExecutor.java:533)
+	at com.kms.katalon.core.main.TestCaseExecutor.doExecute(TestCaseExecutor.java:524)
+	at com.kms.katalon.core.main.TestCaseExecutor.processExecutionPhase(TestCaseExecutor.java:503)
+	at com.kms.katalon.core.main.TestCaseExecutor.accessMainPhase(TestCaseExecutor.java:495)
+	at com.kms.katalon.core.main.TestCaseExecutor.execute(TestCaseExecutor.java:359)
+	at com.kms.katalon.core.common.CommonExecutor.accessTestCaseMainPhase(CommonExecutor.java:71)
+	at com.kms.katalon.core.main.TestSuiteExecutor.accessTestSuiteMainPhase(TestSuiteExecutor.java:188)
+	at com.kms.katalon.core.main.TestSuiteExecutor.execute(TestSuiteExecutor.java:115)
+	at com.kms.katalon.core.main.TestCaseMain.startTestSuite(TestCaseMain.java:241)
+	at S1202_0.run(S1202_0.groovy:41)
+	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)
+Caused by: com.kms.katalon.core.exception.StepFailedException: com.kms.katalon.core.webui.exception.WebElementNotFoundException: Web element with id: '//button[contains(., 'Operators')]' located by 'By.xpath: //button[contains(., 'Operators')]' not found
+	at com.kms.katalon.core.webui.keyword.internal.WebUIKeywordMain.stepFailed(WebUIKeywordMain.groovy:177)
+	at com.kms.katalon.core.webui.keyword.builtin.VerifyElementPresentKeyword$_verifyElementPresent_closure1.doCall(VerifyElementPresentKeyword.groovy:88)
+	at com.kms.katalon.core.webui.keyword.builtin.VerifyElementPresentKeyword$_verifyElementPresent_closure1.call(VerifyElementPresentKeyword.groovy)
+	at com.kms.katalon.core.webui.keyword.internal.WebUIKeywordMain.runKeyword(WebUIKeywordMain.groovy:41)
+	... 18 more]]></system-err>
+      </testcase>
+      <system-out><![CDATA[02-12-2026T15:39:50 - [TEST_SUITE][FAILED] - TS_EVChargeHub_E2E: null]]></system-out>
+      <system-err><![CDATA[02-12-2026T15:39:50 - [TEST_SUITE][FAILED] - TS_EVChargeHub_E2E: null]]></system-err>
+   </testsuite>
+</testsuites>

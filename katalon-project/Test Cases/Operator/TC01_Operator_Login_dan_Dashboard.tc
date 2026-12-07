@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseEntity>
+   <description>Login Operator, verifikasi Ringkasan Stasiun, navigasi Charger &amp; Laporan, lalu Logout.</description>
+   <name>TC01_Operator_Login_dan_Dashboard</name>
+   <tag>operator,dashboard</tag>
+   <comment></comment>
+   <recordOption>OTHER</recordOption>
+   <testCaseGuid>e1000001-0000-4000-8000-000000000001</testCaseGuid>
+</TestCaseEntity>

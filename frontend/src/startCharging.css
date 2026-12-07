@@ -116,6 +116,18 @@
     border-radius: 12px;
 }
 .sc-pin:focus-visible { outline: 2px solid #2e7d32; outline-offset: 1px; }
+.sc-forgot-pin {
+    border: 0;
+    padding: 6px 0;
+    background: transparent;
+    color: #25652c;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 650;
+    text-decoration: underline;
+    cursor: pointer;
+}
+.sc-forgot-pin:focus-visible { outline: 2px solid #2e7d32; outline-offset: 2px; border-radius: 3px; }
 
 /* Slider jumlah kWh + indikator baterai */
 .sc-soc-line {

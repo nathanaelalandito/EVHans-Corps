@@ -1,0 +1,173 @@
+Suite/Test/Step Name,Browser,Description,Tag,Start time,End time,Duration,Status
+TS_EVChargeHub_E2E,Chrome 158.0.8127.89,"End-to-End Automated Test Suite untuk EVChargeHub (Driver, Operator, Admin)",,02-12-2026 15:39:50,02-12-2026 15:41:16,1m - 25.111s,FAILED
+,,,,,,,
+Test Cases/Driver/TC02_Driver_Login_Invalid,Chrome 158.0.8127.89,Login Driver dengan password salah menampilkan pesan error dan tetap di layar login.,"driver,auth",02-12-2026 15:39:51,02-12-2026 15:39:59,7.913s,PASSED
+"openBrowser("""")",Chrome 158.0.8127.89,,,02-12-2026 15:39:51,02-12-2026 15:39:53,1.818s,PASSED
+maximizeWindow(),Chrome 158.0.8127.89,,,02-12-2026 15:39:53,02-12-2026 15:39:53,0.044s,PASSED
+navigateToUrl(baseUrl),Chrome 158.0.8127.89,,,02-12-2026 15:39:53,02-12-2026 15:39:54,0.836s,PASSED
+"waitForElementVisible(byCss(""#welcome-email""), 10)",Chrome 158.0.8127.89,,,02-12-2026 15:39:54,02-12-2026 15:39:54,0.000s,PASSED
+to = new com.kms.katalon.core.testobject.TestObject(css),Chrome 158.0.8127.89,,,02-12-2026 15:39:54,02-12-2026 15:39:54,0.009s,PASSED
+"to.addProperty(""css"", EQUALS, css)",Chrome 158.0.8127.89,,,02-12-2026 15:39:54,02-12-2026 15:39:54,0.008s,PASSED
+return to,Chrome 158.0.8127.89,,,02-12-2026 15:39:54,02-12-2026 15:39:54,0.682s,PASSED
+"setText(byCss(""#welcome-email""), driverEmail)",Chrome 158.0.8127.89,,,02-12-2026 15:39:54,02-12-2026 15:39:54,0.002s,PASSED
+to = new com.kms.katalon.core.testobject.TestObject(css),Chrome 158.0.8127.89,,,02-12-2026 15:39:54,02-12-2026 15:39:54,0.002s,PASSED
+"to.addProperty(""css"", EQUALS, css)",Chrome 158.0.8127.89,,,02-12-2026 15:39:54,02-12-2026 15:39:54,0.001s,PASSED
+return to,Chrome 158.0.8127.89,,,02-12-2026 15:39:54,02-12-2026 15:39:55,0.717s,PASSED
+"setText(byCss(""#welcome-password""), ""PasswordSalah999"")",Chrome 158.0.8127.89,,,02-12-2026 15:39:55,02-12-2026 15:39:55,0.002s,PASSED
+to = new com.kms.katalon.core.testobject.TestObject(css),Chrome 158.0.8127.89,,,02-12-2026 15:39:55,02-12-2026 15:39:55,0.000s,PASSED
+"to.addProperty(""css"", EQUALS, css)",Chrome 158.0.8127.89,,,02-12-2026 15:39:55,02-12-2026 15:39:55,0.000s,PASSED
+return to,Chrome 158.0.8127.89,,,02-12-2026 15:39:55,02-12-2026 15:39:56,0.637s,PASSED
+"click(byCss(""form.welcome-login-form button[type=\""submit\""]""))",Chrome 158.0.8127.89,,,02-12-2026 15:39:56,02-12-2026 15:39:56,0.003s,PASSED
+to = new com.kms.katalon.core.testobject.TestObject(css),Chrome 158.0.8127.89,,,02-12-2026 15:39:56,02-12-2026 15:39:56,0.001s,PASSED
+"to.addProperty(""css"", EQUALS, css)",Chrome 158.0.8127.89,,,02-12-2026 15:39:56,02-12-2026 15:39:56,0.000s,PASSED
+return to,Chrome 158.0.8127.89,,,02-12-2026 15:39:56,02-12-2026 15:39:56,0.316s,PASSED
+"waitForElementVisible(byCss("".welcome-alert""), 10)",Chrome 158.0.8127.89,,,02-12-2026 15:39:56,02-12-2026 15:39:56,0.000s,PASSED
+to = new com.kms.katalon.core.testobject.TestObject(css),Chrome 158.0.8127.89,,,02-12-2026 15:39:56,02-12-2026 15:39:56,0.000s,PASSED
+"to.addProperty(""css"", EQUALS, css)",Chrome 158.0.8127.89,,,02-12-2026 15:39:56,02-12-2026 15:39:56,0.000s,PASSED
+return to,Chrome 158.0.8127.89,,,02-12-2026 15:39:56,02-12-2026 15:39:58,1.884s,PASSED
+"verifyElementText(byCss("".welcome-alert""), ""Email atau password salah."")",Chrome 158.0.8127.89,,,02-12-2026 15:39:58,02-12-2026 15:39:58,0.000s,PASSED
+to = new com.kms.katalon.core.testobject.TestObject(css),Chrome 158.0.8127.89,,,02-12-2026 15:39:58,02-12-2026 15:39:58,0.001s,PASSED
+"to.addProperty(""css"", EQUALS, css)",Chrome 158.0.8127.89,,,02-12-2026 15:39:58,02-12-2026 15:39:58,0.000s,PASSED
+return to,Chrome 158.0.8127.89,,,02-12-2026 15:39:58,02-12-2026 15:39:58,0.251s,PASSED
+"verifyElementPresent(byCss(""#welcome-email""), 5)",Chrome 158.0.8127.89,,,02-12-2026 15:39:58,02-12-2026 15:39:58,0.001s,PASSED
+to = new com.kms.katalon.core.testobject.TestObject(css),Chrome 158.0.8127.89,,,02-12-2026 15:39:58,02-12-2026 15:39:58,0.000s,PASSED
+"to.addProperty(""css"", EQUALS, css)",Chrome 158.0.8127.89,,,02-12-2026 15:39:58,02-12-2026 15:39:58,0.000s,PASSED
+return to,Chrome 158.0.8127.89,,,02-12-2026 15:39:58,02-12-2026 15:39:58,0.234s,PASSED
+closeBrowser(),Chrome 158.0.8127.89,,,02-12-2026 15:39:58,02-12-2026 15:39:59,0.150s,PASSED
+,,,,,,,
+Test Cases/Driver/TC03_Driver_Kendaraan_CRUD,Chrome 158.0.8127.89,"Driver membuka Kelola Kendaraan, menambah kendaraan baru, mengedit, lalu menghapusnya.","driver,vehicle",02-12-2026 15:39:59,02-12-2026 15:40:32,33.237s,PASSED
+"uniquePlate = ""B "" + 1000 + System.currentTimeMillis() % 8999 + "" KT""",Chrome 158.0.8127.89,,,02-12-2026 15:39:59,02-12-2026 15:39:59,0.024s,PASSED
+"openBrowser("""")",Chrome 158.0.8127.89,,,02-12-2026 15:39:59,02-12-2026 15:39:59,0.652s,PASSED
+maximizeWindow(),Chrome 158.0.8127.89,,,02-12-2026 15:39:59,02-12-2026 15:39:59,0.047s,PASSED
+navigateToUrl(baseUrl),Chrome 158.0.8127.89,,,02-12-2026 15:39:59,02-12-2026 15:40:00,0.271s,PASSED
+"waitForElementVisible(byCss(""#welcome-email""), 10)",Chrome 158.0.8127.89,,,02-12-2026 15:40:00,02-12-2026 15:40:00,0.002s,PASSED
+to = new com.kms.katalon.core.testobject.TestObject(css),Chrome 158.0.8127.89,,,02-12-2026 15:40:00,02-12-2026 15:40:00,0.000s,PASSED
+"to.addProperty(""css"", EQUALS, css)",Chrome 158.0.8127.89,,,02-12-2026 15:40:00,02-12-2026 15:40:00,0.000s,PASSED
+return to,Chrome 158.0.8127.89,,,02-12-2026 15:40:00,02-12-2026 15:40:00,0.683s,PASSED
+"setText(byCss(""#welcome-email""), driverEmail)",Chrome 158.0.8127.89,,,02-12-2026 15:40:00,02-12-2026 15:40:00,0.000s,PASSED
+to = new com.kms.katalon.core.testobject.TestObject(css),Chrome 158.0.8127.89,,,02-12-2026 15:40:00,02-12-2026 15:40:00,0.000s,PASSED
+"to.addProperty(""css"", EQUALS, css)",Chrome 158.0.8127.89,,,02-12-2026 15:40:00,02-12-2026 15:40:00,0.000s,PASSED
+return to,Chrome 158.0.8127.89,,,02-12-2026 15:40:00,02-12-2026 15:40:01,0.633s,PASSED
+"setText(byCss(""#welcome-password""), demoPassword)",Chrome 158.0.8127.89,,,02-12-2026 15:40:01,02-12-2026 15:40:01,0.001s,PASSED
+to = new com.kms.katalon.core.testobject.TestObject(css),Chrome 158.0.8127.89,,,02-12-2026 15:40:01,02-12-2026 15:40:01,0.000s,PASSED
+"to.addProperty(""css"", EQUALS, css)",Chrome 158.0.8127.89,,,02-12-2026 15:40:01,02-12-2026 15:40:01,0.000s,PASSED
+return to,Chrome 158.0.8127.89,,,02-12-2026 15:40:01,02-12-2026 15:40:02,0.615s,PASSED
+"click(byCss(""form.welcome-login-form button[type=\""submit\""]""))",Chrome 158.0.8127.89,,,02-12-2026 15:40:02,02-12-2026 15:40:02,0.000s,PASSED
+to = new com.kms.katalon.core.testobject.TestObject(css),Chrome 158.0.8127.89,,,02-12-2026 15:40:02,02-12-2026 15:40:02,0.000s,PASSED
+"to.addProperty(""css"", EQUALS, css)",Chrome 158.0.8127.89,,,02-12-2026 15:40:02,02-12-2026 15:40:02,0.000s,PASSED
+return to,Chrome 158.0.8127.89,,,02-12-2026 15:40:02,02-12-2026 15:40:02,0.300s,PASSED
+"waitForElementVisible(byCss("".home-vehicle-add-link""), 15)",Chrome 158.0.8127.89,,,02-12-2026 15:40:02,02-12-2026 15:40:02,0.000s,PASSED
+to = new com.kms.katalon.core.testobject.TestObject(css),Chrome 158.0.8127.89,,,02-12-2026 15:40:02,02-12-2026 15:40:02,0.000s,PASSED
+"to.addProperty(""css"", EQUALS, css)",Chrome 158.0.8127.89,,,02-12-2026 15:40:02,02-12-2026 15:40:02,0.000s,PASSED
+return to,Chrome 158.0.8127.89,,,02-12-2026 15:40:02,02-12-2026 15:40:03,1.434s,PASSED
+"click(byCss("".home-vehicle-add-link""))",Chrome 158.0.8127.89,,,02-12-2026 15:40:03,02-12-2026 15:40:03,0.000s,PASSED
+to = new com.kms.katalon.core.testobject.TestObject(css),Chrome 158.0.8127.89,,,02-12-2026 15:40:03,02-12-2026 15:40:03,0.000s,PASSED
+"to.addProperty(""css"", EQUALS, css)",Chrome 158.0.8127.89,,,02-12-2026 15:40:03,02-12-2026 15:40:03,0.001s,PASSED
+return to,Chrome 158.0.8127.89,,,02-12-2026 15:40:03,02-12-2026 15:40:06,3.187s,PASSED
+"waitForElementVisible(byXpath(""//h1[contains(., 'Kelola Kendaraan')]""), 10)",Chrome 158.0.8127.89,,,02-12-2026 15:40:06,02-12-2026 15:40:06,0.001s,PASSED
+to = new com.kms.katalon.core.testobject.TestObject(xp),Chrome 158.0.8127.89,,,02-12-2026 15:40:06,02-12-2026 15:40:06,0.000s,PASSED
+"to.addProperty(""xpath"", EQUALS, xp)",Chrome 158.0.8127.89,,,02-12-2026 15:40:06,02-12-2026 15:40:06,0.002s,PASSED
+return to,Chrome 158.0.8127.89,,,02-12-2026 15:40:06,02-12-2026 15:40:08,1.065s,PASSED
+"click(byXpath(""//button[contains(., 'Tambah Kendaraan')]""))",Chrome 158.0.8127.89,,,02-12-2026 15:40:08,02-12-2026 15:40:08,0.001s,PASSED
+to = new com.kms.katalon.core.testobject.TestObject(xp),Chrome 158.0.8127.89,,,02-12-2026 15:40:08,02-12-2026 15:40:08,0.000s,PASSED
+"to.addProperty(""xpath"", EQUALS, xp)",Chrome 158.0.8127.89,,,02-12-2026 15:40:08,02-12-2026 15:40:08,0.000s,PASSED
+return to,Chrome 158.0.8127.89,,,02-12-2026 15:40:08,02-12-2026 15:40:08,0.292s,PASSED
+"waitForElementVisible(byCss(""input[placeholder=\""Hyundai\""]""), 10)",Chrome 158.0.8127.89,,,02-12-2026 15:40:08,02-12-2026 15:40:08,0.003s,PASSED
+to = new com.kms.katalon.core.testobject.TestObject(css),Chrome 158.0.8127.89,,,02-12-2026 15:40:08,02-12-2026 15:40:08,0.001s,PASSED
+"to.addProperty(""css"", EQUALS, css)",Chrome 158.0.8127.89,,,02-12-2026 15:40:08,02-12-2026 15:40:08,0.000s,PASSED
+return to,Chrome 158.0.8127.89,,,02-12-2026 15:40:08,02-12-2026 15:40:08,0.448s,PASSED
+"setText(byCss(""input[placeholder=\""Hyundai\""]""), ""Wuling"")",Chrome 158.0.8127.89,,,02-12-2026 15:40:08,02-12-2026 15:40:08,0.000s,PASSED
+to = new com.kms.katalon.core.testobject.TestObject(css),Chrome 158.0.8127.89,,,02-12-2026 15:40:08,02-12-2026 15:40:08,0.000s,PASSED
+"to.addProperty(""css"", EQUALS, css)",Chrome 158.0.8127.89,,,02-12-2026 15:40:08,02-12-2026 15:40:08,0.000s,PASSED
+return to,Chrome 158.0.8127.89,,,02-12-2026 15:40:08,02-12-2026 15:40:09,0.597s,PASSED
+"setText(byCss(""input[placeholder=\""Ioniq 5\""]""), ""Air EV"")",Chrome 158.0.8127.89,,,02-12-2026 15:40:09,02-12-2026 15:40:09,0.000s,PASSED
+to = new com.kms.katalon.core.testobject.TestObject(css),Chrome 158.0.8127.89,,,02-12-2026 15:40:09,02-12-2026 15:40:09,0.000s,PASSED
+"to.addProperty(""css"", EQUALS, css)",Chrome 158.0.8127.89,,,02-12-2026 15:40:09,02-12-2026 15:40:09,0.000s,PASSED
+return to,Chrome 158.0.8127.89,,,02-12-2026 15:40:09,02-12-2026 15:40:09,0.599s,PASSED
+"setText(byCss(""input[placeholder=\""B 1234 EV\""]""), uniquePlate)",Chrome 158.0.8127.89,,,02-12-2026 15:40:09,02-12-2026 15:40:09,0.001s,PASSED
+to = new com.kms.katalon.core.testobject.TestObject(css),Chrome 158.0.8127.89,,,02-12-2026 15:40:09,02-12-2026 15:40:09,0.000s,PASSED
+"to.addProperty(""css"", EQUALS, css)",Chrome 158.0.8127.89,,,02-12-2026 15:40:09,02-12-2026 15:40:09,0.000s,PASSED
+return to,Chrome 158.0.8127.89,,,02-12-2026 15:40:09,02-12-2026 15:40:10,0.591s,PASSED
+"click(byCss(""button.kk-btn-primary[type=\""submit\""]""))",Chrome 158.0.8127.89,,,02-12-2026 15:40:10,02-12-2026 15:40:10,0.003s,PASSED
+to = new com.kms.katalon.core.testobject.TestObject(css),Chrome 158.0.8127.89,,,02-12-2026 15:40:10,02-12-2026 15:40:10,0.000s,PASSED
+"to.addProperty(""css"", EQUALS, css)",Chrome 158.0.8127.89,,,02-12-2026 15:40:10,02-12-2026 15:40:10,0.000s,PASSED
+return to,Chrome 158.0.8127.89,,,02-12-2026 15:40:10,02-12-2026 15:40:10,0.281s,PASSED
+"waitForElementVisible(byXpath(""//*[contains(text(), 'Wuling Air EV')]""), 10)",Chrome 158.0.8127.89,,,02-12-2026 15:40:10,02-12-2026 15:40:10,0.002s,PASSED
+to = new com.kms.katalon.core.testobject.TestObject(xp),Chrome 158.0.8127.89,,,02-12-2026 15:40:10,02-12-2026 15:40:10,0.001s,PASSED
+"to.addProperty(""xpath"", EQUALS, xp)",Chrome 158.0.8127.89,,,02-12-2026 15:40:10,02-12-2026 15:40:10,0.000s,PASSED
+return to,Chrome 158.0.8127.89,,,02-12-2026 15:40:10,02-12-2026 15:40:20,10.106s,WARNING
+"click(byCss(""button[aria-label=\""Hapus Wuling Air EV\""]""))",Chrome 158.0.8127.89,,,02-12-2026 15:40:20,02-12-2026 15:40:20,0.000s,PASSED
+to = new com.kms.katalon.core.testobject.TestObject(css),Chrome 158.0.8127.89,,,02-12-2026 15:40:20,02-12-2026 15:40:20,0.006s,PASSED
+"to.addProperty(""css"", EQUALS, css)",Chrome 158.0.8127.89,,,02-12-2026 15:40:20,02-12-2026 15:40:20,0.000s,PASSED
+return to,Chrome 158.0.8127.89,,,02-12-2026 15:40:20,02-12-2026 15:40:21,0.292s,PASSED
+"waitForElementVisible(byCss(""button.kk-btn-danger""), 10)",Chrome 158.0.8127.89,,,02-12-2026 15:40:21,02-12-2026 15:40:21,0.000s,PASSED
+to = new com.kms.katalon.core.testobject.TestObject(css),Chrome 158.0.8127.89,,,02-12-2026 15:40:21,02-12-2026 15:40:21,0.000s,PASSED
+"to.addProperty(""css"", EQUALS, css)",Chrome 158.0.8127.89,,,02-12-2026 15:40:21,02-12-2026 15:40:21,0.000s,PASSED
+return to,Chrome 158.0.8127.89,,,02-12-2026 15:40:21,02-12-2026 15:40:21,0.447s,PASSED
+"click(byCss(""button.kk-btn-danger""))",Chrome 158.0.8127.89,,,02-12-2026 15:40:21,02-12-2026 15:40:21,0.000s,PASSED
+to = new com.kms.katalon.core.testobject.TestObject(css),Chrome 158.0.8127.89,,,02-12-2026 15:40:21,02-12-2026 15:40:21,0.000s,PASSED
+"to.addProperty(""css"", EQUALS, css)",Chrome 158.0.8127.89,,,02-12-2026 15:40:21,02-12-2026 15:40:21,0.000s,PASSED
+return to,Chrome 158.0.8127.89,,,02-12-2026 15:40:21,02-12-2026 15:40:21,0.287s,PASSED
+"waitForElementVisible(byXpath(""//*[contains(text(), 'Kendaraan berhasil dihapus')]""), 10)",Chrome 158.0.8127.89,,,02-12-2026 15:40:21,02-12-2026 15:40:21,0.002s,PASSED
+to = new com.kms.katalon.core.testobject.TestObject(xp),Chrome 158.0.8127.89,,,02-12-2026 15:40:21,02-12-2026 15:40:21,0.000s,PASSED
+"to.addProperty(""xpath"", EQUALS, xp)",Chrome 158.0.8127.89,,,02-12-2026 15:40:21,02-12-2026 15:40:21,0.000s,PASSED
+return to,Chrome 158.0.8127.89,,,02-12-2026 15:40:21,02-12-2026 15:40:32,10.130s,WARNING
+closeBrowser(),Chrome 158.0.8127.89,,,02-12-2026 15:40:32,02-12-2026 15:40:32,0.134s,PASSED
+,,,,,,,
+Test Cases/Operator/TC01_Operator_Login_dan_Dashboard,Chrome 158.0.8127.89,"Login Operator, verifikasi Ringkasan Stasiun, navigasi Charger & Laporan, lalu Logout.","operator,dashboard",02-12-2026 15:40:32,02-12-2026 15:40:47,15.104s,FAILED
+"openBrowser("""")",Chrome 158.0.8127.89,,,02-12-2026 15:40:32,02-12-2026 15:40:32,0.519s,PASSED
+maximizeWindow(),Chrome 158.0.8127.89,,,02-12-2026 15:40:32,02-12-2026 15:40:32,0.031s,PASSED
+navigateToUrl(baseUrl),Chrome 158.0.8127.89,,,02-12-2026 15:40:32,02-12-2026 15:40:33,0.268s,PASSED
+"waitForElementVisible(byCss(""#welcome-email""), 10)",Chrome 158.0.8127.89,,,02-12-2026 15:40:33,02-12-2026 15:40:33,0.000s,PASSED
+to = new com.kms.katalon.core.testobject.TestObject(css),Chrome 158.0.8127.89,,,02-12-2026 15:40:33,02-12-2026 15:40:33,0.000s,PASSED
+"to.addProperty(""css"", EQUALS, css)",Chrome 158.0.8127.89,,,02-12-2026 15:40:33,02-12-2026 15:40:33,0.000s,PASSED
+return to,Chrome 158.0.8127.89,,,02-12-2026 15:40:33,02-12-2026 15:40:33,0.698s,PASSED
+"setText(byCss(""#welcome-email""), operatorEmail)",Chrome 158.0.8127.89,,,02-12-2026 15:40:33,02-12-2026 15:40:33,0.000s,PASSED
+to = new com.kms.katalon.core.testobject.TestObject(css),Chrome 158.0.8127.89,,,02-12-2026 15:40:33,02-12-2026 15:40:33,0.000s,PASSED
+"to.addProperty(""css"", EQUALS, css)",Chrome 158.0.8127.89,,,02-12-2026 15:40:33,02-12-2026 15:40:33,0.000s,PASSED
+return to,Chrome 158.0.8127.89,,,02-12-2026 15:40:33,02-12-2026 15:40:34,0.602s,PASSED
+"setText(byCss(""#welcome-password""), demoPassword)",Chrome 158.0.8127.89,,,02-12-2026 15:40:34,02-12-2026 15:40:34,0.001s,PASSED
+to = new com.kms.katalon.core.testobject.TestObject(css),Chrome 158.0.8127.89,,,02-12-2026 15:40:34,02-12-2026 15:40:34,0.001s,PASSED
+"to.addProperty(""css"", EQUALS, css)",Chrome 158.0.8127.89,,,02-12-2026 15:40:34,02-12-2026 15:40:34,0.001s,PASSED
+return to,Chrome 158.0.8127.89,,,02-12-2026 15:40:34,02-12-2026 15:40:35,0.579s,PASSED
+"click(byCss(""form.welcome-login-form button[type=\""submit\""]""))",Chrome 158.0.8127.89,,,02-12-2026 15:40:35,02-12-2026 15:40:35,0.000s,PASSED
+to = new com.kms.katalon.core.testobject.TestObject(css),Chrome 158.0.8127.89,,,02-12-2026 15:40:35,02-12-2026 15:40:35,0.000s,PASSED
+"to.addProperty(""css"", EQUALS, css)",Chrome 158.0.8127.89,,,02-12-2026 15:40:35,02-12-2026 15:40:35,0.000s,PASSED
+return to,Chrome 158.0.8127.89,,,02-12-2026 15:40:35,02-12-2026 15:40:35,0.286s,PASSED
+"waitForElementVisible(byXpath(""//*[contains(text(), 'RINGKASAN STASIUN')]""), 15)",Chrome 158.0.8127.89,,,02-12-2026 15:40:35,02-12-2026 15:40:35,0.000s,PASSED
+to = new com.kms.katalon.core.testobject.TestObject(xp),Chrome 158.0.8127.89,,,02-12-2026 15:40:35,02-12-2026 15:40:35,0.003s,PASSED
+"to.addProperty(""xpath"", EQUALS, xp)",Chrome 158.0.8127.89,,,02-12-2026 15:40:35,02-12-2026 15:40:35,0.000s,PASSED
+return to,Chrome 158.0.8127.89,,,02-12-2026 15:40:35,02-12-2026 15:40:37,1.853s,PASSED
+"click(byXpath(""//aside[contains(@class,'op-sidebar')]//button[contains(., 'Charger')]""))",Chrome 158.0.8127.89,,,02-12-2026 15:40:37,02-12-2026 15:40:37,0.000s,PASSED
+to = new com.kms.katalon.core.testobject.TestObject(xp),Chrome 158.0.8127.89,,,02-12-2026 15:40:37,02-12-2026 15:40:37,0.000s,PASSED
+"to.addProperty(""xpath"", EQUALS, xp)",Chrome 158.0.8127.89,,,02-12-2026 15:40:37,02-12-2026 15:40:37,0.000s,PASSED
+return to,Chrome 158.0.8127.89,,,02-12-2026 15:40:37,02-12-2026 15:40:47,10.215s,FAILED
+,,,,,,,
+Test Cases/Admin/TC01_Admin_Login_dan_Tabs,Chrome 158.0.8127.89,"Login Admin, verifikasi tab Overview, Stations, Operators, Driver, Metode Pembayaran, Laporan, Audit, dan Pengaturan.","admin,dashboard",02-12-2026 15:40:47,02-12-2026 15:41:15,28.556s,FAILED
+"openBrowser("""")",Chrome 158.0.8127.89,,,02-12-2026 15:40:47,02-12-2026 15:40:48,0.666s,PASSED
+maximizeWindow(),Chrome 158.0.8127.89,,,02-12-2026 15:40:48,02-12-2026 15:40:48,0.034s,PASSED
+navigateToUrl(baseUrl),Chrome 158.0.8127.89,,,02-12-2026 15:40:48,02-12-2026 15:40:48,0.566s,PASSED
+"waitForElementVisible(byCss(""#welcome-email""), 10)",Chrome 158.0.8127.89,,,02-12-2026 15:40:48,02-12-2026 15:40:48,0.003s,PASSED
+to = new com.kms.katalon.core.testobject.TestObject(css),Chrome 158.0.8127.89,,,02-12-2026 15:40:48,02-12-2026 15:40:48,0.000s,PASSED
+"to.addProperty(""css"", EQUALS, css)",Chrome 158.0.8127.89,,,02-12-2026 15:40:48,02-12-2026 15:40:48,0.000s,PASSED
+return to,Chrome 158.0.8127.89,,,02-12-2026 15:40:48,02-12-2026 15:40:49,0.354s,PASSED
+"setText(byCss(""#welcome-email""), adminEmail)",Chrome 158.0.8127.89,,,02-12-2026 15:40:49,02-12-2026 15:40:49,0.006s,PASSED
+to = new com.kms.katalon.core.testobject.TestObject(css),Chrome 158.0.8127.89,,,02-12-2026 15:40:49,02-12-2026 15:40:49,0.000s,PASSED
+"to.addProperty(""css"", EQUALS, css)",Chrome 158.0.8127.89,,,02-12-2026 15:40:49,02-12-2026 15:40:49,0.000s,PASSED
+return to,Chrome 158.0.8127.89,,,02-12-2026 15:40:49,02-12-2026 15:40:49,0.611s,PASSED
+"setText(byCss(""#welcome-password""), demoPassword)",Chrome 158.0.8127.89,,,02-12-2026 15:40:49,02-12-2026 15:40:49,0.001s,PASSED
+to = new com.kms.katalon.core.testobject.TestObject(css),Chrome 158.0.8127.89,,,02-12-2026 15:40:49,02-12-2026 15:40:49,0.000s,PASSED
+"to.addProperty(""css"", EQUALS, css)",Chrome 158.0.8127.89,,,02-12-2026 15:40:49,02-12-2026 15:40:49,0.000s,PASSED
+return to,Chrome 158.0.8127.89,,,02-12-2026 15:40:49,02-12-2026 15:40:50,0.591s,PASSED
+"click(byCss(""form.welcome-login-form button[type=\""submit\""]""))",Chrome 158.0.8127.89,,,02-12-2026 15:40:50,02-12-2026 15:40:50,0.000s,PASSED
+to = new com.kms.katalon.core.testobject.TestObject(css),Chrome 158.0.8127.89,,,02-12-2026 15:40:50,02-12-2026 15:40:50,0.000s,PASSED
+"to.addProperty(""css"", EQUALS, css)",Chrome 158.0.8127.89,,,02-12-2026 15:40:50,02-12-2026 15:40:50,0.000s,PASSED
+return to,Chrome 158.0.8127.89,,,02-12-2026 15:40:50,02-12-2026 15:40:50,0.292s,PASSED
+"waitForElementVisible(byXpath(""//button[contains(., 'Stations')]""), 15)",Chrome 158.0.8127.89,,,02-12-2026 15:40:50,02-12-2026 15:40:50,0.004s,PASSED
+to = new com.kms.katalon.core.testobject.TestObject(xp),Chrome 158.0.8127.89,,,02-12-2026 15:40:50,02-12-2026 15:40:50,0.000s,PASSED
+"to.addProperty(""xpath"", EQUALS, xp)",Chrome 158.0.8127.89,,,02-12-2026 15:40:50,02-12-2026 15:40:50,0.000s,PASSED
+return to,Chrome 158.0.8127.89,,,02-12-2026 15:40:50,02-12-2026 15:41:05,15.161s,WARNING
+"verifyElementPresent(byXpath(""//button[contains(., 'Operators')]""), 10)",Chrome 158.0.8127.89,,,02-12-2026 15:41:05,02-12-2026 15:41:05,0.000s,PASSED
+to = new com.kms.katalon.core.testobject.TestObject(xp),Chrome 158.0.8127.89,,,02-12-2026 15:41:05,02-12-2026 15:41:05,0.000s,PASSED
+"to.addProperty(""xpath"", EQUALS, xp)",Chrome 158.0.8127.89,,,02-12-2026 15:41:05,02-12-2026 15:41:05,0.000s,PASSED
+return to,Chrome 158.0.8127.89,,,02-12-2026 15:41:05,02-12-2026 15:41:15,10.205s,FAILED

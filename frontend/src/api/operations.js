@@ -37,8 +37,13 @@ export async function createStation(payload) {
 }
 
 /** Mencari kandidat koordinat alamat station melalui proxy geocoding backend. */
-export async function searchStationLocations(query) {
-    const { data } = await api.get('/operations/station-location-search', { params: { query } });
+export async function searchStationLocations(query, near = null) {
+    const params = { query };
+    if (near && Number.isFinite(near.latitude) && Number.isFinite(near.longitude)) {
+        params.near_lat = near.latitude;
+        params.near_lng = near.longitude;
+    }
+    const { data } = await api.get('/operations/station-location-search', { params });
     return data.data ?? data;
 }
 

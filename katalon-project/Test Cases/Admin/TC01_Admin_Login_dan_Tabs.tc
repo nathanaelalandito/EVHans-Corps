@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseEntity>
+   <description>Login Admin, verifikasi tab Overview, Stations, Operators, Driver, Metode Pembayaran, Laporan, Audit, dan Pengaturan.</description>
+   <name>TC01_Admin_Login_dan_Tabs</name>
+   <tag>admin,dashboard</tag>
+   <comment></comment>
+   <recordOption>OTHER</recordOption>
+   <testCaseGuid>f1000001-0000-4000-8000-000000000001</testCaseGuid>
+</TestCaseEntity>

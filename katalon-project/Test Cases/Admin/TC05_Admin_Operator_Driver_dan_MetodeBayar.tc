@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseEntity>
+   <description>Excel Admin #13-#23: Tambah/Assign/Toggle Operator, Kelola Driver (Aktif/Nonaktif + cek login), &amp; CRUD Metode Pembayaran + cek Top Up Driver.</description>
+   <name>TC05_Admin_Operator_Driver_dan_MetodeBayar</name>
+   <tag>admin,operator,driver,payment-method</tag>
+   <comment></comment>
+   <recordOption>OTHER</recordOption>
+   <testCaseGuid>f1000005-0000-4000-8000-000000000005</testCaseGuid>
+</TestCaseEntity>

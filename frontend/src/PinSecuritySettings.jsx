@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { FiArrowLeft, FiEye, FiEyeOff, FiLock, FiX } from "react-icons/fi";
+import LoadingButton from "./components/LoadingButton";
 import { changePin, createPin, resetPin } from "./api/wallet";
 import { isWeakPin } from "./utils/pin";
 
@@ -242,9 +243,9 @@ export default function PinSecuritySettings({ wallet, onWalletChanged, onBack, o
       >
         Batal
       </button>
-      <button type="submit" className="settings-pin-submit" disabled={submitting}>
-        {submitting ? "Menyimpan…" : submitLabel}
-      </button>
+      <LoadingButton type="submit" className="settings-pin-submit" loading={submitting} loadingText="Menyimpan…">
+        {submitLabel}
+      </LoadingButton>
     </div>
   );
 

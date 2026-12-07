@@ -25,7 +25,7 @@ function duration(value) {
 }
 /** Menampilkan metrik dengan placeholder selama data awal belum tersedia. */
 function Metric({ icon, label, value, tone, note, loading }) {
-    return <article className="op-stat-card"><span className={`op-stat-icon ${tone}`}>{icon}</span><div><p>{label}</p><strong>{loading ? '—' : value}</strong><small>{note}</small></div></article>;
+    return <article className="op-stat-card" aria-busy={loading}><span className={`op-stat-icon ${tone}`}>{icon}</span><div><p>{label}</p><strong>{loading ? '—' : value}</strong><small>{loading ? 'Memuat data…' : note}</small></div></article>;
 }
 
 export default function OperatorDashboard({ user, onLogout, onNavigateToCharger, onNavigateToOpsReport }) {

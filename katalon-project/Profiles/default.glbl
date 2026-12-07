@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<GlobalVariableEntities>
+   <description></description>
+   <name>default</name>
+   <tag></tag>
+   <defaultProfile>true</defaultProfile>
+   <GlobalVariableEntity>
+      <description>URL Frontend Docker</description>
+      <initValue>'http://localhost:5173'</initValue>
+      <name>baseUrl</name>
+   </GlobalVariableEntity>
+   <GlobalVariableEntity>
+      <description>URL Backend API Docker</description>
+      <initValue>'http://localhost:8000/api'</initValue>
+      <name>apiUrl</name>
+   </GlobalVariableEntity>
+   <GlobalVariableEntity>
+      <description>Akun Simulasi Driver</description>
+      <initValue>'budi.driver@ac.id'</initValue>
+      <name>driverEmail</name>
+   </GlobalVariableEntity>
+   <GlobalVariableEntity>
+      <description>Akun Simulasi Operator</description>
+      <initValue>'ops.lapangan@ops.ac.id'</initValue>
+      <name>operatorEmail</name>
+   </GlobalVariableEntity>
+   <GlobalVariableEntity>
+      <description>Akun Simulasi Admin</description>
+      <initValue>'admin.utama@admin.ac.id'</initValue>
+      <name>adminEmail</name>
+   </GlobalVariableEntity>
+   <GlobalVariableEntity>
+      <description>Password Demo Docker</description>
+      <initValue>'password123'</initValue>
+      <name>demoPassword</name>
+   </GlobalVariableEntity>
+</GlobalVariableEntities>

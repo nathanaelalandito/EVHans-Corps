@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseEntity>
+   <description>Pengujian UI kompleks: login akun Nonaktif (agus.driver@ac.id), validasi form registrasi (email duplikat, password lemah, telepon invalid), dan uji XSS pada form kendaraan.</description>
+   <name>TC04_WebUI_Anomaly_Nonaktif_dan_XSS</name>
+   <tag>bughunter,webui,xss,validation</tag>
+   <comment></comment>
+   <recordOption>OTHER</recordOption>
+   <testCaseGuid>b1000004-0000-4000-8000-000000000004</testCaseGuid>
+</TestCaseEntity>

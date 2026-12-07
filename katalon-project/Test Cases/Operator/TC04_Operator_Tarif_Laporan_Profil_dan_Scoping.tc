@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseEntity>
+   <description>Excel Operator #5-#7, #22-#32: Tarif CRUD/Reschedule/Cancel, Laporan &amp; Periode, Ubah Profil Operator, &amp; Scoping Station (403/404).</description>
+   <name>TC04_Operator_Tarif_Laporan_Profil_dan_Scoping</name>
+   <tag>operator,tarif,laporan,profil,scoping</tag>
+   <comment></comment>
+   <recordOption>OTHER</recordOption>
+   <testCaseGuid>e1000004-0000-4000-8000-000000000004</testCaseGuid>
+</TestCaseEntity>

@@ -15,6 +15,7 @@ import {
     FiZap,
 } from 'react-icons/fi';
 import api from './api/client';
+import LoadingButton from './components/LoadingButton';
 import { findUnseenNotificationIds, hasUnreadCountIncreased } from './utils/notificationPolling';
 import './notificationsBell.css';
 
@@ -500,15 +501,17 @@ export default function NotificationsBell({ toastOnNew = false, pollIntervalMs =
                         <p className="notifbell-subtitle">Aktivitas akun dan perangkat terbaru.</p>
                     </div>
                     <div className="notifbell-header-actions">
-                        <button
+                        <LoadingButton
                             type="button"
                             className="notifbell-mark-all"
                             onClick={markAllRead}
-                            disabled={unread === 0 || markingAll}
+                            loading={markingAll}
+                            loadingText="Memproses..."
+                            disabled={unread === 0}
                         >
                             <FiCheck aria-hidden="true" />
-                            <span>{markingAll ? 'Memproses...' : 'Tandai semua'}</span>
-                        </button>
+                            <span>Tandai semua</span>
+                        </LoadingButton>
                         <button
                             type="button"
                             className="notifbell-close"
@@ -676,7 +679,8 @@ export default function NotificationsBell({ toastOnNew = false, pollIntervalMs =
 
                 <div className="notifbell-body" aria-busy={loading}>
                     {loading && (
-                        <div className="notifbell-skeleton">
+                        <div className="notifbell-skeleton" role="status">
+                            <p className="notifbell-loading-text">Memuat notifikasi...</p>
                             {[1, 2, 3, 4].map((row) => (
                                 <div key={row} className="notifbell-skeleton-row">
                                     <span className="notifbell-skeleton-icon" />
@@ -695,7 +699,7 @@ export default function NotificationsBell({ toastOnNew = false, pollIntervalMs =
                             <FiInbox aria-hidden="true" />
                             <strong>Gagal memuat notifikasi</strong>
                             <p>{error}</p>
-                            <button type="button" onClick={() => fetchList(1, false)}>Coba lagi</button>
+                            <LoadingButton type="button" loading={loading} loadingText="Memuat..." onClick={() => fetchList(1, false)}>Coba lagi</LoadingButton>
                         </div>
                     )}
 
@@ -751,9 +755,7 @@ export default function NotificationsBell({ toastOnNew = false, pollIntervalMs =
 
                             {hasMore && (
                                 <div className="notifbell-load-more">
-                                    <button type="button" onClick={loadMore} disabled={loadingMore}>
-                                        {loadingMore ? 'Memuat...' : 'Muat lebih banyak'}
-                                    </button>
+                                    <LoadingButton type="button" onClick={loadMore} loading={loadingMore} loadingText="Memuat...">Muat lebih banyak</LoadingButton>
                                     {items.length > filteredItems.length && (
                                         <p className="notifbell-filter-note">Filter diterapkan pada data yang sudah dimuat. Muat lebih banyak untuk mencari lebih lama.</p>
                                     )}

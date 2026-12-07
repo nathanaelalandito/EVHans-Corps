@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import './registrasi.css';
 import { register } from './api/auth';
+import LoadingButton from './components/LoadingButton';
 import { PHONE_MAX_DIGITS, PHONE_PATTERN, PHONE_VALIDATION_MESSAGE, normalizePhone } from './utils/phone';
 
 /** Form pembuatan akun pengemudi dan data kendaraan awal. */
@@ -152,9 +153,14 @@ export default function Registrasi({ onBackToWelcome, onRegistrationComplete }) 
                         {errors.tanggal_lahir && <span className="error-text">{errors.tanggal_lahir[0]}</span>}
                     </div>
 
-                    <button type="submit" disabled={loading} className="btn-submit">
-                        {loading ? 'Memproses...' : 'Daftar Sekarang'}
-                    </button>
+                    <LoadingButton
+                        type="submit"
+                        loading={loading}
+                        loadingText="Memproses..."
+                        className="btn-submit"
+                    >
+                        Daftar Sekarang
+                    </LoadingButton>
                 </form>
 
                 {onRegistrationComplete && (

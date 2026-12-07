@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseEntity>
+   <description>Admin membuka tab Laporan &amp; Utilisasi, Audit Operasional, dan Konfigurasi Sistem.</description>
+   <name>TC02_Admin_Laporan_Audit_Config</name>
+   <tag>admin,laporan,audit,config</tag>
+   <comment></comment>
+   <recordOption>OTHER</recordOption>
+   <testCaseGuid>f1000002-0000-4000-8000-000000000002</testCaseGuid>
+</TestCaseEntity>

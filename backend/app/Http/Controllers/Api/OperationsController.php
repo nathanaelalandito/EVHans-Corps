@@ -356,9 +356,18 @@ class OperationsController extends Controller
     public function searchStationLocations(Request $request): JsonResponse
     {
         $this->ensureAdmin($request);
-        $data = $request->validate(['query' => ['required', 'string', 'min:3', 'max:200']]);
+        $data = $request->validate([
+            'query' => ['required', 'string', 'min:3', 'max:200'],
+            'near_lat' => ['sometimes', 'nullable', 'numeric', 'between:-90,90'],
+            'near_lng' => ['sometimes', 'nullable', 'numeric', 'between:-180,180'],
+        ]);
         $query = trim($data['query']);
-        $cacheKey = 'station-geocode:'.sha1(mb_strtolower($query));
+        $nearLatitude = isset($data['near_lat'], $data['near_lng']) ? (float) $data['near_lat'] : null;
+        $nearLongitude = isset($data['near_lat'], $data['near_lng']) ? (float) $data['near_lng'] : null;
+        $cacheContext = $nearLatitude !== null
+            ? '|'.round($nearLatitude, 2).','.round($nearLongitude, 2)
+            : '';
+        $cacheKey = 'station-geocode:'.sha1(mb_strtolower($query).$cacheContext);
 
         if (Cache::has($cacheKey)) {
             return response()->json(['data' => Cache::get($cacheKey)]);
@@ -372,15 +381,33 @@ class OperationsController extends Controller
         RateLimiter::hit($rateLimitKey, 1);
 
         try {
-            $places = Http::timeout(8)
+            $searchParams = [
+                'format' => 'jsonv2',
+                'countrycodes' => 'id',
+                'limit' => 5,
+                'q' => $query,
+            ];
+            if ($nearLatitude !== null && $nearLongitude !== null) {
+                $latitudeOffset = 0.5;
+                $longitudeOffset = min(180, $latitudeOffset / max(cos(deg2rad($nearLatitude)), 0.2));
+                $searchParams['viewbox'] = implode(',', [
+                    max(-180, $nearLongitude - $longitudeOffset),
+                    min(90, $nearLatitude + $latitudeOffset),
+                    min(180, $nearLongitude + $longitudeOffset),
+                    max(-90, $nearLatitude - $latitudeOffset),
+                ]);
+            }
+
+            $httpRequest = Http::timeout(8);
+            $caBundlePath = $this->geocodingCaBundlePath();
+            if ($caBundlePath !== null) {
+                $httpRequest->withOptions(['verify' => $caBundlePath]);
+            }
+
+            $places = $httpRequest
                 ->withUserAgent('EVChargeHub/1.0 ('.config('app.url').')')
                 ->withHeaders(['Accept-Language' => 'id-ID'])
-                ->get('https://nominatim.openstreetmap.org/search', [
-                    'format' => 'jsonv2',
-                    'countrycodes' => 'id',
-                    'limit' => 5,
-                    'q' => $query,
-                ])
+                ->get('https://nominatim.openstreetmap.org/search', $searchParams)
                 ->throw()
                 ->json();
         } catch (\Throwable $exception) {
@@ -397,6 +424,40 @@ class OperationsController extends Controller
         Cache::put($cacheKey, $results, now()->addDay());
 
         return response()->json(['data' => $results]);
+    }
+
+    /** Menemukan CA bundle yang dapat dipakai Guzzle tanpa mematikan verifikasi HTTPS. */
+    private function geocodingCaBundlePath(): ?string
+    {
+        $configuredPath = config('services.geocoding.ca_bundle')
+            ?: ini_get('curl.cainfo')
+            ?: ini_get('openssl.cafile');
+
+        if (is_string($configuredPath) && $configuredPath !== '' && is_file($configuredPath)) {
+            return $configuredPath;
+        }
+
+        $candidates = PHP_OS_FAMILY === 'Windows'
+            ? [
+                'C:/xampp/apache/bin/curl-ca-bundle.crt',
+                'C:/Program Files/Git/usr/ssl/certs/ca-bundle.crt',
+                'C:/Windows/System32/curl-ca-bundle.crt',
+                'C:/Windows/curl-ca-bundle.crt',
+            ]
+            : [
+                '/etc/ssl/certs/ca-certificates.crt',
+                '/etc/ssl/cert.pem',
+                '/etc/pki/tls/certs/ca-bundle.crt',
+                '/usr/local/share/certs/ca-root-nss.crt',
+            ];
+
+        foreach ($candidates as $candidate) {
+            if (is_file($candidate)) {
+                return $candidate;
+            }
+        }
+
+        return null;
     }
 
     /** Membuat charger pada station staf dan mencatat alasan penambahan di audit. */

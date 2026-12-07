@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { FiArrowLeft, FiEdit2, FiEye, FiEyeOff, FiKey, FiLock, FiPlus, FiSearch, FiShield, FiCreditCard } from 'react-icons/fi';
 import TopUp from './Topup';
+import LoadingButton from './components/LoadingButton';
 import './dompetDigital.css';
 import {
     getWallet,
@@ -349,7 +350,7 @@ export default function DompetDigital({ onBack }) {
         return (
             <div className="dmp-container">
                 {renderHeader('Top Up Saldo', true)}
-                <div className="dmp-loading">Memuat…</div>
+                <div className="dmp-loading"><span className="ev-spinner" aria-hidden="true" />Memuat…</div>
             </div>
         );
     }
@@ -409,9 +410,14 @@ export default function DompetDigital({ onBack }) {
                             onChange={handleDigits(setPinConfirmInput)}
                         />
 
-                        <button type="submit" className="dmp-btn-primary" disabled={pinSubmitting}>
-                            {pinSubmitting ? 'Menyimpan…' : 'Buat PIN & Lanjut Top Up'}
-                        </button>
+                        <LoadingButton
+                            type="submit"
+                            className="dmp-btn-primary"
+                            loading={pinSubmitting}
+                            loadingText="Menyimpan…"
+                        >
+                            Buat PIN &amp; Lanjut Top Up
+                        </LoadingButton>
                     </form>
 
                     <button className="dmp-text-btn" onClick={onBack}>← Kembali ke beranda</button>
@@ -457,13 +463,15 @@ export default function DompetDigital({ onBack }) {
                             disabled={Boolean(wallet?.terkunci)}
                         />
 
-                        <button
+                        <LoadingButton
                             type="submit"
                             className="dmp-btn-primary"
-                            disabled={pinSubmitting || wallet?.terkunci}
+                            loading={pinSubmitting}
+                            loadingText="Memeriksa…"
+                            disabled={Boolean(wallet?.terkunci)}
                         >
-                            {pinSubmitting ? 'Memeriksa…' : 'Lanjut Top Up'}
-                        </button>
+                            Lanjut Top Up
+                        </LoadingButton>
                     </form>
 
                     <button type="button" className="dmp-link-btn" onClick={() => { setPinError(''); setPinManagerMode(null); setStatus('managePin'); }}>
@@ -533,9 +541,14 @@ export default function DompetDigital({ onBack }) {
                             onChange={handleDigits(setPinConfirmInput)}
                         />
 
-                        <button type="submit" className="dmp-btn-primary" disabled={pinSubmitting}>
-                            {pinSubmitting ? 'Menyimpan…' : 'Reset PIN'}
-                        </button>
+                        <LoadingButton
+                            type="submit"
+                            className="dmp-btn-primary"
+                            loading={pinSubmitting}
+                            loadingText="Menyimpan…"
+                        >
+                            Reset PIN
+                        </LoadingButton>
                     </form>
 
                     <button className="dmp-link-btn" onClick={() => { setPinError(''); setStatus('topup'); }}>
@@ -640,9 +653,14 @@ export default function DompetDigital({ onBack }) {
                                 value={pinConfirmInput}
                                 onChange={handleDigits(setPinConfirmInput)}
                             />
-                            <button type="submit" className="dmp-btn-primary" disabled={pinSubmitting}>
-                                {pinSubmitting ? 'Menyimpan…' : 'Simpan PIN Baru'}
-                            </button>
+                            <LoadingButton
+                                type="submit"
+                                className="dmp-btn-primary"
+                                loading={pinSubmitting}
+                                loadingText="Menyimpan…"
+                            >
+                                Simpan PIN Baru
+                            </LoadingButton>
                             <button type="button" className="dmp-text-btn" onClick={backToWallet}>
                                 ← Kembali
                             </button>
@@ -685,9 +703,14 @@ export default function DompetDigital({ onBack }) {
                                 value={pinConfirmInput}
                                 onChange={handleDigits(setPinConfirmInput)}
                             />
-                            <button type="submit" className="dmp-btn-primary" disabled={pinSubmitting}>
-                                {pinSubmitting ? 'Menyimpan…' : 'Reset PIN'}
-                            </button>
+                            <LoadingButton
+                                type="submit"
+                                className="dmp-btn-primary"
+                                loading={pinSubmitting}
+                                loadingText="Menyimpan…"
+                            >
+                                Reset PIN
+                            </LoadingButton>
                             <button type="button" className="dmp-text-btn" onClick={backToWallet}>
                                 ← Kembali
                             </button>
@@ -749,11 +772,23 @@ export default function DompetDigital({ onBack }) {
         <div className="dmp-container">
                 {renderHeader('Top Up Saldo', true)}
             <main className="dmp-content">
-                {contentLoading && <p className="dmp-content-loading">Memperbarui data dompet…</p>}
+                {contentLoading && (
+                    <p className="dmp-content-loading" aria-busy="true">
+                        <span className="ev-spinner" aria-hidden="true" />Memperbarui data dompet…
+                    </p>
+                )}
                 {contentError && (
                     <div className="dmp-inline-error" role="alert">
                         <span>{contentError}</span>
-                        <button type="button" className="dmp-link-btn" onClick={loadWalletContent}>Coba lagi</button>
+                        <LoadingButton
+                            type="button"
+                            className="dmp-link-btn"
+                            loading={contentLoading}
+                            loadingText="Memuat…"
+                            onClick={loadWalletContent}
+                        >
+                            Coba lagi
+                        </LoadingButton>
                     </div>
                 )}
 
@@ -815,10 +850,20 @@ export default function DompetDigital({ onBack }) {
                 {historyError ? (
                     <div className="dmp-inline-error" role="alert">
                         <span>{historyError}</span>
-                        <button type="button" className="dmp-link-btn" onClick={loadWalletContent}>Coba lagi</button>
+                        <LoadingButton
+                            type="button"
+                            className="dmp-link-btn"
+                            loading={contentLoading}
+                            loadingText="Memuat…"
+                            onClick={loadWalletContent}
+                        >
+                            Coba lagi
+                        </LoadingButton>
                     </div>
                 ) : contentLoading && transactions.length === 0 ? (
-                    <p className="dmp-empty-compact">Memuat riwayat transaksi…</p>
+                    <p className="dmp-empty-compact" aria-busy="true">
+                        <span className="ev-spinner" aria-hidden="true" />Memuat riwayat transaksi…
+                    </p>
                 ) : transactions.length === 0 ? (
                     <div className="dmp-empty">
                         <span className="dmp-empty-icon"><FiCreditCard aria-hidden="true" /></span>
@@ -848,6 +893,8 @@ export default function DompetDigital({ onBack }) {
                             <input
                                 className="dmp-filter-search"
                                 type="search"
+                                name="wallet-transaction-search"
+                                autoComplete="off"
                                 placeholder="Cari transaksi…"
                                 value={filterKeyword}
                                 onChange={(e) => setFilterKeyword(e.target.value)}
