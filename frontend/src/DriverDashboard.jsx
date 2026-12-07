@@ -3602,33 +3602,31 @@ export default function DriverDashboard({
                 )}
 
                 {!profileLoading && !profileError && profile && (
-                  <div className="settings-profile-detail">
-                    {isEditingProfile ? (
-                      <>
-                        <div className="settings-profile-edit-header">
-                          <span className="settings-profile-avatar settings-profile-avatar-lg">
-                            <FiUser aria-hidden="true" />
-                          </span>
+                  <form
+                    className={`settings-profile-detail${isEditingProfile ? " is-editing" : ""}`}
+                    onSubmit={handleSubmitEditProfile}
+                  >
+                    <div className="settings-profile-detail-avatar-row">
+                      <span className="settings-profile-avatar settings-profile-avatar-lg">
+                        <FiUser aria-hidden="true" />
+                      </span>
+                      <div className="settings-profile-info">
+                        {isEditingProfile ? (
                           <input
-                            id="edit-nama-settings"
+                            id="settings-edit-name"
                             type="text"
+                            className="settings-edit-name"
                             value={editForm.nama_lengkap}
                             onChange={handleEditFieldChange("nama_lengkap")}
                             autoComplete="name"
-                            className="settings-edit-name"
-                            autoFocus
+                            required
                           />
-                          <p className="settings-profile-detail-status">
-                            <span
-                              className={`dash-status-badge ${String(profile.status_akun).toLowerCase() === "aktif" ? "ok" : "danger"}`}
-                            >
-                              {profile.status_akun}
-                            </span>
-                          </p>
-                        </div>
-                      </>
-                    ) : (
-                      <div className="settings-profile-detail-avatar-row">
+                        ) : (
+                          <p className="settings-profile-name">{profile.nama_lengkap}</p>
+                        )}
+                        <p className="settings-profile-sub">{profile.email}</p>
+                      </div>
+                    </div>
 
                     <div className="settings-profile-detail-list">
                       <div className="settings-profile-detail-item">
@@ -3639,28 +3637,36 @@ export default function DriverDashboard({
                       </div>
                       <div className="settings-profile-detail-item">
                         <span className="settings-menu-label">Email</span>
+                        {isEditingProfile ? (
+                          <input id="settings-edit-email" type="email" className="profile-edit-field" value={editForm.email} onChange={handleEditFieldChange("email")} autoComplete="email" required />
+                        ) : (
                         <span className="settings-profile-detail-value">
                           {profile.email}{" "}
                           {profile.email_verified
                             ? "✓"
                             : "(belum diverifikasi)"}
                         </span>
+                        )}
                       </div>
                       <div className="settings-profile-detail-item">
                         <span className="settings-menu-label">
                           Nomor Telepon
                         </span>
-                        <span className="settings-profile-detail-value">
-                          {profile.nomor_telepon ?? "-"}
-                        </span>
+                        {isEditingProfile ? (
+                          <input id="settings-edit-phone" type="tel" inputMode="numeric" className="profile-edit-field" value={editForm.nomor_telepon} onChange={handleEditFieldChange("nomor_telepon")} maxLength={PHONE_MAX_DIGITS} pattern={PHONE_PATTERN} title={PHONE_VALIDATION_MESSAGE} autoComplete="tel" />
+                        ) : (
+                          <span className="settings-profile-detail-value">{profile.nomor_telepon ?? "-"}</span>
+                        )}
                       </div>
                       <div className="settings-profile-detail-item">
                         <span className="settings-menu-label">
                           Tanggal Lahir
                         </span>
-                        <span className="settings-profile-detail-value">
-                          {profile.tanggal_lahir ?? "-"}
-                        </span>
+                        {isEditingProfile ? (
+                          <input id="settings-edit-birthdate" type="date" className="profile-edit-field" value={editForm.tanggal_lahir} onChange={handleEditFieldChange("tanggal_lahir")} />
+                        ) : (
+                          <span className="settings-profile-detail-value">{profile.tanggal_lahir ?? "-"}</span>
+                        )}
                       </div>
                       <div className="settings-profile-detail-item">
                         <span className="settings-menu-label">Umur</span>
@@ -3670,20 +3676,30 @@ export default function DriverDashboard({
                       </div>
                       <div className="settings-profile-detail-item">
                         <span className="settings-menu-label">Alamat</span>
-                        <span className="settings-profile-detail-value">
-                          {profile.alamat ?? "-"}
-                        </span>
+                        {isEditingProfile ? (
+                          <textarea id="settings-edit-address" className="profile-edit-field" rows={3} value={editForm.alamat} onChange={handleEditFieldChange("alamat")} />
+                        ) : (
+                          <span className="settings-profile-detail-value">{profile.alamat ?? "-"}</span>
+                        )}
                       </div>
                     </div>
 
-                    <button
-                      type="button"
-                      className="settings-pin-submit"
-                      onClick={openProfileEditor}
-                    >
-                      Edit Profil
-                    </button>
-                  </div>
+                    {editError && (
+                      <p className="settings-pin-error" role="alert">{editError}</p>
+                    )}
+                    {isEditingProfile ? (
+                      <div className="profile-form-actions">
+                        <button type="button" className="profile-secondary-btn" onClick={cancelEditProfile} disabled={editSubmitting}>Batal</button>
+                        <button type="submit" className="settings-pin-submit" disabled={editSubmitting}>
+                          {editSubmitting ? "Menyimpan..." : "Simpan Perubahan"}
+                        </button>
+                      </div>
+                    ) : (
+                      <button type="button" className="settings-pin-submit" onClick={openProfileEditor}>
+                        Edit Profil
+                      </button>
+                    )}
+                  </form>
                 )}
               </div>
             )}

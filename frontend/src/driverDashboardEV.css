@@ -552,6 +552,121 @@
 
 .settings-subscreen { padding-bottom: var(--ev-space-5); }
 
+.settings-profile-detail {
+  display: grid;
+  gap: var(--ev-space-5);
+  margin: var(--ev-space-5);
+  padding: var(--ev-space-5);
+  border: 1px solid var(--ev-border);
+  border-radius: var(--ev-radius-lg);
+  background: var(--ev-surface);
+  box-shadow: var(--ev-shadow-sm);
+}
+
+.settings-profile-detail-avatar-row {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--ev-space-3);
+  min-width: 0;
+  padding-bottom: var(--ev-space-4);
+  border-bottom: 1px solid var(--ev-border);
+}
+
+.settings-profile-avatar-lg {
+  width: 52px;
+  height: 52px;
+  flex: 0 0 52px;
+  border-radius: 50%;
+}
+
+.settings-profile-info { width: 100%; min-width: 0; text-align: center; }
+.settings-profile-name { margin: 0; font-size: var(--ev-text-lg); font-weight: 700; }
+.settings-profile-sub { margin: 4px 0 0; overflow-wrap: anywhere; font-size: var(--ev-text-sm); }
+
+.settings-profile-detail-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--ev-space-3);
+}
+
+.settings-profile-detail-item {
+  display: grid;
+  align-content: start;
+  gap: 7px;
+  min-width: 0;
+  padding: var(--ev-space-3);
+  border: 1px solid var(--ev-border);
+  border-radius: var(--ev-radius-md);
+  background: var(--ev-surface-subtle);
+}
+
+.settings-profile-detail-item .settings-menu-label {
+  color: var(--ev-text-muted);
+  font-size: var(--ev-text-xs);
+  font-weight: 700;
+}
+
+.settings-profile-detail-value {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: var(--ev-ink);
+  font-size: var(--ev-text-sm);
+  font-weight: 600;
+}
+
+.settings-profile-detail .profile-edit-field,
+.settings-profile-detail .settings-edit-name {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: var(--ev-touch-target);
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--ev-border-strong);
+  border-radius: var(--ev-radius-sm);
+  background: var(--ev-surface);
+  color: var(--ev-ink);
+  font: inherit;
+  font-size: var(--ev-text-sm);
+}
+
+.settings-profile-detail textarea.profile-edit-field { min-height: 82px; resize: vertical; }
+.settings-profile-detail .profile-edit-field:focus,
+.settings-profile-detail .settings-edit-name:focus {
+  border-color: var(--ev-primary);
+  outline: none;
+  box-shadow: var(--ev-focus-ring);
+}
+
+.settings-profile-detail .profile-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--ev-space-3);
+}
+
+.settings-profile-detail .settings-pin-submit,
+.settings-profile-detail .profile-secondary-btn {
+  min-height: var(--ev-touch-target);
+  margin: 0;
+  padding: 0 var(--ev-space-5);
+  border-radius: var(--ev-radius-sm);
+  font-weight: 700;
+}
+
+.settings-profile-detail .profile-secondary-btn {
+  border: 1px solid var(--ev-border-strong);
+  background: var(--ev-surface);
+  color: var(--ev-text);
+}
+
+@media (max-width: 520px) {
+  .settings-profile-detail { margin: var(--ev-space-4); padding: var(--ev-space-4); gap: var(--ev-space-4); }
+  .settings-profile-detail-list { grid-template-columns: minmax(0, 1fr); }
+  .settings-profile-detail .profile-form-actions { display: grid; grid-template-columns: 1fr 1fr; }
+  .settings-profile-detail .profile-form-actions button { width: 100%; padding: 0 8px; }
+}
+
 .settings-back-btn,
 .settings-panel .mapdash-notif-close {
   position: static;
