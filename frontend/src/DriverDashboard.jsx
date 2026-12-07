@@ -652,12 +652,9 @@ export default function DriverDashboard({
     setShowSettings(true);
   };
 
-  /** Membuka formulir edit profil dari panel pengaturan. */
+  /** Membuka formulir edit profil dari panel pengaturan. Tetap di layar yang sama, hanya mengubah jadi mode edit inline. */
   const openProfileEditor = () => {
     startEditProfile();
-    setShowSettings(false);
-    setSettingsScreen("menu");
-    setView("profile");
   };
 
   const [settingsScreen, setSettingsScreen] = useState("menu");
@@ -3606,19 +3603,32 @@ export default function DriverDashboard({
 
                 {!profileLoading && !profileError && profile && (
                   <div className="settings-profile-detail">
-                    <div className="settings-profile-detail-avatar-row">
-                      <span className="settings-profile-avatar settings-profile-avatar-lg">
-                        <FiUser aria-hidden="true" />
-                      </span>
-                      <p className="settings-profile-detail-name">
-                        {profile.nama_lengkap}
-                      </p>
-                      <span
-                    className={`dash-status-badge ${String(profile.status_akun).toLowerCase() === "aktif" ? "ok" : "danger"}`}
-                      >
-                        {profile.status_akun}
-                      </span>
-                    </div>
+                    {isEditingProfile ? (
+                      <>
+                        <div className="settings-profile-edit-header">
+                          <span className="settings-profile-avatar settings-profile-avatar-lg">
+                            <FiUser aria-hidden="true" />
+                          </span>
+                          <input
+                            id="edit-nama-settings"
+                            type="text"
+                            value={editForm.nama_lengkap}
+                            onChange={handleEditFieldChange("nama_lengkap")}
+                            autoComplete="name"
+                            className="settings-edit-name"
+                            autoFocus
+                          />
+                          <p className="settings-profile-detail-status">
+                            <span
+                              className={`dash-status-badge ${String(profile.status_akun).toLowerCase() === "aktif" ? "ok" : "danger"}`}
+                            >
+                              {profile.status_akun}
+                            </span>
+                          </p>
+                        </div>
+                      </>)
+                    ) : (
+                      <div className="settings-profile-detail-avatar-row">
 
                     <div className="settings-profile-detail-list">
                       <div className="settings-profile-detail-item">
