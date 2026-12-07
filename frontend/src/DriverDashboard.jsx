@@ -2383,28 +2383,61 @@ export default function DriverDashboard({
                 className="home-history-controls"
                 aria-label="Filter riwayat transaksi"
               >
-                <label className="home-history-period-control">
-                  <span>Periode</span>
-                  <select
-                    id="history-period"
-                    className="home-history-period-select"
-                    value={historyPeriod}
-                    onChange={(event) => {
-                      const next = event.target.value;
-                      setHistoryPeriod(next);
-                      // Preset cepat menggantikan rentang tanggal agar hasil tidak saling bertentangan.
-                      if (next === "7" || next === "30") {
-                        setHistoryFrom("");
-                        setHistoryTo("");
-                      }
-                      setHistoryPage(0);
-                    }}
-                  >
-                    <option value="all">Semua</option>
-                    <option value="7">7 hari</option>
-                    <option value="30">30 hari</option>
-                  </select>
-                </label>
+                <div className="home-history-filter-pair">
+                  <label className="home-history-period-control">
+                    <span>Periode</span>
+                    <select
+                      id="history-period"
+                      className="home-history-period-select"
+                      value={historyPeriod}
+                      onChange={(event) => {
+                        const next = event.target.value;
+                        setHistoryPeriod(next);
+                        // Preset cepat menggantikan rentang tanggal agar hasil tidak saling bertentangan.
+                        if (next === "7" || next === "30") {
+                          setHistoryFrom("");
+                          setHistoryTo("");
+                        }
+                        setHistoryPage(0);
+                      }}
+                    >
+                      <option value="all">Semua</option>
+                      <option value="7">7 hari</option>
+                      <option value="30">30 hari</option>
+                    </select>
+                  </label>
+                  <div className="home-history-dates">
+                    <label>
+                      Dari tanggal
+                      <input
+                        type="date"
+                        value={historyFrom}
+                        onChange={(event) => {
+                          setHistoryFrom(event.target.value);
+                          // Rentang tanggal yang diketik manual menggantikan preset cepat.
+                          setHistoryPeriod((current) =>
+                            current === "7" || current === "30" ? "all" : current,
+                          );
+                          setHistoryPage(0);
+                        }}
+                      />
+                    </label>
+                    <label>
+                      Sampai tanggal
+                      <input
+                        type="date"
+                        value={historyTo}
+                        onChange={(event) => {
+                          setHistoryTo(event.target.value);
+                          setHistoryPeriod((current) =>
+                            current === "7" || current === "30" ? "all" : current,
+                          );
+                          setHistoryPage(0);
+                        }}
+                      />
+                    </label>
+                  </div>
+                </div>
                 <label className="home-history-search">
                   <FiSearch aria-hidden="true" />
                   <input
@@ -2420,37 +2453,6 @@ export default function DriverDashboard({
                     aria-label="Cari transaksi"
                   />
                 </label>
-                <div className="home-history-dates">
-                  <label>
-                    Dari tanggal{" "}
-                    <input
-                      type="date"
-                      value={historyFrom}
-                      onChange={(event) => {
-                        setHistoryFrom(event.target.value);
-                        // Rentang tanggal yang diketik manual menggantikan preset cepat.
-                        setHistoryPeriod((current) =>
-                          current === "7" || current === "30" ? "all" : current,
-                        );
-                        setHistoryPage(0);
-                      }}
-                    />
-                  </label>
-                  <label>
-                    Sampai tanggal{" "}
-                    <input
-                      type="date"
-                      value={historyTo}
-                      onChange={(event) => {
-                        setHistoryTo(event.target.value);
-                        setHistoryPeriod((current) =>
-                          current === "7" || current === "30" ? "all" : current,
-                        );
-                        setHistoryPage(0);
-                      }}
-                    />
-                  </label>
-                </div>
                 {historyRangeInvalid && (
                   <p className="home-history-range-error" role="alert">
                     Tanggal &ldquo;Dari&rdquo; melewati tanggal

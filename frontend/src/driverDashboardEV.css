@@ -1435,28 +1435,35 @@
 
 .home-history-controls {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
+  flex-direction: column;
+  align-items: stretch;
   gap: 10px;
   margin-bottom: 0;
 }
 
+.home-history-filter-pair {
+  display: grid;
+  grid-template-columns: minmax(145px, 0.55fr) minmax(0, 1.45fr);
+  align-items: end;
+  gap: 10px;
+  min-width: 0;
+}
+
 .home-history-period-control {
   display: flex;
-  align-items: center;
-  gap: 8px;
-  flex: 0 1 220px;
-  min-width: 160px;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  min-width: 0;
   color: var(--ev-text-muted);
   font-size: 12px;
   font-weight: 600;
-  white-space: nowrap;
 }
 
 .home-history-period-select {
-  flex: 1 1 auto;
-  width: auto;
-  min-width: 120px;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
   min-height: 48px;
   padding: 0 36px 0 12px;
   border: 1px solid var(--ev-border);
@@ -1468,8 +1475,8 @@
 }
 
 .home-history-controls .home-history-search {
-  flex: 1 1 200px;
-  min-width: 180px;
+  width: 100%;
+  min-width: 0;
   min-height: 48px;
   margin: 0;
 }
@@ -1479,7 +1486,26 @@
 }
 
 .home-history-dates {
-  flex-basis: 100%;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  min-width: 0;
+}
+
+.home-history-dates label {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  color: var(--ev-text-muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+.home-history-dates input {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  min-height: 48px;
 }
 
 .home-session-card,
@@ -1557,19 +1583,7 @@
     font-size: 10px;
   }
 
-  .home-history-controls {
-    flex-wrap: wrap;
-    gap: 8px;
-  }
-
-  .home-history-period-control {
-    flex: 1 1 160px;
-  }
-
-  .home-history-controls .home-history-search {
-    flex: 1 1 100%;
-    min-width: 180px;
-  }
+  .home-history-controls { gap: 8px; }
 
   .home-history-tables {
     gap: 12px;
@@ -1581,8 +1595,7 @@
   }
 
   .home-history-dates {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .home-content {
@@ -1616,19 +1629,19 @@
 }
 
 @media (max-width: 600px) {
-  .home-history-controls {
-    grid-template-columns: minmax(0, 1fr);
+  .home-history-filter-pair {
+    grid-template-columns: minmax(120px, 0.7fr) minmax(0, 1.3fr);
   }
 
   .home-history-tables {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .home-history-period-control,
-  .home-history-controls .home-history-search {
-    grid-column: 1;
-    grid-row: auto;
-  }
+}
+
+@media (max-width: 420px) {
+  .home-history-filter-pair { grid-template-columns: minmax(0, 1fr); }
+  .home-history-dates { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 /* Card Maps menyatukan judul, pencarian, filter, dan daftar station. */
