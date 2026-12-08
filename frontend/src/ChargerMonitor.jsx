@@ -8,6 +8,7 @@ import LoadingButton from './components/LoadingButton';
 import './chargerMonitor.css';
 import logoECH from './assets/Gemini_Generated_Image_8581rg8581rg8581.jfif.jpeg';
 import { createCharger, updateCharger } from './api/operations';
+import { isNoStationAssignmentError, operatorErrorDetail, operatorErrorTitle } from './utils/operatorError';
 
 const EMPTY_FORM = { kode_perangkat: '', merek_model: '', kap_tot_kw: 60, status_mesin: 'Active', alasan: '' };
 const labelStatus = { Active: 'Aktif', Maintenance: 'Perawatan', Offline: 'Gangguan' };
@@ -35,6 +36,7 @@ export default function ChargerMonitor({ user, onLogout, onNavigateToOpsDash, on
     const [alerts, setAlerts] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
+    const [errorUnassigned, setErrorUnassigned] = useState(false);
     const [lastUpdated, setLastUpdated] = useState(null);
     const [statusFilter, setStatusFilter] = useState('ALL');
     const [query, setQuery] = useState('');
@@ -46,15 +48,20 @@ export default function ChargerMonitor({ user, onLogout, onNavigateToOpsDash, on
     const [actionReason, setActionReason] = useState('');
     const [submitting, setSubmitting] = useState(false);
     const [notice, setNotice] = useState('');
+    const [noticeTone, setNoticeTone] = useState('success');
     const [tarif, setTarif] = useState(null);
     const [tarifSchedules, setTarifSchedules] = useState([]);
     const [editingTarifId, setEditingTarifId] = useState(null);
     const [tarifForm, setTarifForm] = useState({ harga_per_kwh: '', biaya_minimum: '', biaya_parkir_flat: '', mode: 'immediate', effective_at: '' });
     const name = user?.profile?.nama_lengkap || user?.name || user?.email || '';
 
+    /** Menampilkan toast dengan nada sesuai hasil aksi: hijau untuk sukses, merah untuk gagal. */
+    const showNotice = (message, tone = 'success') => { setNoticeTone(tone); setNotice(message); };
+
     const load = useCallback(async (silent = false) => {
         if (!silent) setLoading(true);
         setError('');
+        setErrorUnassigned(false);
         try {
             const [chargerResponse, dashboardResponse, tarifResponse] = await Promise.all([
                 api.get('/operator/chargers'),
@@ -68,6 +75,7 @@ export default function ChargerMonitor({ user, onLogout, onNavigateToOpsDash, on
             setLastUpdated(new Date());
         } catch (err) {
             setError(err.response?.data?.message || 'Daftar charger belum dapat dimuat. Periksa koneksi lalu coba lagi.');
+            setErrorUnassigned(isNoStationAssignmentError(err));
         } finally { if (!silent) setLoading(false); }
     }, []);
     useEffect(() => { const timer = window.setTimeout(() => load(), 0); return () => window.clearTimeout(timer); }, [load]);
@@ -93,9 +101,14 @@ export default function ChargerMonitor({ user, onLogout, onNavigateToOpsDash, on
             const payload = { ...form, alasan: form.alasan.trim() };
             if (editingId) await updateCharger(editingId, payload);
             else await createCharger(localStorage.getItem('ev_active_station_id'), payload);
-            setNotice(editingId ? 'Data charger berhasil diperbarui.' : 'Charger baru berhasil ditambahkan.');
+            showNotice(editingId ? 'Data charger berhasil diperbarui.' : 'Charger baru berhasil ditambahkan.');
             setModal(null); await load(true);
-        } catch (err) { setNotice(err.response?.data?.message || 'Data charger tidak dapat disimpan.'); } finally { setSubmitting(false); }
+        } catch (err) {
+            // Form ditutup agar pesan gagal (mis. kode_perangkat sudah dipakai) terlihat sebagai toast.
+            showNotice(err.response?.data?.message || 'Data charger tidak dapat disimpan.', 'error');
+            setModal(null);
+            setEditingId(null);
+        } finally { setSubmitting(false); }
     };
     const runAction = async () => {
         if (!pendingAction) return; setSubmitting(true);
@@ -107,8 +120,13 @@ export default function ChargerMonitor({ user, onLogout, onNavigateToOpsDash, on
                     : `/operator/charger/${pendingAction.id}/${pendingAction.type}`;
             const payload = pendingAction.reasonRequired ? { alasan: actionReason.trim() } : {};
             const response = pendingAction.type === 'delete' ? await api.delete(url) : await api.post(url, payload);
-            setNotice(response.data.message || 'Perintah berhasil dikirim.'); setPendingAction(null); setActionReason(''); await load(true);
-        } catch (err) { setNotice(err.response?.data?.message || 'Perintah tidak dapat dijalankan.'); } finally { setSubmitting(false); }
+            showNotice(response.data.message || 'Perintah berhasil dikirim.'); setPendingAction(null); setActionReason(''); await load(true);
+        } catch (err) {
+            // Dialog ditutup agar pesan gagal penghapusan terlihat sebagai toast merah.
+            showNotice(err.response?.data?.message || 'Perintah tidak dapat dijalankan.', 'error');
+            setPendingAction(null);
+            setActionReason('');
+        } finally { setSubmitting(false); }
     };
     /** Meminta alasan sebelum tindakan yang menghentikan atau merawat unit. */
     const requestAction = (type, charger) => {
@@ -119,19 +137,19 @@ export default function ChargerMonitor({ user, onLogout, onNavigateToOpsDash, on
     /** Mengisi formulir tarif dengan nilai aktif dan mode perubahan langsung. */
     const openTarif = () => { setEditingTarifId(null); setTarifForm({ harga_per_kwh: tarif?.harga_per_kwh || '', biaya_minimum: tarif?.biaya_minimum || '', biaya_parkir_flat: tarif?.biaya_parkir_flat || '', mode: 'immediate', effective_at: '' }); setModal('tarif'); };
     /** Menyimpan tarif langsung atau jadwal tarif dan menyegarkan data station. */
-    const saveTarif = async event => { event.preventDefault(); setSubmitting(true); try { const payload = { harga_per_kwh: Number(tarifForm.harga_per_kwh), biaya_minimum: Number(tarifForm.biaya_minimum), biaya_parkir_flat: Number(tarifForm.biaya_parkir_flat), mode: tarifForm.mode, ...(tarifForm.mode === 'scheduled' ? { effective_at: tarifForm.effective_at } : {}) }; const response = editingTarifId ? await api.put(`/operator/tarif/${editingTarifId}`, { ...payload, mode: undefined }) : await api.post('/operator/tarif', payload); setNotice(response.data.message); setModal(null); setEditingTarifId(null); await load(true); } catch (err) { setNotice(err.response?.data?.message || 'Tarif tidak dapat disimpan.'); } finally { setSubmitting(false); } };
+    const saveTarif = async event => { event.preventDefault(); setSubmitting(true); try { const payload = { harga_per_kwh: Number(tarifForm.harga_per_kwh), biaya_minimum: Number(tarifForm.biaya_minimum), biaya_parkir_flat: Number(tarifForm.biaya_parkir_flat), mode: tarifForm.mode, ...(tarifForm.mode === 'scheduled' ? { effective_at: tarifForm.effective_at } : {}) }; const response = editingTarifId ? await api.put(`/operator/tarif/${editingTarifId}`, { ...payload, mode: undefined }) : await api.post('/operator/tarif', payload); showNotice(response.data.message); setModal(null); setEditingTarifId(null); await load(true); } catch (err) { showNotice(err.response?.data?.message || 'Tarif tidak dapat disimpan.', 'error'); setModal(null); setEditingTarifId(null); } finally { setSubmitting(false); } };
     /** Memuat jadwal terpilih agar Operator dapat mengubah nilai atau waktunya. */
     const editTariffSchedule = tariff => { const date = new Date(tariff.periode_mulai); date.setMinutes(date.getMinutes() - date.getTimezoneOffset()); setEditingTarifId(tariff.id_tarif); setTarifForm({ harga_per_kwh: String(tariff.harga_per_kwh), biaya_minimum: String(tariff.biaya_minimum), biaya_parkir_flat: String(tariff.biaya_parkir_flat), mode: 'scheduled', effective_at: date.toISOString().slice(0, 16) }); setModal('tarif'); };
     /** Membatalkan jadwal tarif yang belum berlaku. */
-    const cancelTariffSchedule = async id => { setSubmitting(true); try { const response = await api.delete(`/operator/tarif/${id}`); setNotice(response.data.message); await load(true); } catch (err) { setNotice(err.response?.data?.message || 'Jadwal tarif tidak dapat dibatalkan.'); } finally { setSubmitting(false); } };
+    const cancelTariffSchedule = async id => { setSubmitting(true); try { const response = await api.delete(`/operator/tarif/${id}`); showNotice(response.data.message); await load(true); } catch (err) { showNotice(err.response?.data?.message || 'Jadwal tarif tidak dapat dibatalkan.', 'error'); } finally { setSubmitting(false); } };
 
     return <div className="cm-layout-container">
         <header className="cm-header"><div className="cm-header-left"><img className="cm-logo" src={logoECH} alt="EV Charge Hub" /><div><p className="cm-eyebrow">PANEL OPERATOR</p><h2>Kelola charger{ name ? `, ${name.split(' ')[0]}` : ''}</h2></div></div><div className="cm-header-right"><OperatorStationPicker onStationChange={() => load()} /><NotificationsBell toastOnNew /><button className="cm-icon-btn" aria-label="Pengaturan" onClick={() => setModal('settings')}><FaCog /></button></div></header>
         <div className="cm-body-wrapper"><aside className="cm-sidebar" aria-label="Navigasi Operator"><nav><button className="cm-menu-item" onClick={onNavigateToOpsDash}><FaTachometerAlt /><span>Dashboard</span></button><button className="cm-menu-item active" aria-current="page"><FaChargingStation /><span>Kelola charger</span></button><button className="cm-menu-item" onClick={onNavigateToOpsReport}><FaFileAlt /><span>Laporan transaksi</span></button><div className="cm-sidebar-exit"><button className="cm-logout-btn" onClick={onLogout}><FaSignOutAlt /><span>Keluar</span></button></div></nav></aside>
             <main className="cm-main-content"><div className="cm-container">
                 <section className="cm-page-head"><div><p className="cm-eyebrow">INVENTARIS PERANGKAT</p><h1>Kelola charger</h1><p>Kelola status, kapasitas, dan konfigurasi setiap unit di stasiun Anda.</p></div><div className="cm-head-actions"><span>Disinkronkan {lastUpdated ? new Intl.DateTimeFormat('id-ID', { hour: '2-digit', minute: '2-digit' }).format(lastUpdated) : '—'}</span><button className="cm-refresh-btn" onClick={() => load()} disabled={loading}><FaSyncAlt className={loading ? 'fa-spin' : ''} />Segarkan</button><button className="cm-refresh-btn" onClick={openTarif}>Kelola tarif</button><button className="cm-add-btn" onClick={() => openForm()}><FaPlus />Tambah Charger</button></div></section>
-                {error && <div className="cm-inline-state"><FaExclamationTriangle /><div><strong>Data tidak tersinkron</strong><p>{error}</p></div><LoadingButton type="button" loading={loading} loadingText="Memuat…" onClick={() => load()}>Coba lagi</LoadingButton></div>}
-                {notice && <div className="cm-toast" role="status">{notice}</div>}
+                {error && <div className="cm-inline-state"><FaExclamationTriangle /><div><strong>{operatorErrorTitle(errorUnassigned)}</strong><p>{operatorErrorDetail(errorUnassigned, error)}</p></div><LoadingButton type="button" loading={loading} loadingText="Memuat…" onClick={() => load()}>Coba lagi</LoadingButton></div>}
+                {notice && <div className={`cm-toast${noticeTone === 'error' ? ' cm-toast-error' : ''}`} role={noticeTone === 'error' ? 'alert' : 'status'}>{notice}</div>}
                 {alerts.length > 0 && <section className="cm-attention"><div><FaWrench /><span><strong>{alerts.length} gangguan perangkat perlu ditinjau</strong><small>Pastikan unit terkait sebelum mengubah statusnya.</small></span></div><button onClick={onNavigateToOpsReport}>Buka laporan gangguan</button></section>}
                 <section className="cm-summary" aria-label="Ringkasan status unit"><button className={statusFilter === 'ALL' ? 'active' : ''} onClick={() => setStatusFilter('ALL')}><span>Semua unit</span><strong>{chargers.length}</strong></button><button className={statusFilter === 'Active' ? 'active ready' : 'ready'} onClick={() => setStatusFilter('Active')}><span>Aktif</span><strong>{counts.Active || 0}</strong></button><button className={statusFilter === 'Maintenance' ? 'active warning' : 'warning'} onClick={() => setStatusFilter('Maintenance')}><span>Perawatan</span><strong>{counts.Maintenance || 0}</strong></button><button className={statusFilter === 'Offline' ? 'active danger' : 'danger'} onClick={() => setStatusFilter('Offline')}><span>Gangguan</span><strong>{counts.Offline || 0}</strong></button></section>
                 <section className="cm-toolbar"><label className="cm-search"><FaSearch /><input name="charger-directory-search" autoComplete="off" value={query} onChange={event => setQuery(event.target.value)} placeholder="Cari kode atau model charger" aria-label="Cari charger" /></label><label className="cm-filter"><FaFilter /><select value={statusFilter} onChange={event => setStatusFilter(event.target.value)}><option value="ALL">Semua status</option><option value="Active">Aktif</option><option value="Maintenance">Perawatan</option><option value="Offline">Gangguan</option></select></label><span>{filteredChargers.length} unit ditampilkan</span></section>

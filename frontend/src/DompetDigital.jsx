@@ -122,10 +122,13 @@ export default function DompetDigital({ onBack }) {
         });
 
     // Filter riwayat transaksi (sisi klien).
-    const [filterPeriod, setFilterPeriod] = useState('all'); // all | 7 | 30 | custom
+    const [filterPeriod, setFilterPeriod] = useState('all'); // all | 7 | 30
     const [filterKeyword, setFilterKeyword] = useState('');
     const [filterFrom, setFilterFrom] = useState('');
     const [filterTo, setFilterTo] = useState('');
+
+    // Menandai rentang tanggal yang tidak valid: "Dari" melewati "Sampai".
+    const filterRangeInvalid = Boolean(filterFrom && filterTo && filterFrom > filterTo);
 
     /** Memeriksa status PIN saat halaman dibuka dan menampilkan langkah yang sesuai. */
     const loadWalletGate = async () => {
@@ -748,12 +751,13 @@ export default function DompetDigital({ onBack }) {
             if (t < cutoff) return false;
         }
 
-        if (filterPeriod === 'custom' && filterFrom) {
+        // Rentang tanggal "Dari/Sampai" selalu dipakai, tidak hanya mode preset tertentu.
+        if (filterFrom) {
             const from = new Date(filterFrom);
             from.setHours(0, 0, 0, 0);
             if (t < from) return false;
         }
-        if (filterPeriod === 'custom' && filterTo) {
+        if (filterTo) {
             const to = new Date(filterTo);
             to.setHours(23, 59, 59, 999);
             if (t > to) return false;
@@ -877,13 +881,19 @@ export default function DompetDigital({ onBack }) {
                                     { v: 'all', l: 'Semua' },
                                     { v: '7', l: '7 hari' },
                                     { v: '30', l: '30 hari' },
-                                    { v: 'custom', l: 'Custom' },
                                 ].map((p) => (
                                     <button
                                         key={p.v}
                                         type="button"
                                         className={`dmp-filter-pill ${filterPeriod === p.v ? 'active' : ''}`}
-                                        onClick={() => setFilterPeriod(p.v)}
+                                        onClick={() => {
+                                            setFilterPeriod(p.v);
+                                            // Preset cepat menggantikan rentang tanggal agar hasil tidak saling bertentangan.
+                                            if (p.v === '7' || p.v === '30') {
+                                                setFilterFrom('');
+                                                setFilterTo('');
+                                            }
+                                        }}
                                     >
                                         {p.l}
                                     </button>
@@ -900,27 +910,51 @@ export default function DompetDigital({ onBack }) {
                                 onChange={(e) => setFilterKeyword(e.target.value)}
                             />
 
-                            {filterPeriod === 'custom' && (
-                                <div className="dmp-filter-dates">
+                            <div className="dmp-filter-dates">
+                                <label className="dmp-filter-date-field">
+                                    Dari tanggal
                                     <input
                                         type="date"
                                         value={filterFrom}
-                                        onChange={(e) => setFilterFrom(e.target.value)}
+                                        onChange={(e) => {
+                                            setFilterFrom(e.target.value);
+                                            // Rentang tanggal yang diketik manual menggantikan preset cepat.
+                                            setFilterPeriod((current) =>
+                                                current === '7' || current === '30' ? 'all' : current,
+                                            );
+                                        }}
                                     />
-                                    <span>s/d</span>
+                                </label>
+                                <span>s/d</span>
+                                <label className="dmp-filter-date-field">
+                                    Sampai tanggal
                                     <input
                                         type="date"
                                         value={filterTo}
-                                        onChange={(e) => setFilterTo(e.target.value)}
+                                        onChange={(e) => {
+                                            setFilterTo(e.target.value);
+                                            setFilterPeriod((current) =>
+                                                current === '7' || current === '30' ? 'all' : current,
+                                            );
+                                        }}
                                     />
-                                </div>
+                                </label>
+                            </div>
+                            {filterRangeInvalid && (
+                                <p className="dmp-filter-error" role="alert">
+                                    Tanggal &ldquo;Dari&rdquo; melewati tanggal &ldquo;Sampai&rdquo;. Perbaiki rentang tanggal.
+                                </p>
                             )}
                         </div>
 
                         {filteredTransactions.length === 0 ? (
                             <div className="dmp-empty">
                                 <span className="dmp-empty-icon"><FiSearch aria-hidden="true" /></span>
-                                <p>Tidak ada transaksi yang cocok dengan filter.</p>
+                                <p>
+                                    {filterRangeInvalid
+                                        ? 'Tanggal "Dari" melewati tanggal "Sampai". Perbaiki rentang tanggal untuk menampilkan transaksi.'
+                                        : 'Tidak ada transaksi yang cocok dengan filter.'}
+                                </p>
                             </div>
                         ) : (
                             <ul className="dmp-mutasi-list">

@@ -219,7 +219,13 @@ export default function DriverDashboard({
   const [stationsLoading, setStationsLoading] = useState(true);
   const [detailStationId, setDetailStationId] = useState(null);
   const [showStartCharging, setShowStartCharging] = useState(false);
-  const [sessionError, setSessionError] = useState("");
+  const [sessionError, setSessionErrorState] = useState("");
+  const [sessionErrorTone, setSessionErrorTone] = useState("error");
+  /** Menampilkan pesan sesi dengan nada sesuai hasil: hijau untuk sukses, merah untuk gagal. */
+  const setSessionError = (message, tone = "error") => {
+    setSessionErrorTone(tone);
+    setSessionErrorState(message);
+  };
   const [stoppingSession, setStoppingSession] = useState(false);
   const [pausingSession, setPausingSession] = useState(false);
   const [showInterruptModal, setShowInterruptModal] = useState(false);
@@ -646,12 +652,9 @@ export default function DriverDashboard({
     setShowSettings(true);
   };
 
-  /** Membuka formulir edit profil dari panel pengaturan. */
+  /** Membuka formulir edit profil dari panel pengaturan. Tetap di layar yang sama, hanya mengubah jadi mode edit inline. */
   const openProfileEditor = () => {
     startEditProfile();
-    setShowSettings(false);
-    setSettingsScreen("menu");
-    setView("profile");
   };
 
   const [settingsScreen, setSettingsScreen] = useState("menu");
@@ -1177,7 +1180,7 @@ export default function DriverDashboard({
                 reloadStations();
                 fetchWallet();
                 fetchTransactionHistory();
-                setSessionError("Sesi charging terhenti karena simulasi gangguan charger.");
+                setSessionError("Sesi charging terhenti karena simulasi gangguan charger.", "success");
               })
               .catch(() => {
                 if (cancelled) return;
@@ -1224,6 +1227,9 @@ export default function DriverDashboard({
       ))
     : 0;
 
+  /** Menandai rentang tanggal riwayat yang tidak valid: "Dari" melewati "Sampai". */
+  const historyRangeInvalid = Boolean(historyFrom && historyTo && historyFrom > historyTo);
+
   /** Menyaring transaksi berdasarkan periode, rentang tanggal, dan kata kunci. */
   const filteredTransactionHistory = useMemo(() => {
     const now = new Date();
@@ -1233,19 +1239,15 @@ export default function DriverDashboard({
     return transactionHistory.filter((trx) => {
       const date = new Date(trx.tanggal);
       if (
-        historyPeriod === "7" &&
+        (historyPeriod === "7" || historyPeriod === "30") &&
         (Number.isNaN(date.getTime()) || date < start)
       )
         return false;
-      if (
-        historyPeriod === "30" &&
-        (Number.isNaN(date.getTime()) || date < start)
-      )
-        return false;
-      if (historyPeriod === "custom") {
+      // Rentang tanggal "Dari/Sampai" selalu dipakai, tidak hanya saat mode Custom.
+      if (historyFrom || historyTo) {
         const dateKey = Number.isNaN(date.getTime())
           ? ""
-          : date.toISOString().slice(0, 10);
+          : `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
         if (historyFrom && (!dateKey || dateKey < historyFrom)) return false;
         if (historyTo && (!dateKey || dateKey > historyTo)) return false;
       }
@@ -1364,11 +1366,11 @@ export default function DriverDashboard({
       afterSessionSettled(interruptedInvoice)
         .then(() => {
           setMalfunctionNotice("");
-          setSessionError("Laporan gangguan terkirim.");
+          setSessionError("Laporan gangguan terkirim.", "success");
         })
         .catch(() => {
           setMalfunctionNotice("");
-          setSessionError("Laporan gangguan terkirim.");
+          setSessionError("Laporan gangguan terkirim.", "success");
         });
     } catch (err) {
       setSessionError(
@@ -1993,7 +1995,7 @@ export default function DriverDashboard({
                 </button>
               </div>
               {sessionError && (
-                <p className="home-session-error" role="alert">
+                <p className={`home-session-error${sessionErrorTone === "success" ? " is-success" : ""}`} role={sessionErrorTone === "success" ? "status" : "alert"}>
                   {sessionError}
                 </p>
               )}
@@ -2147,7 +2149,7 @@ export default function DriverDashboard({
                       </label>
                     )}
                     {sessionError && (
-                      <p className="interrupt-error" role="alert">
+                      <p className={`interrupt-error${sessionErrorTone === "success" ? " is-success" : ""}`} role={sessionErrorTone === "success" ? "status" : "alert"}>
                         {sessionError}
                       </p>
                     )}
@@ -2381,23 +2383,61 @@ export default function DriverDashboard({
                 className="home-history-controls"
                 aria-label="Filter riwayat transaksi"
               >
-                <label className="home-history-period-control">
-                  <span>Periode</span>
-                  <select
-                    id="history-period"
-                    className="home-history-period-select"
-                    value={historyPeriod}
-                    onChange={(event) => {
-                      setHistoryPeriod(event.target.value);
-                      setHistoryPage(0);
-                    }}
-                  >
-                    <option value="all">Semua</option>
-                    <option value="7">7 hari</option>
-                    <option value="30">30 hari</option>
-                    <option value="custom">Custom</option>
-                  </select>
-                </label>
+                <div className="home-history-filter-pair">
+                  <label className="home-history-period-control">
+                    <span>Periode</span>
+                    <select
+                      id="history-period"
+                      className="home-history-period-select"
+                      value={historyPeriod}
+                      onChange={(event) => {
+                        const next = event.target.value;
+                        setHistoryPeriod(next);
+                        // Preset cepat menggantikan rentang tanggal agar hasil tidak saling bertentangan.
+                        if (next === "7" || next === "30") {
+                          setHistoryFrom("");
+                          setHistoryTo("");
+                        }
+                        setHistoryPage(0);
+                      }}
+                    >
+                      <option value="all">Semua</option>
+                      <option value="7">7 hari</option>
+                      <option value="30">30 hari</option>
+                    </select>
+                  </label>
+                  <div className="home-history-dates">
+                    <label>
+                      Dari tanggal
+                      <input
+                        type="date"
+                        value={historyFrom}
+                        onChange={(event) => {
+                          setHistoryFrom(event.target.value);
+                          // Rentang tanggal yang diketik manual menggantikan preset cepat.
+                          setHistoryPeriod((current) =>
+                            current === "7" || current === "30" ? "all" : current,
+                          );
+                          setHistoryPage(0);
+                        }}
+                      />
+                    </label>
+                    <label>
+                      Sampai tanggal
+                      <input
+                        type="date"
+                        value={historyTo}
+                        onChange={(event) => {
+                          setHistoryTo(event.target.value);
+                          setHistoryPeriod((current) =>
+                            current === "7" || current === "30" ? "all" : current,
+                          );
+                          setHistoryPage(0);
+                        }}
+                      />
+                    </label>
+                  </div>
+                </div>
                 <label className="home-history-search">
                   <FiSearch aria-hidden="true" />
                   <input
@@ -2413,31 +2453,11 @@ export default function DriverDashboard({
                     aria-label="Cari transaksi"
                   />
                 </label>
-                {historyPeriod === "custom" && (
-                  <div className="home-history-dates">
-                    <label>
-                      Mulai{" "}
-                      <input
-                        type="date"
-                        value={historyFrom}
-                        onChange={(event) => {
-                          setHistoryFrom(event.target.value);
-                          setHistoryPage(0);
-                        }}
-                      />
-                    </label>
-                    <label>
-                      Sampai{" "}
-                      <input
-                        type="date"
-                        value={historyTo}
-                        onChange={(event) => {
-                          setHistoryTo(event.target.value);
-                          setHistoryPage(0);
-                        }}
-                      />
-                    </label>
-                  </div>
+                {historyRangeInvalid && (
+                  <p className="home-history-range-error" role="alert">
+                    Tanggal &ldquo;Dari&rdquo; melewati tanggal
+                    &ldquo;Sampai&rdquo;. Perbaiki rentang tanggal.
+                  </p>
                 )}
               </div>
             </div>
@@ -2458,7 +2478,11 @@ export default function DriverDashboard({
               {!historyLoading &&
                 !historyError &&
                 filteredTransactionHistory.length === 0 && (
-                  <p className="dash-empty home-history-empty">Belum ada transaksi.</p>
+                  <p className="dash-empty home-history-empty">
+                    {historyRangeInvalid
+                      ? 'Tanggal "Dari" melewati tanggal "Sampai". Perbaiki rentang tanggal untuk menampilkan transaksi.'
+                      : "Belum ada transaksi."}
+                  </p>
                 )}
               {historyLoading && (
                 <p className="dash-empty home-history-empty" role="status">Memuat transaksi...</p>
@@ -2610,8 +2634,8 @@ export default function DriverDashboard({
           (sessionSyncError && !activeSession) ||
           (sessionNotice && !activeSession)) && (
           <div
-            className={`mapdash-location-notice${sessionError || sessionSyncError ? ' is-error' : ''}`}
-            role={sessionError || sessionSyncError ? "alert" : "status"}
+            className={`mapdash-location-notice${(sessionError && sessionErrorTone === "error") || sessionSyncError ? " is-error" : sessionError ? " is-success" : ""}`}
+            role={(sessionError && sessionErrorTone === "error") || sessionSyncError ? "alert" : "status"}
           >
             {(sessionError || sessionSyncError || sessionNotice) && (
               <span>{sessionError || sessionSyncError || sessionNotice}</span>
@@ -2872,7 +2896,7 @@ export default function DriverDashboard({
                 </button>
               </div>
               {sessionError && (
-                <p className="home-session-error" role="alert">
+                <p className={`home-session-error${sessionErrorTone === "success" ? " is-success" : ""}`} role={sessionErrorTone === "success" ? "status" : "alert"}>
                   {sessionError}
                 </p>
               )}
@@ -3238,14 +3262,40 @@ export default function DriverDashboard({
             </div>
           )}
 
-          {!profileLoading && !profileError && profile && !isEditingProfile && (
+          {!profileLoading && !profileError && profile && (
             <>
               <section className="profile-hero">
                 <span className="profile-avatar">
                   {getInitial(profile.nama_lengkap)}
                 </span>
-                <h2 className="profile-name">{profile.nama_lengkap}</h2>
-                <p className="profile-email-sub">{profile.email}</p>
+                {isEditingProfile ? (
+                  <>
+                    <input
+                      id="edit-nama"
+                      type="text"
+                      value={editForm.nama_lengkap}
+                      onChange={handleEditFieldChange("nama_lengkap")}
+                      autoComplete="name"
+                      className="profile-edit-name"
+                      autoFocus
+                    />
+                    <p className="profile-email-sub">
+                      <input
+                        id="edit-email"
+                        type="email"
+                        value={editForm.email}
+                        onChange={handleEditFieldChange("email")}
+                        autoComplete="email"
+                        className="profile-edit-email"
+                      />
+                    </p>
+                  </>
+                ) : (
+                  <>
+                    <h2 className="profile-name">{profile.nama_lengkap}</h2>
+                    <p className="profile-email-sub">{profile.email}</p>
+                  </>
+                )}
                 <div className="profile-hero-chips">
                   <span
                                 className={`dash-status-badge ${String(profile.status_akun).toLowerCase() === "aktif" ? "ok" : "danger"}`}
@@ -3269,7 +3319,18 @@ export default function DriverDashboard({
                   <span className="profile-row-icon">✉️</span>
                   <div className="profile-row-body">
                     <span className="profile-row-label">Email</span>
-                    <span className="profile-row-value">{profile.email}</span>
+                    {isEditingProfile ? (
+                      <input
+                        id="edit-email-row"
+                        type="email"
+                        value={editForm.email}
+                        onChange={handleEditFieldChange("email")}
+                        autoComplete="email"
+                        className="profile-edit-field"
+                      />
+                    ) : (
+                      <span className="profile-row-value">{profile.email}</span>
+                    )}
                   </div>
                   <span
                     className={`dash-status-badge ${profile.email_verified ? "ok" : "warn"}`}
@@ -3285,9 +3346,27 @@ export default function DriverDashboard({
                   </span>
                   <div className="profile-row-body">
                     <span className="profile-row-label">Nomor Telepon</span>
-                    <span className="profile-row-value">
-                      {profile.nomor_telepon || "-"}
-                    </span>
+                    {isEditingProfile ? (
+                      <input
+                        id="edit-telepon"
+                        type="tel"
+                        inputMode="numeric"
+                        value={editForm.nomor_telepon}
+                        onChange={handleEditFieldChange("nomor_telepon")}
+                        maxLength={PHONE_MAX_DIGITS}
+                        pattern={PHONE_PATTERN}
+                        title={PHONE_VALIDATION_MESSAGE}
+                        autoComplete="tel"
+                        className="profile-edit-field"
+                      />
+                    ) : (
+                      <span className="profile-row-value">
+                        {profile.nomor_telepon || "-"}
+                      </span>
+                    )}
+                    {isEditingProfile && (
+                      <small>{PHONE_VALIDATION_MESSAGE}</small>
+                    )}
                   </div>
                 </div>
                 <div className="profile-row">
@@ -3296,9 +3375,19 @@ export default function DriverDashboard({
                   </span>
                   <div className="profile-row-body">
                     <span className="profile-row-label">Tanggal Lahir</span>
-                    <span className="profile-row-value">
-                      {formatTanggalLahir(profile.tanggal_lahir)}
-                    </span>
+                    {isEditingProfile ? (
+                      <input
+                        id="edit-lahir"
+                        type="date"
+                        value={editForm.tanggal_lahir}
+                        onChange={handleEditFieldChange("tanggal_lahir")}
+                        className="profile-edit-field"
+                      />
+                    ) : (
+                      <span className="profile-row-value">
+                        {formatTanggalLahir(profile.tanggal_lahir)}
+                      </span>
+                    )}
                   </div>
                 </div>
                 <div className="profile-row">
@@ -3307,112 +3396,60 @@ export default function DriverDashboard({
                   </span>
                   <div className="profile-row-body">
                     <span className="profile-row-label">Alamat</span>
-                    <span className="profile-row-value">
-                      {profile.alamat || "-"}
-                    </span>
+                    {isEditingProfile ? (
+                      <textarea
+                        id="edit-alamat"
+                        rows={3}
+                        value={editForm.alamat}
+                        onChange={handleEditFieldChange("alamat")}
+                        className="profile-edit-field"
+                      />
+                    ) : (
+                      <span className="profile-row-value">
+                        {profile.alamat || "-"}
+                      </span>
+                    )}
                   </div>
                 </div>
               </div>
 
-              <button
-                className="profile-primary-btn"
-                onClick={startEditProfile}
-              >
-                ✏️ Edit Profil
-              </button>
-            </>
-          )}
-
-          {!profileLoading && !profileError && profile && isEditingProfile && (
-            <form
-              className="profile-card profile-form"
-              onSubmit={handleSubmitEditProfile}
-            >
-              <div className="profile-field">
-                <label htmlFor="edit-nama">Nama Lengkap</label>
-                <input
-                  id="edit-nama"
-                  type="text"
-                  value={editForm.nama_lengkap}
-                  onChange={handleEditFieldChange("nama_lengkap")}
-                  autoComplete="name"
-                />
-              </div>
-
-              <div className="profile-field">
-                <label htmlFor="edit-email">Email</label>
-                <input
-                  id="edit-email"
-                  type="email"
-                  value={editForm.email}
-                  onChange={handleEditFieldChange("email")}
-                  autoComplete="email"
-                />
-                <p className="profile-notice">
-                  Mengubah email akan mereset status verifikasi email.
-                </p>
-              </div>
-
-              <div className="profile-field">
-                <label htmlFor="edit-telepon">Nomor Telepon</label>
-                <input
-                  id="edit-telepon"
-                  type="tel"
-                  inputMode="numeric"
-                  value={editForm.nomor_telepon}
-                  onChange={handleEditFieldChange("nomor_telepon")}
-                  maxLength={PHONE_MAX_DIGITS}
-                  pattern={PHONE_PATTERN}
-                  title={PHONE_VALIDATION_MESSAGE}
-                  autoComplete="tel"
-                />
-                <small>{PHONE_VALIDATION_MESSAGE}</small>
-              </div>
-
-              <div className="profile-field">
-                <label htmlFor="edit-lahir">Tanggal Lahir</label>
-                <input
-                  id="edit-lahir"
-                  type="date"
-                  value={editForm.tanggal_lahir}
-                  onChange={handleEditFieldChange("tanggal_lahir")}
-                />
-              </div>
-
-              <div className="profile-field">
-                <label htmlFor="edit-alamat">Alamat</label>
-                <textarea
-                  id="edit-alamat"
-                  rows={3}
-                  value={editForm.alamat}
-                  onChange={handleEditFieldChange("alamat")}
-                />
-              </div>
-
-              {editError && (
-                <p className="settings-pin-error profile-form-error">
-                  {editError}
-                </p>
+              {isEditingProfile && (
+                <>
+                  {editError && (
+                    <p className="settings-pin-error profile-form-error">
+                      {editError}
+                    </p>
+                  )}
+                  <div className="profile-form-actions">
+                    <button
+                      type="button"
+                      className="profile-secondary-btn"
+                      onClick={cancelEditProfile}
+                      disabled={editSubmitting}
+                    >
+                      Batal
+                    </button>
+                    <button
+                      type="submit"
+                      className="profile-primary-btn"
+                      disabled={editSubmitting}
+                      onClick={handleSubmitEditProfile}
+                    >
+                      {editSubmitting ? "Menyimpan..." : "Simpan"}
+                    </button>
+                  </div>
+                </>
               )}
 
-              <div className="profile-form-actions">
+              {!isEditingProfile && (
                 <button
-                  type="button"
-                  className="profile-secondary-btn"
-                  onClick={cancelEditProfile}
-                  disabled={editSubmitting}
-                >
-                  Batal
-                </button>
-                <button
-                  type="submit"
                   className="profile-primary-btn"
-                  disabled={editSubmitting}
+                  onClick={startEditProfile}
                 >
-                  {editSubmitting ? "Menyimpan..." : "Simpan"}
+                  ✏️ Edit Profil
                 </button>
-              </div>
-            </form>
+              )}
+            </>
           )}
         </main>
       </div>
@@ -3567,19 +3604,30 @@ export default function DriverDashboard({
                 )}
 
                 {!profileLoading && !profileError && profile && (
-                  <div className="settings-profile-detail">
+                  <form
+                    className={`settings-profile-detail${isEditingProfile ? " is-editing" : ""}`}
+                    onSubmit={handleSubmitEditProfile}
+                  >
                     <div className="settings-profile-detail-avatar-row">
                       <span className="settings-profile-avatar settings-profile-avatar-lg">
                         <FiUser aria-hidden="true" />
                       </span>
-                      <p className="settings-profile-detail-name">
-                        {profile.nama_lengkap}
-                      </p>
-                      <span
-                    className={`dash-status-badge ${String(profile.status_akun).toLowerCase() === "aktif" ? "ok" : "danger"}`}
-                      >
-                        {profile.status_akun}
-                      </span>
+                      <div className="settings-profile-info">
+                        {isEditingProfile ? (
+                          <input
+                            id="settings-edit-name"
+                            type="text"
+                            className="settings-edit-name"
+                            value={editForm.nama_lengkap}
+                            onChange={handleEditFieldChange("nama_lengkap")}
+                            autoComplete="name"
+                            required
+                          />
+                        ) : (
+                          <p className="settings-profile-name">{profile.nama_lengkap}</p>
+                        )}
+                        <p className="settings-profile-sub">{profile.email}</p>
+                      </div>
                     </div>
 
                     <div className="settings-profile-detail-list">
@@ -3591,28 +3639,36 @@ export default function DriverDashboard({
                       </div>
                       <div className="settings-profile-detail-item">
                         <span className="settings-menu-label">Email</span>
+                        {isEditingProfile ? (
+                          <input id="settings-edit-email" type="email" className="profile-edit-field" value={editForm.email} onChange={handleEditFieldChange("email")} autoComplete="email" required />
+                        ) : (
                         <span className="settings-profile-detail-value">
                           {profile.email}{" "}
                           {profile.email_verified
                             ? "✓"
                             : "(belum diverifikasi)"}
                         </span>
+                        )}
                       </div>
                       <div className="settings-profile-detail-item">
                         <span className="settings-menu-label">
                           Nomor Telepon
                         </span>
-                        <span className="settings-profile-detail-value">
-                          {profile.nomor_telepon ?? "-"}
-                        </span>
+                        {isEditingProfile ? (
+                          <input id="settings-edit-phone" type="tel" inputMode="numeric" className="profile-edit-field" value={editForm.nomor_telepon} onChange={handleEditFieldChange("nomor_telepon")} maxLength={PHONE_MAX_DIGITS} pattern={PHONE_PATTERN} title={PHONE_VALIDATION_MESSAGE} autoComplete="tel" />
+                        ) : (
+                          <span className="settings-profile-detail-value">{profile.nomor_telepon ?? "-"}</span>
+                        )}
                       </div>
                       <div className="settings-profile-detail-item">
                         <span className="settings-menu-label">
                           Tanggal Lahir
                         </span>
-                        <span className="settings-profile-detail-value">
-                          {profile.tanggal_lahir ?? "-"}
-                        </span>
+                        {isEditingProfile ? (
+                          <input id="settings-edit-birthdate" type="date" className="profile-edit-field" value={editForm.tanggal_lahir} onChange={handleEditFieldChange("tanggal_lahir")} />
+                        ) : (
+                          <span className="settings-profile-detail-value">{profile.tanggal_lahir ?? "-"}</span>
+                        )}
                       </div>
                       <div className="settings-profile-detail-item">
                         <span className="settings-menu-label">Umur</span>
@@ -3622,20 +3678,30 @@ export default function DriverDashboard({
                       </div>
                       <div className="settings-profile-detail-item">
                         <span className="settings-menu-label">Alamat</span>
-                        <span className="settings-profile-detail-value">
-                          {profile.alamat ?? "-"}
-                        </span>
+                        {isEditingProfile ? (
+                          <textarea id="settings-edit-address" className="profile-edit-field" rows={3} value={editForm.alamat} onChange={handleEditFieldChange("alamat")} />
+                        ) : (
+                          <span className="settings-profile-detail-value">{profile.alamat ?? "-"}</span>
+                        )}
                       </div>
                     </div>
 
-                    <button
-                      type="button"
-                      className="settings-pin-submit"
-                      onClick={openProfileEditor}
-                    >
-                      Edit Profil
-                    </button>
-                  </div>
+                    {editError && (
+                      <p className="settings-pin-error" role="alert">{editError}</p>
+                    )}
+                    {isEditingProfile ? (
+                      <div className="profile-form-actions">
+                        <button type="button" className="profile-secondary-btn" onClick={cancelEditProfile} disabled={editSubmitting}>Batal</button>
+                        <button type="submit" className="settings-pin-submit" disabled={editSubmitting}>
+                          {editSubmitting ? "Menyimpan..." : "Simpan Perubahan"}
+                        </button>
+                      </div>
+                    ) : (
+                      <button type="button" className="settings-pin-submit" onClick={openProfileEditor}>
+                        Edit Profil
+                      </button>
+                    )}
+                  </form>
                 )}
               </div>
             )}

@@ -741,7 +741,7 @@ export default function NotificationsBell({ toastOnNew = false, pollIntervalMs =
                                                     <span className="notifbell-item-message">{item.pesan}</span>
                                                     <span className="notifbell-item-meta">
                                                         <span className={`notifbell-type-pill tone-${meta.tone}`}>{meta.label}</span>
-                                                        <span title={item.created_at}>{formatNotificationTime(item.created_at)}</span>
+                                                        <span className="notifbell-item-date" title={item.created_at}>{formatNotificationTime(item.created_at)}</span>
                                                     </span>
                                                 </span>
                                                 <span className="notifbell-item-action" aria-hidden="true">

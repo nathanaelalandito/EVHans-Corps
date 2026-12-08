@@ -18,11 +18,15 @@ export default function OperatorSettingsModal({ user, onClose, refreshInterval, 
     const [loadingProfile, setLoadingProfile] = useState(true);
     const [saving, setSaving] = useState(false);
     const [notice, setNotice] = useState('');
+    const [noticeTone, setNoticeTone] = useState('success');
     const assignment = profile?.assignment;
     const operatorStatus = profile?.user?.status_akun === 'Aktif'
         ? (assignment?.id_location ? 'Bertugas' : 'Belum ditugaskan')
         : (profile?.user?.status_akun || 'Tidak diketahui');
     const isPhoneChanged = normalizePhone(form.nomor_telepon) !== normalizePhone(profile?.profile?.nomor_telepon || '');
+
+    /** Menampilkan pesan dengan nada sesuai hasil aksi: hijau untuk sukses, merah untuk gagal. */
+    const showNotice = (message, tone = 'success') => { setNoticeTone(tone); setNotice(message); };
 
     useEffect(() => {
         let mounted = true;
@@ -37,7 +41,7 @@ export default function OperatorSettingsModal({ user, onClose, refreshInterval, 
                 alamat: result?.profile?.alamat || '',
             });
         }).catch(() => {
-            if (mounted) setNotice('Data profil akun gagal dimuat. Tutup lalu buka kembali pengaturan untuk mencoba lagi.');
+            if (mounted) showNotice('Data profil akun gagal dimuat. Tutup lalu buka kembali pengaturan untuk mencoba lagi.', 'error');
         }).finally(() => {
             if (mounted) setLoadingProfile(false);
         });
@@ -52,8 +56,8 @@ export default function OperatorSettingsModal({ user, onClose, refreshInterval, 
             const nextUser = { ...(profile?.user || user || {}), email: form.email, profile: nextProfile };
             setProfile(previous => ({ ...(previous || {}), user: nextUser, profile: nextProfile }));
             updateStoredUser(nextUser);
-            setNotice(data.message);
-        } catch (error) { setNotice(error.response?.data?.message || 'Informasi akun tidak dapat disimpan.'); }
+            showNotice(data.message);
+        } catch (error) { showNotice(error.response?.data?.message || 'Informasi akun tidak dapat disimpan.', 'error'); }
         finally { setSaving(false); }
     };
 
@@ -75,7 +79,7 @@ export default function OperatorSettingsModal({ user, onClose, refreshInterval, 
                         <LoadingButton type="submit" className="os-save" loading={saving} loadingText="Menyimpan…">Simpan perubahan</LoadingButton>
                     </>
                 )}
-                {!loadingProfile && notice && <span className="os-notice" role="status">{notice}</span>}
+                {!loadingProfile && notice && <span className={`os-notice${noticeTone === 'error' ? ' os-notice-error' : ''}`} role={noticeTone === 'error' ? 'alert' : 'status'}>{notice}</span>}
             </form>
             <div className="os-section"><h3><FaBuilding />Lokasi kerja</h3><OperatorStationPicker onStationChange={onStationChange} /><span>{assignment?.alamat || 'Lokasi kerja belum ditetapkan oleh admin.'}</span></div>
             <div className="os-section os-preference"><div><h3>Pembaruan otomatis</h3><span>Sinkronisasi data untuk halaman yang sedang dibuka.</span></div><select value={refreshInterval} onChange={event => onRefreshIntervalChange(Number(event.target.value))}><option value={15}>15 detik</option><option value={30}>30 detik</option><option value={60}>1 menit</option></select></div>
