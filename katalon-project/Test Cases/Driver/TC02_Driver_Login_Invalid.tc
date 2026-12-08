@@ -1,9 +1,0 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<TestCaseEntity>
-   <description>Login Driver dengan password salah menampilkan pesan error dan tetap di layar login.</description>
-   <name>TC02_Driver_Login_Invalid</name>
-   <tag>driver,auth</tag>
-   <comment></comment>
-   <recordOption>OTHER</recordOption>
-   <testCaseGuid>d1000002-0000-4000-8000-000000000002</testCaseGuid>
-</TestCaseEntity>

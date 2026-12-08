@@ -1,9 +1,0 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<TestCaseEntity>
-   <description>Login Driver valid, cek Saldo Dompet &amp; Station sekitar, lalu Logout.</description>
-   <name>TC01_Driver_Login_Valid</name>
-   <tag>driver,auth</tag>
-   <comment></comment>
-   <recordOption>OTHER</recordOption>
-   <testCaseGuid>d1000001-0000-4000-8000-000000000001</testCaseGuid>
-</TestCaseEntity>

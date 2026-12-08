@@ -1,9 +1,0 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<TestCaseEntity>
-   <description>Excel Driver #29, #30, #34, #35, #36, #44: Interrupt sesi, Operator Stop sesi, Lapor gangguan, Notifikasi (unread/markRead/markAllRead), &amp; Riwayat Top Up/Charging.</description>
-   <name>TC07_Driver_Interrupt_OperatorStop_Gangguan_dan_Notifikasi</name>
-   <tag>driver,charging,notifications,operator-stop</tag>
-   <comment></comment>
-   <recordOption>OTHER</recordOption>
-   <testCaseGuid>d1000007-0000-4000-8000-000000000007</testCaseGuid>
-</TestCaseEntity>

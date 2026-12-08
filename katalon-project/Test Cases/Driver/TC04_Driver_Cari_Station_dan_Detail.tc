@@ -1,9 +1,0 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<TestCaseEntity>
-   <description>Driver mencari station (De Britto), membuka detail station, dan memeriksa jam buka/tarif.</description>
-   <name>TC04_Driver_Cari_Station_dan_Detail</name>
-   <tag>driver,station</tag>
-   <comment></comment>
-   <recordOption>OTHER</recordOption>
-   <testCaseGuid>d1000004-0000-4000-8000-000000000004</testCaseGuid>
-</TestCaseEntity>

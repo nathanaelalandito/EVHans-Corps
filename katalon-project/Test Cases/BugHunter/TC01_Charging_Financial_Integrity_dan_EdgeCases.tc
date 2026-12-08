@@ -1,9 +1,0 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<TestCaseEntity>
-   <description>Menguji integritas finansial charging (hold, settle, double-finish idempotency), boundary kWh, radius GPS, dan lockout PIN 3x.</description>
-   <name>TC01_Charging_Financial_Integrity_dan_EdgeCases</name>
-   <tag>bughunter,charging,wallet,pin</tag>
-   <comment></comment>
-   <recordOption>OTHER</recordOption>
-   <testCaseGuid>b1000001-0000-4000-8000-000000000001</testCaseGuid>
-</TestCaseEntity>

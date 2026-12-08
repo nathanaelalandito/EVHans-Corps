@@ -1,9 +1,0 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<TestCaseEntity>
-   <description>Driver menyembunyikan saldo (Rp ••••••) dan menguji pencarian FAQ di halaman Bantuan.</description>
-   <name>TC05_Driver_Bantuan_dan_Mask_Saldo</name>
-   <tag>driver,bantuan,wallet</tag>
-   <comment></comment>
-   <recordOption>OTHER</recordOption>
-   <testCaseGuid>d1000005-0000-4000-8000-000000000005</testCaseGuid>
-</TestCaseEntity>

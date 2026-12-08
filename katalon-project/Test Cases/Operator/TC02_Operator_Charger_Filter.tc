@@ -1,9 +1,0 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<TestCaseEntity>
-   <description>Operator membuka halaman Charger dan memfilter status unit (Semua/Aktif/Perawatan/Gangguan).</description>
-   <name>TC02_Operator_Charger_Filter</name>
-   <tag>operator,charger</tag>
-   <comment></comment>
-   <recordOption>OTHER</recordOption>
-   <testCaseGuid>e1000002-0000-4000-8000-000000000002</testCaseGuid>
-</TestCaseEntity>

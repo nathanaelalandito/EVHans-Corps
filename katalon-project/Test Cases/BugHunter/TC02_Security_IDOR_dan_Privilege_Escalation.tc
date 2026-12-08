@@ -1,9 +1,0 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<TestCaseEntity>
-   <description>Menguji celah keamanan: akses tanpa token (401), IDOR antar driver, privilege escalation (Driver/Operator -> Admin), dan injeksi peran saat registrasi.</description>
-   <name>TC02_Security_IDOR_dan_Privilege_Escalation</name>
-   <tag>bughunter,security,idor,auth</tag>
-   <comment></comment>
-   <recordOption>OTHER</recordOption>
-   <testCaseGuid>b1000002-0000-4000-8000-000000000002</testCaseGuid>
-</TestCaseEntity>

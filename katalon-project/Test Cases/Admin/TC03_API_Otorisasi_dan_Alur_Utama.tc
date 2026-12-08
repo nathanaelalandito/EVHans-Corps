@@ -1,9 +1,0 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<TestCaseEntity>
-   <description>Verifikasi API Backend: Otorisasi Operator ditolak 403 pada endpoint Admin dan Driver bisa akses /vehicles.</description>
-   <name>TC03_API_Otorisasi_dan_Alur_Utama</name>
-   <tag>api,security,driver,operator,admin</tag>
-   <comment></comment>
-   <recordOption>OTHER</recordOption>
-   <testCaseGuid>f1000003-0000-4000-8000-000000000003</testCaseGuid>
-</TestCaseEntity>

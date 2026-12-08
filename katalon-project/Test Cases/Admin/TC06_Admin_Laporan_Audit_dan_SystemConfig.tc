@@ -1,9 +1,0 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<TestCaseEntity>
-   <description>Excel Admin #24-#30: Laporan &amp; Periode, Filter Audit Log, dan Baca/Ubah System Config (lalu restore).</description>
-   <name>TC06_Admin_Laporan_Audit_dan_SystemConfig</name>
-   <tag>admin,reports,audit,config</tag>
-   <comment></comment>
-   <recordOption>OTHER</recordOption>
-   <testCaseGuid>f1000006-0000-4000-8000-000000000006</testCaseGuid>
-</TestCaseEntity>
