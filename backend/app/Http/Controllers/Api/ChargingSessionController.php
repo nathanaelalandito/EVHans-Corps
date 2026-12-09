@@ -599,9 +599,10 @@ class ChargingSessionController extends Controller
             $wallet->saldo_hold = max(0, (int) $wallet->saldo_hold - $hold);
             $wallet->save();
 
-            // Port kembali tersedia; kalau gagal, tandai rusak supaya operator memeriksanya.
+            // Port kembali tersedia; status teknis (Maintenance/Gangguan) ditetapkan
+            // oleh Operator melalui validasi, bukan langsung saat driver melaporkan.
             if ($port) {
-                $port->status_port = $finalStatus === 'Gagal' ? 'Out of Order' : Port::AVAILABLE;
+                $port->status_port = Port::AVAILABLE;
                 $port->save();
             }
 

@@ -61,6 +61,7 @@ import { getActiveSession, getChargingSettings } from "./api/charging";
 import {
   finishChargingSession,
   getActiveChargingSession,
+  getChargingInvoice,
   interruptChargingSession,
   pauseChargingSession,
   resumeChargingSession,
@@ -123,9 +124,9 @@ function getGreeting() {
   return "Selamat malam";
 }
 
-/** Station tutup (di luar jam operasional atau Tutup Sementara) tidak boleh memulai charging. */
+/** Station tutup (di luar jam operasional atau Tutup Sementara atau Nonaktif) tidak boleh memulai charging. */
 function isStationClosed(station) {
-  return station?.is_open === false || station?.status === "Tutup Sementara";
+  return station?.is_open === false || station?.status === "Tutup Sementara" || station?.status === "Nonaktif";
 }
 
 /** Membentuk label ketersediaan station dari status dan jumlah port bebas. */
@@ -1162,14 +1163,29 @@ export default function DriverDashboard({
           if (!session) {
             setMalfunctionNotice("");
             simulatedFailureRef.current = null;
+            const endedSessionId = activeSessionId;
             setActiveSession(null);
             setShowSessionStatus(false);
             reloadStations();
             fetchWallet();
             fetchTransactionHistory();
-            setSessionNotice(
-              "Sesi charging sudah berakhir. Saldo dan riwayat transaksi diperbarui.",
-            );
+            // Ambil invoice akhir untuk ditampilkan di dashboard setelah sesi selesai.
+            if (endedSessionId) {
+              getChargingInvoice(endedSessionId)
+                .then((inv) => {
+                  if (cancelled) return;
+                  setInvoice(inv);
+                  setSessionNotice(
+                    "Sesi charging selesai. Invoice digital berhasil diterbitkan.",
+                  );
+                })
+                .catch(() => {
+                  if (cancelled) return;
+                  setSessionNotice("Sesi charging selesai.");
+                });
+            } else {
+              setSessionNotice("Sesi charging selesai.");
+            }
             return;
           }
 
@@ -1342,6 +1358,7 @@ export default function DriverDashboard({
       const finishedInvoice = await finishChargingSession(
         activeSession.id_session,
       );
+      setView("home");
       setSessionStoppedNotice(true);
       try {
         await afterSessionSettled(finishedInvoice);
@@ -1383,6 +1400,7 @@ export default function DriverDashboard({
       setShowInterruptModal(false);
       setInterruptReason("");
       setInterruptPreset("");
+      setView("home");
       afterSessionSettled(interruptedInvoice)
         .then(() => {
           setMalfunctionNotice("");
@@ -2197,25 +2215,10 @@ export default function DriverDashboard({
                     <button
                       type="button"
                       className="interrupt-btn-secondary"
-                      onClick={async () => {
-                        if (stoppingSession) return;
-                        if (activeSession?.id_session) {
-                          try {
-                            await resumeChargingSession(activeSession.id_session);
-                          } catch {
-                            // ignore
-                          }
-                        }
+                      onClick={() => {
                         setShowInterruptModal(false);
                         setInterruptReason("");
-                        if (activeSession?.id_session) {
-                          try {
-                            const refreshed = await getActiveChargingSession();
-                            if (refreshed) setActiveSession(refreshed);
-                          } catch {
-                            // ignore
-                          }
-                        }
+                        setInterruptPreset("");
                       }}
                       disabled={stoppingSession}
                     >

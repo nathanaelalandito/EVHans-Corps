@@ -2,8 +2,8 @@
 
 return [
     // Jarak maksimum (meter) driver dari station agar boleh memulai sesi charging.
-    // Radius default yang disepakati untuk prototipe: 1 km.
-    'arrival_radius_m' => (int) env('CHARGING_ARRIVAL_RADIUS_M', 1000),
+    // Radius yang disepakati: 500 meter.
+    'arrival_radius_m' => (int) env('CHARGING_ARRIVAL_RADIUS_M', 500),
     'arrival_max_accuracy_m' => (int) env('CHARGING_ARRIVAL_MAX_ACCURACY_M', 150),
     'arrival_location_max_age_seconds' => (int) env('CHARGING_ARRIVAL_LOCATION_MAX_AGE_SECONDS', 30),
 
