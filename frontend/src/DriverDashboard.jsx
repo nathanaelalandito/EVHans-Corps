@@ -216,6 +216,7 @@ export default function DriverDashboard({
 
   const [rawStations, setRawStations] = useState([]);
   const [stationsError, setStationsError] = useState("");
+  const [serverDown, setServerDown] = useState(false);
   const [stationsLoading, setStationsLoading] = useState(true);
   const [detailStationId, setDetailStationId] = useState(null);
   const [showStartCharging, setShowStartCharging] = useState(false);
@@ -763,13 +764,24 @@ export default function DriverDashboard({
           if (!cancelled) {
             setRawStations(list);
             setStationsError("");
+            setServerDown(false);
           }
         })
         .catch((err) => {
-          if (!cancelled)
+          if (!cancelled) {
+            setStationsLoading(false);
+            // Server tidak terjangkau (tidak ada response HTTP): tampilkan notifikasi khusus.
+            if (!err.response) {
+              setServerDown(true);
+              setStationsError("");
+              setRawStations([]);
+              return;
+            }
+            setServerDown(false);
             setStationsError(
               extractErrorMessage(err, "Daftar station tidak dapat dimuat."),
             );
+          }
         })
         .finally(() => {
           if (!cancelled) setStationsLoading(false);
@@ -792,10 +804,18 @@ export default function DriverDashboard({
   const reloadStations = async () => {
     setStationsLoading(true);
     setStationsError("");
+    setServerDown(false);
     try {
       const list = await getStations();
       setRawStations(list);
     } catch (err) {
+      if (!err.response) {
+        setServerDown(true);
+        setStationsError("");
+        setRawStations([]);
+        return;
+      }
+      setServerDown(false);
       setStationsError(
         extractErrorMessage(err, "Daftar station tidak dapat dimuat."),
       );
@@ -1885,6 +1905,15 @@ export default function DriverDashboard({
           </div>
         </header>
 
+        {serverDown && (
+          <div className="home-server-down" role="alert">
+            <span>Layanan sedang tidak tersedia. Coba lagi beberapa saat.</span>
+            <button type="button" className="home-server-retry" onClick={reloadStations}>
+              Coba lagi
+            </button>
+          </div>
+        )}
+
         <main className="home-content">
           {sessionNotice && !activeSession && (
             <div className="home-inline-error home-session-notice" role="status">
@@ -2306,7 +2335,7 @@ export default function DriverDashboard({
                 )}
               </div>
             </div>
-            {stationsError && (
+            {stationsError && !serverDown && (
               <div className="home-inline-error" role="alert">
                 <span>{stationsError}</span>
                 <button className="dash-link-btn" onClick={reloadStations}>
@@ -2944,6 +2973,11 @@ export default function DriverDashboard({
                     <FiFilter aria-hidden="true" /> Filter
                     {activeStationFilterCount > 0 && <span className="mapdash-filter-count">{activeStationFilterCount}</span>}
                   </button>
+                  {(activeStationFilterCount > 0 || stationKeyword.trim()) && (
+                    <button type="button" className="mapdash-clear-filters" onClick={clearStationFilters}>
+                      Hapus pencarian dan filter
+                    </button>
+                  )}
                 </div>
                 <label className="mapdash-connector-select">
                   <span>Jenis konektor</span>
@@ -2956,7 +2990,6 @@ export default function DriverDashboard({
                     <label>Ketersediaan<select value={availabilityFilter} onChange={(event) => setAvailabilityFilter(event.target.value)}><option value="all">Semua status</option><option value="available">Ada port tersedia</option><option value="full">Penuh</option></select></label>
                     <label>Daya minimum (kW)<input type="number" min="0" step="10" inputMode="numeric" value={minimumPowerFilter === "all" ? "" : minimumPowerFilter} onChange={(event) => setMinimumPowerFilter(event.target.value || "all")} placeholder="Tanpa batas" /></label>
                     <label>Tarif maksimum (Rp/kWh)<input type="number" min="0" step="100" inputMode="numeric" value={maximumPriceFilter === "all" ? "" : maximumPriceFilter} onChange={(event) => setMaximumPriceFilter(event.target.value || "all")} placeholder="Tanpa batas" /></label>
-                    {(activeStationFilterCount > 0 || stationKeyword.trim()) && <button type="button" className="mapdash-clear-filters" onClick={clearStationFilters}>Hapus pencarian dan filter</button>}
                   </div>
                 )}
                 {locationStatus !== "live" && (
@@ -2998,6 +3031,11 @@ export default function DriverDashboard({
                                 .join(" / ")}
                             </span>
                             <span>{formatRupiah(s.tarif_per_kwh)}/kWh</span>
+                            {s.daya_kw_max != null && (
+                              <span>
+                                <FiZap aria-hidden="true" /> {s.daya_kw_max} kW
+                              </span>
+                            )}
                           </div>
                         </div>
                         <div className="dash-station-side">

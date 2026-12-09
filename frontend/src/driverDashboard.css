@@ -4573,6 +4573,40 @@
     font-size: 13px;
 }
 
+.home-server-down {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 16px;
+    margin: 16px;
+    border: 1px solid #edc7cc;
+    border-radius: var(--ev-radius-md);
+    background: var(--ev-danger-soft);
+    color: var(--ev-danger);
+    font-size: 14px;
+    font-weight: 600;
+    text-align: center;
+}
+
+.home-server-retry {
+    min-height: 44px;
+    border: 0;
+    border-radius: var(--ev-radius-sm);
+    background: var(--ev-danger);
+    color: #fff;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 0 16px;
+    cursor: pointer;
+}
+
+.home-server-retry:hover {
+    background: #a8333a;
+}
+
 .home-history-section .transaction-list {
     overflow: hidden;
     border-top: 1px solid #e1e8e3;

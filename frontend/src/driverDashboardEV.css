@@ -1118,10 +1118,45 @@
   cursor: pointer;
 }
 
+.home-server-down {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 16px;
+  margin: 16px;
+  border: 1px solid #edc7cc;
+  border-radius: var(--ev-radius-md);
+  background: var(--ev-danger-soft);
+  color: var(--ev-danger);
+  font-size: 14px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.home-server-retry {
+  min-height: 44px;
+  border: 0;
+  border-radius: var(--ev-radius-sm);
+  background: var(--ev-danger);
+  color: #fff;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 0 16px;
+  cursor: pointer;
+}
+
+.home-server-retry:hover {
+  background: var(--ev-danger-hover, #a8333a);
+}
+
 .mapdash-filter-toggle:focus-visible,
 .mapdash-clear-filters:focus-visible,
 .mapdash-location-inline button:focus-visible,
-.home-location-retry:focus-visible { outline: 2px solid var(--ev-primary); outline-offset: 2px; }
+.home-location-retry:focus-visible,
+.home-server-retry:focus-visible { outline: 2px solid var(--ev-primary); outline-offset: 2px; }
 
 @media (min-width: 700px) {
   .mapdash-advanced-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
