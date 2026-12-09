@@ -63,6 +63,7 @@ export default function StartCharging({ station, vehicle, requireArrival = true,
     const [pin, setPin] = useState('');
     const [showPinReset, setShowPinReset] = useState(false);
     const [pinResetNotice, setPinResetNotice] = useState('');
+    const [locationPayload, setLocationPayload] = useState(null);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState('');
     const [session, setSession] = useState(null);
@@ -183,6 +184,7 @@ export default function StartCharging({ station, vehicle, requireArrival = true,
         setError('');
         try {
             const location = await getLocationPayload();
+            setLocationPayload(location);
             const result = await prepareCharging({
                 id_port: activePortId, // Menggunakan id_port
                 id_vehicle: vehicle.id_vehicle,
@@ -228,7 +230,9 @@ export default function StartCharging({ station, vehicle, requireArrival = true,
         setBusy(true);
         setError('');
         try {
-            const location = await getLocationPayload();
+            // Gunakan lokasi yang sudah diambil di tahap sebelumnya agar tidak
+            // meminta GPS lagi saat memasukkan PIN (hindari timeout berulang).
+            const location = locationPayload ?? (await getLocationPayload());
             const started = await startCharging({
                 id_port: activePortId,
                 id_vehicle: vehicle.id_vehicle,
