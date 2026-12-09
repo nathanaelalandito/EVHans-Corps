@@ -164,7 +164,7 @@ export default function StartCharging({ station, vehicle, requireArrival = true,
                             ? 'Pengambilan lokasi terlalu lama. Coba lagi.'
                             : 'Lokasi perangkat belum tersedia. Coba lagi di area terbuka.',
                 )),
-                { enableHighAccuracy: true, maximumAge: 0, timeout: 15000 },
+                { enableHighAccuracy: false, maximumAge: 0, timeout: 15000 },
             );
         });
     };
