@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import './registrasi.css';
 import { login } from './api/auth';
 import LoadingButton from './components/LoadingButton';
@@ -8,6 +8,16 @@ export default function Login({ onBackToWelcome, onLoginSuccess }) {
     const [errors, setErrors] = useState({});
     const [loading, setLoading] = useState(false);
     const [serverMessage, setServerMessage] = useState('');
+    const [lockoutSeconds, setLockoutSeconds] = useState(0);
+
+    /** Hitung mundur waktu tunggu saat terkena rate limit (lockout). */
+    useEffect(() => {
+        if (lockoutSeconds <= 0) return;
+        const timer = window.setInterval(() => {
+            setLockoutSeconds((prev) => (prev > 1 ? prev - 1 : 0));
+        }, 1000);
+        return () => window.clearInterval(timer);
+    }, [lockoutSeconds]);
 
     const handleChange = (e) => {
         setFormData({ ...formData, [e.target.name]: e.target.value });
@@ -23,12 +33,19 @@ export default function Login({ onBackToWelcome, onLoginSuccess }) {
             const user = await login(formData.email, formData.password);
             onLoginSuccess(user);
         } catch (error) {
-            console.error("DETAIL ERROR ASLI:", error); // Cek ini di F12 -> Console
-        
+            console.error("DETAIL ERROR ASLI:", error);
+
             if (error.response && error.response.status === 422) {
                 setErrors(error.response.data.errors);
+            } else if (error.response && error.response.status === 429) {
+                // Rate limit: tampilkan pesan Indonesia + hitung mundur dari header Retry-After.
+                const retryAfter = error.response?.headers?.['retry-after'];
+                const seconds = retryAfter ? Math.max(0, Number(retryAfter)) : 30;
+                setLockoutSeconds(seconds);
+                setServerMessage(
+                    `Terlalu banyak percobaan masuk. Coba lagi dalam ${seconds} detik.`
+                );
             } else {
-                // Tampilkan pesan error asli dari Laravel jika ada
                 const pesanAsli = error.response?.data?.message || error.message;
                 setServerMessage(`Error: ${pesanAsli}`);
             }
@@ -47,6 +64,11 @@ export default function Login({ onBackToWelcome, onLoginSuccess }) {
                 <p className="subtitle">Masuk untuk mengakses dompet & sesi charging kamu</p>
 
                 {serverMessage && <div className="alert alert-error">{serverMessage}</div>}
+                {lockoutSeconds > 0 && (
+                    <div className="alert alert-error">
+                        Akun sementara terkunci. Coba lagi dalam <strong>{lockoutSeconds} detik</strong>.
+                    </div>
+                )}
 
                 <form onSubmit={handleSubmit}>
                     <div className="form-group">
@@ -59,8 +81,11 @@ export default function Login({ onBackToWelcome, onLoginSuccess }) {
                             onChange={handleChange}
                             required
                             placeholder="nama@email.com"
+                            disabled={lockoutSeconds > 0}
+                            aria-invalid={Boolean(errors.email)}
+                            aria-describedby={errors.email ? 'login-email-error' : undefined}
                         />
-                        {errors.email && <span className="error-text">{errors.email[0]}</span>}
+                        {errors.email && <span id="login-email-error" className="error-text">{errors.email[0]}</span>}
                     </div>
 
                     <div className="form-group">
@@ -73,8 +98,11 @@ export default function Login({ onBackToWelcome, onLoginSuccess }) {
                             onChange={handleChange}
                             required
                             placeholder="Password akun kamu"
+                            disabled={lockoutSeconds > 0}
+                            aria-invalid={Boolean(errors.password)}
+                            aria-describedby={errors.password ? 'login-password-error' : undefined}
                         />
-                        {errors.password && <span className="error-text">{errors.password[0]}</span>}
+                        {errors.password && <span id="login-password-error" className="error-text">{errors.password[0]}</span>}
                     </div>
 
                     <LoadingButton
@@ -82,6 +110,7 @@ export default function Login({ onBackToWelcome, onLoginSuccess }) {
                         loading={loading}
                         loadingText="Memproses..."
                         className="btn-submit"
+                        disabled={lockoutSeconds > 0}
                     >
                         Masuk
                     </LoadingButton>

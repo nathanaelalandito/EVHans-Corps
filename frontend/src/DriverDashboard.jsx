@@ -1741,6 +1741,16 @@ export default function DriverDashboard({
                   >
                     <FiSettings aria-hidden="true" />
                   </button>
+                  {onLogout && (
+                    <button
+                      type="button"
+                      className="home-icon-btn home-logout-btn"
+                      aria-label="Keluar"
+                      onClick={onLogout}
+                    >
+                      <FiLogOut aria-hidden="true" />
+                    </button>
+                  )}
                 </div>
               </div>
               <div className="home-vehicle-panel">

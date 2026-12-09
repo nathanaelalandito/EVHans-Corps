@@ -19,7 +19,15 @@ const ChargerDetail = lazy(() => import('./ChargerDetail'));
 export default function App() {
     const [user, setUser] = useState(getStoredUser);
     const [registrationMessage, setRegistrationMessage] = useState('');
-    
+    const [authExpiredMessage, setAuthExpiredMessage] = useState('');
+
+    // Notifikasi sukses registrasi hilang otomatis setelah 5 detik.
+    useEffect(() => {
+        if (!registrationMessage) return;
+        const timer = window.setTimeout(() => setRegistrationMessage(''), 5000);
+        return () => window.clearTimeout(timer);
+    }, [registrationMessage]);
+
     // 1. STATE UNTUK MENYIMPAN DATA CHARGER YANG DIPILIH
     const [selectedCharger, setSelectedCharger] = useState(null);
     const [resumeChargingContext, setResumeChargingContext] = useState(null);
@@ -42,6 +50,7 @@ export default function App() {
 
     useEffect(() => {
         const handleAuthExpired = () => {
+            setAuthExpiredMessage('Sesi Anda telah kedaluwarsa. Silakan masuk kembali.');
             setUser(null);
             setCurrentPage('welcome');
             setSelectedCharger(null);
@@ -107,6 +116,7 @@ export default function App() {
                     }}
                     onLoginSuccess={handleLoginSuccess}
                     registrationMessage={registrationMessage}
+                    authExpiredMessage={authExpiredMessage}
                 />
             )}
             {currentPage === 'register' && (

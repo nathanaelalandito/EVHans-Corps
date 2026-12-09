@@ -27,6 +27,9 @@ class AuthController extends Controller
         ], [
             'email.unique' => 'Email sudah digunakan.',
             'nomor_telepon.regex' => 'Nomor telepon 8 sampai 15 digit angka.',
+            'password.required' => 'Password wajib diisi.',
+            'password.min' => 'Password minimal 8 karakter.',
+            'password.regex' => 'Password harus mengandung huruf dan angka.',
         ]);
 
         if ($validator->fails()) {

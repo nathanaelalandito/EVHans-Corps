@@ -101,6 +101,15 @@
     color: var(--ev-primary);
 }
 
+.home-logout-btn {
+    color: var(--ev-danger);
+}
+
+.home-logout-btn:hover {
+    background: var(--ev-danger-soft);
+    border-color: var(--ev-danger);
+}
+
 .home-header-summary {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
     gap: var(--ev-space-3);
@@ -1203,6 +1212,15 @@
     justify-content: center;
     position: relative;
     flex-shrink: 0;
+}
+
+.home-logout-btn {
+    color: var(--ev-danger);
+}
+
+.home-logout-btn:hover {
+    background: rgba(193, 61, 69, 0.16);
+    border-color: var(--ev-danger);
 }
 
 .home-icon-btn .mapdash-badge-dot {
@@ -3319,6 +3337,15 @@
     justify-content: center;
     position: relative;
     flex-shrink: 0;
+}
+
+.home-logout-btn {
+    color: var(--ev-danger);
+}
+
+.home-logout-btn:hover {
+    background: rgba(193, 61, 69, 0.16);
+    border-color: var(--ev-danger);
 }
 
 .home-icon-btn .mapdash-badge-dot {

@@ -7,6 +7,7 @@ use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Middleware\HandleCors;
 use Illuminate\Http\Request;
+use Symfony\Component\HttpKernel\Exception\TooManyRequestsException;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -30,4 +31,12 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
+
+        $exceptions->render(function (TooManyRequestsException $e, Request $request) {
+            $retryAfter = $e->headers['Retry-After'] ?? 30;
+
+            return response()->json([
+                'message' => 'Terlalu banyak percobaan masuk. Coba lagi dalam '.$retryAfter.' detik.',
+            ], 429, ['Retry-After' => $retryAfter]);
+        });
     })->create();
