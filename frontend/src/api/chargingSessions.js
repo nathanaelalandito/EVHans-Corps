@@ -1,5 +1,4 @@
 import api from './client';
-import { findOperatorStoppedSessionNotification } from '../utils/notificationPolling';
 
 /** Memeriksa apakah port dan kendaraan memenuhi syarat untuk charging. */
 export async function validateCharger(payload) {
@@ -57,11 +56,6 @@ export async function getChargingInvoice(id) {
 
 /** Mengambil notifikasi khusus jika sesi dihentikan operator. */
 export async function getChargingSessionOperatorStopNotification(id) {
-    const { data } = await api.get('/notifications', { params: { page: 1, per_page: 20 } });
-    const paginator = data?.data ?? {};
-    const notifications = Array.isArray(paginator?.data)
-        ? paginator.data
-        : (Array.isArray(data?.data) ? data.data : []);
-
-    return findOperatorStoppedSessionNotification(notifications, id);
+    const { data } = await api.get(`/notifications/sessions/${id}/operator-stop`);
+    return data?.data ?? null;
 }

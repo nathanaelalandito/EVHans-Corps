@@ -5,6 +5,7 @@ import { findUnseenNotificationIds, hasUnreadCountIncreased } from '../src/utils
 
 const bell = readFileSync(new URL('../src/NotificationsBell.jsx', import.meta.url), 'utf8');
 const client = readFileSync(new URL('../src/api/client.js', import.meta.url), 'utf8');
+const auth = readFileSync(new URL('../src/api/auth.js', import.meta.url), 'utf8');
 const app = readFileSync(new URL('../src/app.jsx', import.meta.url), 'utf8');
 const dashboard = readFileSync(new URL('../src/DriverDashboard.jsx', import.meta.url), 'utf8');
 const opsDashboard = readFileSync(new URL('../src/OpsDashboard.jsx', import.meta.url), 'utf8');
@@ -62,6 +63,16 @@ test('invalid login credentials do not trigger the expired-session flow', () => 
 
   assert.match(responseInterceptor, /requestUrl\?\.endsWith\('\/login'\)/);
   assert.match(responseInterceptor, /status === 401 && authorization && !isLoginRequest/);
+});
+
+test('intentional logout does not emit the expired-session message', () => {
+  const responseInterceptor = client.match(/api\.interceptors\.response\.use\([\s\S]*?\n\);/)?.[0] ?? '';
+  assert.match(responseInterceptor, /!error\.config\?\.suppressAuthExpired/);
+  assert.match(responseInterceptor, /!explicitLogoutInProgress/);
+  assert.match(responseInterceptor, /requestToken === currentToken/);
+  assert.match(client, /export function setExplicitLogoutInProgress\(value\)/);
+  assert.match(auth, /setExplicitLogoutInProgress\(true\)[\s\S]*?setExplicitLogoutInProgress\(false\)/);
+  assert.match(app, /setLogoutMessage\('Anda telah logout dari akun\.'\)/);
 });
 
 test('active charging banner is identified as session status rather than a second bell', () => {

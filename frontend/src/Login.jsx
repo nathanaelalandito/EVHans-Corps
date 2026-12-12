@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import './registrasi.css';
 import { login } from './api/auth';
 import LoadingButton from './components/LoadingButton';
+import { loginEmailError } from './utils/loginEmail';
 
 export default function Login({ onBackToWelcome, onLoginSuccess }) {
     const [formData, setFormData] = useState({ email: '', password: '' });
@@ -33,13 +34,30 @@ export default function Login({ onBackToWelcome, onLoginSuccess }) {
 
     const handleChange = (e) => {
         setFormData({ ...formData, [e.target.name]: e.target.value });
+        if (e.target.name === 'email' && errors.email) {
+            setErrors((previous) => {
+                const remaining = { ...previous };
+                delete remaining.email;
+                return remaining;
+            });
+        }
+    };
+
+    const handleEmailBlur = () => {
+        const emailError = loginEmailError(formData.email);
+        if (emailError) setErrors((previous) => ({ ...previous, email: [emailError] }));
     };
 
     const handleSubmit = async (e) => {
         e.preventDefault();
-        setLoading(true);
         setErrors({});
         setServerMessage('');
+        const emailError = loginEmailError(formData.email);
+        if (emailError) {
+            setErrors({ email: [emailError] });
+            return;
+        }
+        setLoading(true);
 
         try {
             const user = await login(formData.email, formData.password);
@@ -49,14 +67,14 @@ export default function Login({ onBackToWelcome, onLoginSuccess }) {
 
             if (error.response && error.response.status === 422) {
                 setErrors(error.response.data.errors);
+            } else if (error.response && error.response.status === 401) {
+                setErrors({ password: [error.response.data?.message || 'Email atau password salah.'] });
             } else if (error.response && error.response.status === 429) {
                 // Rate limit: tampilkan pesan Indonesia + hitung mundur dari header Retry-After.
                 const retryAfter = error.response?.headers?.['retry-after'];
                 const seconds = retryAfter ? Math.max(0, Number(retryAfter)) : 30;
                 setLockoutSeconds(seconds);
-                setServerMessage(
-                    `Terlalu banyak percobaan masuk. Coba lagi dalam ${seconds} detik.`
-                );
+                setServerMessage('');
             } else {
                 const pesanAsli = error.response?.data?.message || error.message;
                 setServerMessage(`Error: ${pesanAsli}`);
@@ -75,12 +93,12 @@ export default function Login({ onBackToWelcome, onLoginSuccess }) {
                 <h2>Masuk Akun</h2>
                 <p className="subtitle">Masuk untuk mengakses dompet & sesi charging kamu</p>
 
-                {serverMessage && <div className="alert alert-error">{serverMessage}</div>}
-                {lockoutSeconds > 0 && (
+                {lockoutSeconds > 0 ? (
                     <div className="alert alert-error">
-                        Akun sementara terkunci. Coba lagi dalam <strong>{lockoutSeconds} detik</strong>.
+                        Login Terkunci, Tunggu 30 Detik Untuk Dapat Login. Coba lagi dalam{' '}
+                        <strong>{lockoutSeconds} detik</strong>.
                     </div>
-                )}
+                ) : serverMessage && <div className="alert alert-error">{serverMessage}</div>}
 
                 <form onSubmit={handleSubmit}>
                     <div className="form-group">
@@ -91,6 +109,7 @@ export default function Login({ onBackToWelcome, onLoginSuccess }) {
                             autoComplete="email"
                             value={formData.email}
                             onChange={handleChange}
+                            onBlur={handleEmailBlur}
                             required
                             placeholder="nama@email.com"
                             disabled={lockoutSeconds > 0}

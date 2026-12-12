@@ -423,9 +423,9 @@ class ChargingSessionController extends Controller
 
         if ($finalStatus === 'Gagal' && $settled->charger) {
             try {
-                app(NotificationService::class)->notifyChargerIssue(
+                app(NotificationService::class)->notifyChargerIssueReported(
                     $settled->charger,
-                    'Out of Order',
+                    (string) $settled->id_session,
                     $data['alasan'] ?? null,
                     [$reporterId],
                 );

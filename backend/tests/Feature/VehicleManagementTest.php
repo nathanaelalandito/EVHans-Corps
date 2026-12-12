@@ -234,10 +234,10 @@ class VehicleManagementTest extends TestCase
             ->assertOk()
             ->assertJsonPath('message', 'Kendaraan berhasil dihapus.');
 
-        $this->assertDatabaseMissing('vehicle', ['id_vehicle' => $vehicle->id_vehicle]);
+        $this->assertSoftDeleted('vehicle', ['id_vehicle' => $vehicle->id_vehicle]);
     }
 
-    public function test_driver_cannot_delete_vehicle_referenced_by_charging_history(): void
+    public function test_driver_can_delete_vehicle_with_history_while_preserving_charging_records(): void
     {
         $driver = $this->makeDriver('DRV0000000003');
         $vehicle = $this->makeVehicle($driver, 'B7777CC');
@@ -270,11 +270,51 @@ class VehicleManagementTest extends TestCase
         Sanctum::actingAs($driver);
 
         $this->deleteJson("/api/vehicles/{$vehicle->id_vehicle}")
-            ->assertStatus(409)
-            ->assertJsonPath('message', 'Kendaraan tidak dapat dihapus karena masih memiliki riwayat charging.');
+            ->assertOk()
+            ->assertJsonPath('message', 'Kendaraan berhasil dihapus.');
 
-        $this->assertDatabaseHas('vehicle', ['id_vehicle' => $vehicle->id_vehicle]);
+        $this->assertSoftDeleted('vehicle', ['id_vehicle' => $vehicle->id_vehicle]);
         $this->assertDatabaseHas('charging_session', ['id_session' => $session->id_session]);
+        $this->assertSame($vehicle->id_vehicle, $session->fresh()->vehicle->id_vehicle);
+        $this->getJson('/api/vehicles')->assertOk()->assertJsonCount(0, 'data');
+    }
+
+    public function test_driver_cannot_delete_vehicle_while_charging_session_is_active(): void
+    {
+        $driver = $this->makeDriver('DRV0000000004');
+        $vehicle = $this->makeVehicle($driver, 'B7777DD');
+        $location = Location::create([
+            'nama_lokasi' => 'Active Session Station', 'alamat' => 'Jl. Test',
+            'latitude' => -7.8, 'longitude' => 110.36, 'jam_buka' => '00:00',
+            'jam_tutup' => '23:59', 'status_loc' => 'Aktif',
+        ]);
+        $charger = Charger::create([
+            'id_location' => $location->id_location, 'kode_perangkat' => 'ACTIVE-CHG',
+            'merek_model' => 'Test', 'kap_tot_kw' => 50, 'status_mesin' => 'Active',
+        ]);
+        $port = Port::create([
+            'id_charger' => $charger->id_charger, 'nomor_port' => 'Port 1',
+            'tipe_konektor' => 'ccs2', 'tipe_charging' => 'DC', 'daya_maks_kw' => 50,
+            'status_port' => 'Charging',
+        ]);
+        $tariff = Tarif::create([
+            'id_location' => $location->id_location, 'harga_per_kwh' => 2500,
+            'biaya_minimum' => 0, 'biaya_parkir_flat' => 2000,
+            'periode_mulai' => now()->subDay(), 'periode_berakhir' => now()->addYear(),
+        ]);
+        ChargingSession::create([
+            'id_user' => $driver->id_user, 'id_charger' => $charger->id_charger,
+            'id_port' => $port->id_port, 'id_tarif' => $tariff->id_tarif,
+            'id_vehicle' => $vehicle->id_vehicle, 'waktu_mulai' => now()->subMinutes(5),
+            'waktu_selesai' => null, 'total_energi_kwh' => 2, 'status' => 'Berlangsung',
+            'soc_awal' => 20,
+        ]);
+        Sanctum::actingAs($driver);
+
+        $this->deleteJson("/api/vehicles/{$vehicle->id_vehicle}")
+            ->assertStatus(409)
+            ->assertJsonPath('message', 'Kendaraan tidak dapat dihapus selama sesi charging masih berlangsung.');
+        $this->assertDatabaseHas('vehicle', ['id_vehicle' => $vehicle->id_vehicle, 'deleted_at' => null]);
     }
 
     public function test_non_driver_roles_cannot_access_vehicle_endpoints(): void

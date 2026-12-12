@@ -331,7 +331,11 @@
 }
 
 @media print {
-    @page { size: A4; margin: 14mm; }
+    /* Nol margin menyembunyikan header/footer bawaan browser (URL, tanggal, judul tab). */
+    @page { size: A4; margin: 0; }
+
+    body { margin: 0 !important; }
+    #root { display: none !important; }
 
     body * { visibility: hidden !important; }
 
@@ -339,8 +343,10 @@
     .malfunction-modal-backdrop * { visibility: visible !important; }
 
     .malfunction-modal-backdrop {
+        /* Modal dirender langsung di body, jadi alur cetak dimulai dari halaman pertama. */
         position: static !important;
         display: block !important;
+        width: 100% !important;
         padding: 0 !important;
         background: transparent !important;
         backdrop-filter: none !important;
@@ -355,6 +361,7 @@
         border: 0 !important;
         border-radius: 0 !important;
         box-shadow: none !important;
+        padding: 14mm !important;
     }
 
     .malfunction-modal-close,

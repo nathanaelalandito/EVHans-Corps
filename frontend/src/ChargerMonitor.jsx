@@ -49,14 +49,18 @@ export default function ChargerMonitor({ user, onLogout, onNavigateToOpsDash, on
     const [submitting, setSubmitting] = useState(false);
     const [notice, setNotice] = useState('');
     const [noticeTone, setNoticeTone] = useState('success');
+    const [noticeDuration, setNoticeDuration] = useState(4000);
     const [tarif, setTarif] = useState(null);
     const [tarifSchedules, setTarifSchedules] = useState([]);
     const [editingTarifId, setEditingTarifId] = useState(null);
     const [tarifForm, setTarifForm] = useState({ harga_per_kwh: '', biaya_minimum: '', biaya_parkir_flat: '', mode: 'immediate', effective_at: '' });
+    const nowForTariffInput = new Date();
+    nowForTariffInput.setMinutes(nowForTariffInput.getMinutes() - nowForTariffInput.getTimezoneOffset());
+    const minimumTariffScheduleTime = nowForTariffInput.toISOString().slice(0, 16);
     const name = user?.profile?.nama_lengkap || user?.name || user?.email || '';
 
     /** Menampilkan toast dengan nada sesuai hasil aksi: hijau untuk sukses, merah untuk gagal. */
-    const showNotice = (message, tone = 'success') => { setNoticeTone(tone); setNotice(message); };
+    const showNotice = (message, tone = 'success', duration = 4000) => { setNoticeTone(tone); setNoticeDuration(duration); setNotice(message); };
 
     const load = useCallback(async (silent = false) => {
         if (!silent) setLoading(true);
@@ -80,7 +84,7 @@ export default function ChargerMonitor({ user, onLogout, onNavigateToOpsDash, on
     }, []);
     useEffect(() => { const timer = window.setTimeout(() => load(), 0); return () => window.clearTimeout(timer); }, [load]);
     useEffect(() => { const timer = window.setInterval(() => load(true), refreshInterval * 1000); return () => window.clearInterval(timer); }, [load, refreshInterval]);
-    useEffect(() => { if (!notice) return undefined; const timer = window.setTimeout(() => setNotice(''), 4000); return () => window.clearTimeout(timer); }, [notice]);
+    useEffect(() => { if (!notice) return undefined; const timer = window.setTimeout(() => setNotice(''), noticeDuration); return () => window.clearTimeout(timer); }, [notice, noticeDuration]);
 
     const filteredChargers = useMemo(() => chargers.filter(charger => {
         const byStatus = statusFilter === 'ALL' || charger.status_mesin === statusFilter;
@@ -141,7 +145,7 @@ export default function ChargerMonitor({ user, onLogout, onNavigateToOpsDash, on
     /** Memuat jadwal terpilih agar Operator dapat mengubah nilai atau waktunya. */
     const editTariffSchedule = tariff => { const date = new Date(tariff.periode_mulai); date.setMinutes(date.getMinutes() - date.getTimezoneOffset()); setEditingTarifId(tariff.id_tarif); setTarifForm({ harga_per_kwh: String(tariff.harga_per_kwh), biaya_minimum: String(tariff.biaya_minimum), biaya_parkir_flat: String(tariff.biaya_parkir_flat), mode: 'scheduled', effective_at: date.toISOString().slice(0, 16) }); setModal('tarif'); };
     /** Membatalkan jadwal tarif yang belum berlaku. */
-    const cancelTariffSchedule = async id => { setSubmitting(true); try { const response = await api.delete(`/operator/tarif/${id}`); showNotice(response.data.message); await load(true); } catch (err) { showNotice(err.response?.data?.message || 'Jadwal tarif tidak dapat dibatalkan.', 'error'); } finally { setSubmitting(false); } };
+    const cancelTariffSchedule = async id => { setSubmitting(true); try { const response = await api.delete(`/operator/tarif/${id}`); setModal(null); setEditingTarifId(null); await load(true); showNotice(response.data.message || 'Jadwal tarif berhasil dibatalkan.', 'success', 8000); } catch (err) { showNotice(err.response?.data?.message || 'Jadwal tarif tidak dapat dibatalkan.', 'error'); } finally { setSubmitting(false); } };
 
     return <div className="cm-layout-container">
         <header className="cm-header"><div className="cm-header-left"><img className="cm-logo" src={logoECH} alt="EV Charge Hub" /><div><p className="cm-eyebrow">PANEL OPERATOR</p><h2>Kelola charger{ name ? `, ${name.split(' ')[0]}` : ''}</h2></div></div><div className="cm-header-right"><OperatorStationPicker onStationChange={() => load()} /><NotificationsBell toastOnNew /><button className="cm-icon-btn" aria-label="Pengaturan" onClick={() => setModal('settings')}><FaCog /></button></div></header>
@@ -180,7 +184,7 @@ export default function ChargerMonitor({ user, onLogout, onNavigateToOpsDash, on
                     <label>Biaya minimum (opsional, default Rp0)<input type="number" min="0" value={tarifForm.biaya_minimum} onChange={e => setTarifForm({ ...tarifForm, biaya_minimum: e.target.value })} /></label>
                     <label>Biaya parkir flat per sesi (Rp)<input type="number" min="0" value={tarifForm.biaya_parkir_flat} onChange={e => setTarifForm({ ...tarifForm, biaya_parkir_flat: e.target.value })} required /></label>
                     {!editingTarifId && <label>Waktu berlaku<select value={tarifForm.mode} onChange={e => setTarifForm({ ...tarifForm, mode: e.target.value })}><option value="immediate">Langsung</option><option value="scheduled">Terjadwal</option></select></label>}
-                    {tarifForm.mode === 'scheduled' && <label>Mulai berlaku<input type="datetime-local" value={tarifForm.effective_at} onChange={e => setTarifForm({ ...tarifForm, effective_at: e.target.value })} required /></label>}
+                    {tarifForm.mode === 'scheduled' && <label>Mulai berlaku<input type="datetime-local" min={minimumTariffScheduleTime} value={tarifForm.effective_at} onChange={e => setTarifForm({ ...tarifForm, effective_at: e.target.value })} required /><small>Jadwal harus ditetapkan setelah waktu sekarang.</small></label>}
                     <footer><button type="button" className="cm-cancel-btn" onClick={() => { setModal(null); setEditingTarifId(null); }}>Batal</button><LoadingButton className="cm-primary-btn" type="submit" loading={submitting} loadingText="Menyimpan…">{editingTarifId ? 'Simpan jadwal' : 'Simpan tarif'}</LoadingButton></footer>
                 </form>
                 {tarifSchedules.length > 0 && <div className="cm-scheduled-tariffs">

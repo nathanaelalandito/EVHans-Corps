@@ -25,7 +25,12 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('login', function (Request $request) {
             $email = mb_strtolower(trim((string) $request->input('email')));
 
-            return Limit::perMinute(5)->by($email.'|'.$request->ip());
+            return Limit::perSecond(5, 30)
+                ->by($email.'|'.$request->ip())
+                ->after(fn ($response) => $response->getStatusCode() === 401)
+                ->response(fn (Request $request, array $headers) => response()->json([
+                    'message' => 'Login Terkunci, Tunggu 30 Detik Untuk Dapat Login.',
+                ], 429, $headers));
         });
     }
 }

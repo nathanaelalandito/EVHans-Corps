@@ -139,12 +139,37 @@ class ChargerStatusNotificationTest extends TestCase
         $this->activeSession($charger->id_charger, $port->id_port, $tarif->id_tarif, $driver);
 
         Sanctum::actingAs($operator);
-        $this->postJson("/api/operator/charger/{$charger->id_charger}/stop", ['alasan' => 'Maintenance'])->assertOk();
+        $this->postJson("/api/operator/charger/{$charger->id_charger}/stop", ['alasan' => 'Maintenance'])
+            ->assertOk()
+            ->assertJsonPath('message', 'Mesin charger berhasil dihentikan (Offline). Jika ada sesi aktif, biaya aktual diselesaikan dan sisa saldo hold dikembalikan.');
         $this->postJson("/api/operator/charger/{$charger->id_charger}/maintenance", ['alasan' => 'Maintenance'])->assertOk();
 
         $this->assertDatabaseHas('notifikasi', ['id_user' => $admin->id_user, 'tipe' => 'charger_gangguan']);
         $this->assertDatabaseHas('notifikasi', ['id_user' => $operator->id_user, 'tipe' => 'charger_gangguan']);
         $this->assertDatabaseHas('notifikasi', ['id_user' => $driver->id_user, 'tipe' => 'charger_gangguan']);
+    }
+
+    public function test_operator_stopped_session_notification_is_available_directly_to_owning_driver(): void
+    {
+        [$location, $charger, $port, $tarif] = $this->station();
+        $operator = $this->operator('OPS0000000011', $location->id_location);
+        $driver = $this->driver('DRV0000000008');
+        $otherDriver = $this->driver('DRV0000000009');
+        $this->activeSession($charger->id_charger, $port->id_port, $tarif->id_tarif, $driver);
+        $sessionId = $this->sessionId($driver);
+
+        Sanctum::actingAs($operator);
+        $this->postJson("/api/operator/sessions/{$sessionId}/stop", ['alasan' => 'Penghentian operasional.'])->assertOk();
+
+        Sanctum::actingAs($driver);
+        $this->getJson("/api/notifications/sessions/{$sessionId}/operator-stop")
+            ->assertOk()
+            ->assertJsonPath('data.tipe', 'charging_dihentikan_operator')
+            ->assertJsonPath('data.tipe_entitas', 'charging_session')
+            ->assertJsonPath('data.id_entitas', (string) $sessionId);
+
+        Sanctum::actingAs($otherDriver);
+        $this->getJson("/api/notifications/sessions/{$sessionId}/operator-stop")->assertNotFound();
     }
 
     public function test_operator_update_port_notifies(): void
@@ -165,17 +190,21 @@ class ChargerStatusNotificationTest extends TestCase
         $this->assertDatabaseMissing('notifikasi', ['id_user' => $otherOperator->id_user, 'tipe' => 'charger_gangguan']);
     }
 
-    public function test_session_failed_port_out_of_order_notifies_admin_operator(): void
+    public function test_driver_issue_report_keeps_port_available_until_operator_confirms(): void
     {
         [$location, $charger, $port, $tarif] = $this->station();
         $admin = $this->admin('ADM0000000006');
         $operator = $this->operator('OPS0000000010', $location->id_location);
         $driver = $this->driver('DRV0000000007');
+        $siblingPort = Port::create(['id_charger' => $charger->id_charger, 'nomor_port' => 'Port 2', 'tipe_konektor' => 'type2', 'tipe_charging' => 'AC', 'daya_maks_kw' => 22, 'status_port' => 'Available']);
         $this->activeSession($charger->id_charger, $port->id_port, $tarif->id_tarif, $driver);
 
         Sanctum::actingAs($driver);
         $sessionId = $this->sessionId($driver);
         $this->postJson("/api/charging-sessions/{$sessionId}/interrupt", ['status' => 'gagal', 'energi_kwh' => 0, 'alasan' => 'Gangguan'])->assertOk();
+
+        $this->assertSame('Available', $port->fresh()->status_port);
+        $this->assertSame('Active', $charger->fresh()->status_mesin);
 
         $this->assertDatabaseHas('error_log', [
             'id_charger' => $charger->id_charger,
@@ -195,6 +224,13 @@ class ChargerStatusNotificationTest extends TestCase
             'id_user' => $operator->id_user,
             'tipe' => 'charger_gangguan',
         ]);
+        $issueNotification = Notifikasi::where('id_user', $driver->id_user)
+            ->where('tipe', 'charger_gangguan')
+            ->firstOrFail();
+        $this->assertSame('Laporan gangguan menunggu konfirmasi', $issueNotification->judul);
+        $this->assertStringContainsString('menunggu konfirmasi Operator', $issueNotification->pesan);
+        $this->assertStringContainsString('Status perangkat belum diubah', $issueNotification->pesan);
+        $this->assertStringNotContainsString('Out of Order', $issueNotification->pesan);
         $this->getJson('/api/notifications')
             ->assertOk()
             ->assertJsonFragment(['tipe' => 'charging_gagal'])
@@ -212,6 +248,26 @@ class ChargerStatusNotificationTest extends TestCase
                 'nama_pelapor' => $driver->id_user,
                 'status_tanganan' => 'Menunggu',
             ]);
+
+        $reportId = (int) \DB::table('error_log')->where('id_session', $sessionId)->value('id_log');
+        $this->postJson("/api/operator/malfunction/{$charger->id_charger}/{$reportId}/accept", [
+            'alasan' => 'Operator memverifikasi gangguan.',
+        ])->assertOk();
+
+        $this->assertSame('Active', $charger->fresh()->status_mesin);
+        $this->assertSame('Out of Order', $port->fresh()->status_port);
+        $this->assertSame('Available', $siblingPort->fresh()->status_port);
+        $this->assertDatabaseHas('error_log', [
+            'id_log' => $reportId,
+            'status_tanganan' => 'Sedang Ditangani',
+        ]);
+
+        $this->postJson("/api/operator/malfunction/{$charger->id_charger}/{$reportId}/resolve", [
+            'alasan' => 'Port sudah selesai diperbaiki.',
+        ])->assertOk();
+        $this->assertSame('Available', $port->fresh()->status_port);
+        $this->assertSame('Available', $siblingPort->fresh()->status_port);
+        $this->assertSame('Active', $charger->fresh()->status_mesin);
     }
 
     private function sessionId(User $driver): int

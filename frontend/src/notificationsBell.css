@@ -622,6 +622,15 @@
     overflow: hidden;
 }
 
+.notifbell-item-reference {
+    align-self: flex-start;
+    color: var(--ev-primary, #167a55);
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+}
+
 .notifbell-item-meta {
     display: flex;
     align-items: center;

@@ -4,9 +4,10 @@ import './welcome.css';
 import logoECH from './assets/Gemini_Generated_Image_8581rg8581rg8581.jfif.jpeg'; // Sesuaikan lokasi logo kamu
 import { login } from './api/auth';
 import LoadingButton from './components/LoadingButton';
+import { loginEmailError } from './utils/loginEmail';
 
 /** Layar awal yang menyediakan akses ke login dan registrasi pengemudi. */
-export default function Welcome({ onNavigateToRegister, onLoginSuccess, registrationMessage, authExpiredMessage }) {
+export default function Welcome({ onNavigateToRegister, onLoginSuccess, registrationMessage, logoutMessage, authExpiredMessage }) {
     const [formData, setFormData] = useState({ email: '', password: '' });
     const [errors, setErrors] = useState({});
     const [serverMessage, setServerMessage] = useState('');
@@ -38,6 +39,18 @@ export default function Welcome({ onNavigateToRegister, onLoginSuccess, registra
     /** Menyimpan perubahan kredensial pada formulir login awal. */
     const handleChange = (e) => {
         setFormData({ ...formData, [e.target.name]: e.target.value });
+        if (e.target.name === 'email' && errors.email) {
+            setErrors((previous) => {
+                const remaining = { ...previous };
+                delete remaining.email;
+                return remaining;
+            });
+        }
+    };
+
+    const handleEmailBlur = () => {
+        const emailError = loginEmailError(formData.email);
+        if (emailError) setErrors((previous) => ({ ...previous, email: [emailError] }));
     };
 
     /** Mengirim kredensial ke layanan autentikasi dan memproses responsnya. */
@@ -45,6 +58,11 @@ export default function Welcome({ onNavigateToRegister, onLoginSuccess, registra
         e.preventDefault();
         setErrors({});
         setServerMessage('');
+        const emailError = loginEmailError(formData.email);
+        if (emailError) {
+            setErrors({ email: [emailError] });
+            return;
+        }
         setLoading(true);
 
         try {
@@ -53,6 +71,8 @@ export default function Welcome({ onNavigateToRegister, onLoginSuccess, registra
         } catch (error) {
             if (error.response && error.response.status === 422) {
                 setErrors(error.response.data.errors || {});
+            } else if (error.response && error.response.status === 401) {
+                setErrors({ password: [error.response.data?.message || 'Email atau password salah.'] });
             } else if (error.response && error.response.status === 429) {
                 // Rate limit: tampilkan pesan Indonesia + hitung mundur dari header Retry-After.
                 const retryAfter = error.response?.headers?.['retry-after'];
@@ -96,6 +116,7 @@ export default function Welcome({ onNavigateToRegister, onLoginSuccess, registra
                     <p className="auth-subtitle">Gunakan akunmu untuk melanjutkan perjalanan.</p>
 
                     {registrationMessage && <div className="welcome-alert welcome-alert--success" role="status">{registrationMessage}</div>}
+                    {logoutMessage && <div className="welcome-alert welcome-alert--success" role="status">{logoutMessage}</div>}
                     {authExpiredMessage && <div className="welcome-alert welcome-alert--error" role="alert">{authExpiredMessage}</div>}
                     {serverMessage && <div className="welcome-alert" role="alert">{serverMessage}</div>}
                     {lockoutSeconds > 0 && (
@@ -114,6 +135,7 @@ export default function Welcome({ onNavigateToRegister, onLoginSuccess, registra
                             autoComplete="email"
                             value={formData.email}
                             onChange={handleChange}
+                            onBlur={handleEmailBlur}
                             placeholder="nama@email.com"
                             autoComplete="email"
                             required

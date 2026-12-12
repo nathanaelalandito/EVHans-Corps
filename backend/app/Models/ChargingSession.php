@@ -61,7 +61,7 @@ class ChargingSession extends Model
     /** Kendaraan yang diisi pada sesi ini. */
     public function vehicle()
     {
-        return $this->belongsTo(Vehicle::class, 'id_vehicle', 'id_vehicle');
+        return $this->belongsTo(Vehicle::class, 'id_vehicle', 'id_vehicle')->withTrashed();
     }
 
     /** Transaksi pembayaran hasil penyelesaian sesi ini. */

@@ -732,6 +732,8 @@
 .ops-operator-identity span { overflow-wrap: anywhere; }
 .ops-operator-actions { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
 .ops-operator-actions .ops-button-secondary { min-width: 0; padding-inline: 9px; font-size: 11px; }
+.ops-operator-edit-form { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; padding-top: 12px; border-top: 1px solid var(--ops-line); }
+.ops-operator-edit-form .ops-form-actions { grid-column: 1 / -1; }
 .ops-operator-list > .ops-empty-state { grid-column: 1 / -1; }
 .ops-assignment-details { position: relative; }
 .ops-assignment-details summary { min-height: 40px; padding: 0 11px; display: flex; align-items: center; border: 1px solid var(--ops-line); border-radius: 9px; color: var(--ops-primary); font-size: 12px; font-weight: 600; cursor: pointer; list-style: none; }
@@ -748,6 +750,7 @@
 .ops-audit-categories .ops-primary { min-height: 42px; padding-inline: 12px; }
 .ops-audit-categories .ops-primary.active { border-color: var(--ops-primary); background: var(--ops-primary); color: #fff; }
 .ops-audit-search { max-width: 440px; margin-bottom: 4px; }
+.ops-audit-filters .ops-audit-search { max-width: none; margin-bottom: 0; }
 .ops-data-note { margin: 4px 0 12px; color: var(--ops-muted); font-size: 11px; }
 
 .ops-modal-backdrop { position: fixed; inset: 0; z-index: 1000; padding: 20px; display: grid; place-items: center; background: rgba(18,32,25,.38); }

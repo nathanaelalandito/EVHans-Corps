@@ -42,3 +42,4 @@
 .cm-scheduled-tariffs article div{display:flex;gap:8px}
 .cm-scheduled-tariffs button{min-height:40px;padding:0 12px;border:1px solid var(--ev-border);border-radius:var(--ev-radius-sm);background:var(--ev-surface);color:var(--ev-primary);font:inherit;font-weight:700;cursor:pointer}
 @media(max-width:700px){.cm-active-tarif,.cm-active-tarif-empty{margin-right:16px;margin-left:16px}.cm-active-tarif-grid{grid-template-columns:1fr}.cm-scheduled-tariffs{padding:0 16px 16px}.cm-scheduled-tariffs article{align-items:flex-start;flex-direction:column}.cm-scheduled-tariffs article div{width:100%}.cm-scheduled-tariffs button{flex:1}}
+.cm-toast{white-space:pre-line}

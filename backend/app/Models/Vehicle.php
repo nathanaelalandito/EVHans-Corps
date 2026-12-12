@@ -4,11 +4,13 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 /** Model kendaraan pengemudi termasuk konektor dan kapasitas baterainya. */
 class Vehicle extends Model
 {
     use HasFactory;
+    use SoftDeletes;
 
     protected $table = 'vehicle';
 

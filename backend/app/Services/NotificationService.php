@@ -70,24 +70,7 @@ class NotificationService
 
     public function notifyChargerIssue(Charger $charger, string $status, ?string $reason = null, array $driverIds = []): void
     {
-        $recipients = collect();
-
-        $admins = User::where('peran', 'admin')->where('status_akun', 'Aktif')->pluck('id_user');
-        $recipients = $recipients->merge($admins);
-
-        $operatorIds = DB::table('station_operators')
-            ->where('id_location', $charger->id_location)
-            ->pluck('id_user');
-        $recipients = $recipients->merge($operatorIds);
-
-        $activeDriverIds = DB::table('charging_session')
-            ->where('id_charger', $charger->id_charger)
-            ->where('status', 'Berlangsung')
-            ->pluck('id_user');
-        $recipients = $recipients->merge($activeDriverIds);
-        $recipients = $recipients->merge($driverIds);
-
-        foreach ($recipients->unique() as $userId) {
+        foreach ($this->chargerIssueRecipients($charger, $driverIds) as $userId) {
             $this->safeCreate(
                 $userId,
                 'charger_gangguan',
@@ -98,6 +81,46 @@ class NotificationService
                 "charger_issue:{$charger->id_charger}:{$status}:{$userId}"
             );
         }
+    }
+
+    /** Memberi tahu bahwa laporan Driver menunggu konfirmasi Operator tanpa menyatakan charger sudah rusak. */
+    public function notifyChargerIssueReported(Charger $charger, string $sessionId, ?string $reason = null, array $driverIds = []): void
+    {
+        $message = "Laporan gangguan untuk charger {$charger->kode_perangkat} menunggu konfirmasi Operator. Status perangkat belum diubah.";
+        if ($reason) {
+            $message .= " Alasan laporan: {$reason}.";
+        }
+
+        foreach ($this->chargerIssueRecipients($charger, $driverIds) as $userId) {
+            $this->safeCreate(
+                $userId,
+                'charger_gangguan',
+                'Laporan gangguan menunggu konfirmasi',
+                $message,
+                $charger->id_charger,
+                'charger',
+                "charger_issue_report_pending:{$sessionId}:{$userId}"
+            );
+        }
+    }
+
+    /** Mengumpulkan admin, operator station, sesi aktif, dan pelapor untuk notifikasi charger. */
+    private function chargerIssueRecipients(Charger $charger, array $driverIds)
+    {
+        $admins = User::where('peran', 'admin')->where('status_akun', 'Aktif')->pluck('id_user');
+        $operatorIds = DB::table('station_operators')
+            ->where('id_location', $charger->id_location)
+            ->pluck('id_user');
+        $activeDriverIds = DB::table('charging_session')
+            ->where('id_charger', $charger->id_charger)
+            ->where('status', 'Berlangsung')
+            ->pluck('id_user');
+
+        return collect($admins)
+            ->merge($operatorIds)
+            ->merge($activeDriverIds)
+            ->merge($driverIds)
+            ->unique();
     }
 
     private function safeCreate(?string $userId, string $type, string $title, string $message, $entityId, string $entityType, string $dedupKey): void

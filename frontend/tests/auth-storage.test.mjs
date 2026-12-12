@@ -28,12 +28,24 @@ test('login errors and expired-session notices auto-dismiss after five seconds',
   assert.match(app, /if \(!authExpiredMessage\) return undefined;[\s\S]*?setAuthExpiredMessage\(''\), 5000/);
 });
 
+test('invalid email validation is shown below email and wrong credentials below password', () => {
+  for (const source of [login, welcome]) {
+    assert.match(source, /status === 422[\s\S]*?setErrors\(error\.response\.data\.errors/);
+    assert.match(source, /status === 401[\s\S]*?setErrors\(\{ password: \[error\.response\.data\?\.message/);
+    assert.match(source, /errors\.email && <span[\s\S]*?\{errors\.email\[0\]\}/);
+    assert.match(source, /errors\.password && <span[\s\S]*?\{errors\.password\[0\]\}/);
+  }
+});
+
 test('login and logout clear user-scoped storage while retaining hide-balance preference', () => {
   assert.match(auth, /clearUserScopedStorage\(\)/);
   assert.match(auth, /ev_active_vehicle/);
   assert.match(auth, /ev_active_station_id/);
   assert.match(auth, /ev_operator_notifications_seen_/);
-  assert.match(auth, /await api\.post\('\/logout'\)[\s\S]*?clearUserScopedStorage\(\)/);
+  assert.match(auth, /await api\.post\('\/logout', \{\}, \{ suppressAuthExpired: true \}\)[\s\S]*?clearUserScopedStorage\(\)/);
+  assert.match(app, /setLogoutMessage\('Anda telah logout dari akun\.'\)/);
+  assert.match(app, /if \(!logoutMessage\) return undefined;[\s\S]*?setLogoutMessage\(''\), 5000/);
+  assert.match(welcome, /logoutMessage && <div className="welcome-alert welcome-alert--success" role="status">\{logoutMessage\}<\/div>/);
   assert.doesNotMatch(auth, /ev_hide_saldo/);
   assert.match(app, /setSelectedCharger\(null\)/);
   assert.match(app, /setResumeChargingContext\(null\)/);

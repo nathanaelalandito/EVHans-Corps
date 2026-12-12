@@ -10,6 +10,7 @@ use App\Models\Location;
 use App\Models\MetodePembayaran;
 use App\Models\Payment;
 use App\Models\Port;
+use App\Models\StationOperator;
 use App\Models\Tarif;
 use App\Models\Topup;
 use App\Models\User;
@@ -35,6 +36,106 @@ class DriverManagementTest extends TestCase
         ]);
 
         $this->assertSame(480, $session->durasiAktualDetik());
+    }
+
+    public function test_admin_report_transaction_history_is_paginated_and_operator_scope_is_enforced(): void
+    {
+        $driver = $this->makeDriver();
+        $session = $this->makeActiveSession($driver);
+        $stationId = $session->charger()->value('id_location');
+        $admin = $this->makeAdmin();
+        $operator = $this->makeOperator();
+        StationOperator::create(['id_user' => $operator->id_user, 'id_location' => $stationId]);
+        $filters = '?from='.now()->toDateString().'&to='.now()->toDateString().'&per_page=1';
+
+        $this->loginAs($admin);
+        $this->getJson('/api/operations/reports/transactions'.$filters)
+            ->assertOk()
+            ->assertJsonPath('data.total', 1)
+            ->assertJsonPath('data.per_page', 1)
+            ->assertJsonPath('data.data.0.id_payment', Payment::firstOrFail()->id_payment)
+            ->assertJsonPath('data.data.0.station', 'Test Station')
+            ->assertJsonPath('data.data.0.nama_driver', 'Driver Test');
+
+        $this->loginAs($operator);
+        $this->getJson('/api/operations/reports/transactions'.$filters)
+            ->assertOk()
+            ->assertJsonPath('data.total', 1);
+
+        $otherOperator = $this->makeOperator('OPS0000000002');
+        $this->loginAs($otherOperator);
+        $this->getJson('/api/operations/reports/transactions'.$filters)
+            ->assertOk()
+            ->assertJsonPath('data.total', 0);
+        $this->getJson('/api/operations/reports/transactions'.$filters.'&id_location='.$stationId)
+            ->assertForbidden();
+    }
+
+    public function test_report_status_filter_limits_summary_station_rows_and_transaction_history(): void
+    {
+        $admin = $this->makeAdmin();
+        $driver = $this->makeDriver();
+        $session = $this->makeActiveSession($driver);
+        $session->update(['status' => 'Selesai', 'total_energi_kwh' => 6]);
+        Payment::where('id_session', $session->id_session)->update([
+            'status_pembayaran' => 'Sukses',
+            'total_bayar' => 17000,
+            'waktu_pembayaran' => now(),
+        ]);
+        $this->loginAs($admin);
+        $filters = '?from='.now()->toDateString().'&to='.now()->toDateString();
+
+        $this->getJson('/api/operations/reports'.$filters.'&status_sesi=Selesai')
+            ->assertOk()
+            ->assertJsonPath('data.summary.sesi_selesai', 1)
+            ->assertJsonPath('data.summary.pendapatan', 17000)
+            ->assertJsonCount(1, 'data.stations')
+            ->assertJsonPath('data.stations.0.sesi_selesai', 1);
+
+        $this->getJson('/api/operations/reports'.$filters.'&status_sesi=Gagal')
+            ->assertOk()
+            ->assertJsonPath('data.summary.sesi_selesai', 0)
+            ->assertJsonPath('data.summary.pendapatan', 0)
+            ->assertJsonCount(0, 'data.stations');
+
+        $this->getJson('/api/operations/reports/transactions'.$filters.'&status_sesi=Selesai')
+            ->assertOk()
+            ->assertJsonPath('data.total', 1)
+            ->assertJsonPath('data.data.0.status_sesi', 'Selesai');
+        $this->getJson('/api/operations/reports/transactions'.$filters.'&status_sesi=Gagal')
+            ->assertOk()
+            ->assertJsonPath('data.total', 0);
+    }
+
+    public function test_station_report_reconciles_charger_total_port_total_and_available_port_counts_from_database(): void
+    {
+        $admin = $this->makeAdmin();
+        $driver = $this->makeDriver();
+        $session = $this->makeActiveSession($driver);
+        $charger = Charger::findOrFail($session->id_charger);
+        Port::create([
+            'id_charger' => $charger->id_charger,
+            'nomor_port' => 'Port 2',
+            'tipe_konektor' => 'ccs2',
+            'tipe_charging' => 'DC',
+            'daya_maks_kw' => 50,
+            'status_port' => Port::AVAILABLE,
+        ]);
+        Port::create([
+            'id_charger' => $charger->id_charger,
+            'nomor_port' => 'Port 3',
+            'tipe_konektor' => 'ccs2',
+            'tipe_charging' => 'DC',
+            'daya_maks_kw' => 50,
+            'status_port' => 'Maintenance',
+        ]);
+        $this->loginAs($admin);
+
+        $this->getJson('/api/operations/reports?from='.now()->toDateString().'&to='.now()->toDateString())
+            ->assertOk()
+            ->assertJsonPath('data.stations.0.jumlah_charger', 1)
+            ->assertJsonPath('data.stations.0.jumlah_port', 3)
+            ->assertJsonPath('data.stations.0.port_tersedia', 1);
     }
 
     private function loginAs(User $user): void

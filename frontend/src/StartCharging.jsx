@@ -135,7 +135,7 @@ export default function StartCharging({ station, vehicle, initialPortId = null, 
     // Kumpulkan semua port dari seluruh charger di lokasi ini yang sesuai dengan tipe konektor mobil & statusnya Available
     const availablePorts = useMemo(() => {
         const ports = [];
-        if (detail?.chargers) {
+        if (station.can_start && detail?.chargers) {
             detail.chargers.forEach((charger) => {
                 if (charger.ports) {
                     charger.ports.forEach((port) => {
@@ -155,7 +155,7 @@ export default function StartCharging({ station, vehicle, initialPortId = null, 
             });
         }
         return ports;
-    }, [detail, connector]);
+    }, [detail, connector, station.can_start]);
 
     // Kalau hanya ada satu port yang cocok, langsung pilih otomatis sebagai nilai turunan.
     const activePortId = selectedPortId ?? (availablePorts.length === 1 ? availablePorts[0].id_port : null);

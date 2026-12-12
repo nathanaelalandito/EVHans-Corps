@@ -44,7 +44,11 @@ export default function ProfilDriver({ onBack }) {
         </div>
         <div className="detail-item">
           <span className="label">Peran</span>
-          <span className="value">{profil.peran}</span>
+          <span className="value">
+            {profil.peran
+              ? `${profil.peran.charAt(0).toLocaleUpperCase("id-ID")}${profil.peran.slice(1)}`
+              : "-"}
+          </span>
         </div>
         <div className="detail-item">
           <span className="label">Email</span>

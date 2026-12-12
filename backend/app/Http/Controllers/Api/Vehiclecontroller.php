@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\ChargingSession;
 use App\Models\Vehicle;
-use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
@@ -53,25 +52,18 @@ class VehicleController extends Controller
         ]);
     }
 
-    /** Menghapus kendaraan milik pengguna jika tidak sedang dipakai sesi aktif. */
+    /** Mengarsipkan kendaraan tanpa menghapus sesi charging yang masih merujuk padanya. */
     public function destroy(Request $request, string $id): JsonResponse
     {
         $vehicle = $request->user()->vehicles()->findOrFail($id);
 
-        if (ChargingSession::where('id_vehicle', $vehicle->id_vehicle)->exists()) {
+        if (ChargingSession::where('id_vehicle', $vehicle->id_vehicle)->where('status', 'Berlangsung')->exists()) {
             return response()->json([
-                'message' => 'Kendaraan tidak dapat dihapus karena masih memiliki riwayat charging.',
+                'message' => 'Kendaraan tidak dapat dihapus selama sesi charging masih berlangsung.',
             ], 409);
         }
 
-        try {
-            $vehicle->delete();
-        } catch (QueryException $e) {
-            // Kendaraan masih dirujuk data lain (mis. riwayat charging session).
-            return response()->json([
-                'message' => 'Kendaraan tidak dapat dihapus karena masih memiliki riwayat charging.',
-            ], 409);
-        }
+        $vehicle->delete();
 
         return response()->json(['message' => 'Kendaraan berhasil dihapus.']);
     }

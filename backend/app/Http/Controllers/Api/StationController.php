@@ -41,7 +41,6 @@ class StationController extends Controller
                 'tarifs' => fn ($query) => $query->latest('periode_mulai'),
             ])
             ->when($assignedLocationIds !== null, fn ($query) => $query->whereIn('id_location', $assignedLocationIds))
-            ->when($request->user()?->peran === 'driver', fn ($query) => $query->where('status_loc', '!=', 'Nonaktif'))
             ->when($connector, function ($query) use ($connector): void {
                 $cleanConnector = strtolower(str_replace(' ', '', $connector));
                 $query->whereHas('chargers.ports', function ($portQuery) use ($cleanConnector) {

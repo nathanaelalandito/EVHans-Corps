@@ -12,6 +12,12 @@ export async function getOperationsReport(filters) {
     return data.data ?? data;
 }
 
+/** Mengambil daftar transaksi charging terpisah dengan pagination dan filter laporan. */
+export async function getOperationsReportTransactions(filters) {
+    const { data } = await api.get('/operations/reports/transactions', { params: filters });
+    return data.data ?? data;
+}
+
 /** Mengubah informasi atau status station melalui endpoint operasi. */
 export async function updateStation(id, payload) {
     if (payload instanceof FormData) {
@@ -101,6 +107,12 @@ export async function updateOperatorStatus(idUser, statusAkun) {
     return data.data ?? data;
 }
 
+/** Memperbarui nama dan nomor telepon Operator dari panel Admin. */
+export async function updateOperatorProfile(idUser, payload) {
+    const { data } = await api.put(`/operations/operators/${idUser}/profile`, payload);
+    return data.data ?? data;
+}
+
 /** Membuat akun operator baru melalui operasi admin. */
 export async function createOperator(payload) {
     const { data } = await api.post('/operations/operators', payload);
@@ -108,8 +120,8 @@ export async function createOperator(payload) {
 }
 
 /** Mengambil catatan aktivitas penting sistem untuk audit. */
-export async function getAuditLogs() {
-    const { data } = await api.get('/operations/audit-logs');
+export async function getAuditLogs(filters = {}) {
+    const { data } = await api.get('/operations/audit-logs', { params: filters });
     return data.data ?? data;
 }
 

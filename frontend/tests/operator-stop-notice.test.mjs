@@ -4,6 +4,7 @@ import test from 'node:test';
 import { findOperatorStoppedSessionNotification } from '../src/utils/notificationPolling.js';
 
 const dashboard = readFileSync(new URL('../src/DriverDashboard.jsx', import.meta.url), 'utf8');
+const chargerDetail = readFileSync(new URL('../src/ChargerDetail.jsx', import.meta.url), 'utf8');
 
 test('operator stop notification is matched to the ended charging session', () => {
   const notifications = [
@@ -18,6 +19,12 @@ test('operator stop notification is matched to the ended charging session', () =
 
 test('driver session-end notice uses the operator-specific notification when available', () => {
   assert.match(dashboard, /getChargingSessionOperatorStopNotification\(endedSessionId\)/);
-  assert.match(dashboard, /operatorStopNotification\.judul/);
   assert.match(dashboard, /operatorStopNotification\.pesan/);
+  assert.match(dashboard, /setSessionEndNotice\("operator-stopped"\)/);
+  assert.match(dashboard, /Sesi Charging Dihentikan Operator/);
+});
+
+test('operator charger-stop toast uses the backend settlement message', () => {
+  assert.match(chargerDetail, /const stopsCharger=confirmAction\.endpoint===`\/operator\/charger\/\$\{chargerId\}\/stop`/);
+  assert.match(chargerDetail, /setNotice\(stopsCharger\?\(response\.data\?\.message\|\|confirmAction\.success\):confirmAction\.success\)/);
 });

@@ -597,16 +597,24 @@ class OperatorController extends Controller
             return response()->json(['message' => 'Mesin charger tidak ditemukan.'], 404);
         }
 
-        $hasPorts = DB::table('ports')->where('id_charger', $id)->exists();
-        if ($hasPorts) {
-            return response()->json(['message' => 'Tidak dapat menghapus mesin karena masih memiliki port terdaftar. Hapus port terlebih dahulu.'], 400);
-        }
-
         $hasActiveSession = ChargingSession::where('id_charger', $id)
             ->whereIn('status', ChargingSession::AKTIF)
             ->exists();
-        if ($hasActiveSession) {
-            return response()->json(['message' => 'Tidak dapat menghapus mesin karena masih ada sesi charging aktif.'], 409);
+        $hasPorts = DB::table('ports')->where('id_charger', $id)->exists();
+
+        if ($hasActiveSession || $hasPorts) {
+            $messages = [];
+            if ($hasActiveSession) {
+                $messages[] = 'Tidak dapat menghapus charger karena masih ada sesi charging aktif.';
+            }
+            if ($hasPorts) {
+                $messages[] = 'Tidak dapat menghapus charger karena masih ada port yang terhubung. Hapus port terlebih dahulu.';
+            }
+
+            return response()->json([
+                'message' => implode("\n", $messages),
+                'messages' => $messages,
+            ], $hasActiveSession ? 409 : 400);
         }
 
         try {
@@ -1321,9 +1329,6 @@ class OperatorController extends Controller
         ]);
     }
 
-    /**
-     * 2. Menerima malfungsi: Otomatis ubah status mesin menjadi 'Maintenance'
-     */
     /** Mencatat tindakan operator atas laporan gangguan charger. */
     public function handleMalfunctionAction(Request $request, $idCharger, $idLog)
     {
@@ -1351,17 +1356,26 @@ class OperatorController extends Controller
         }
 
         // Settlement sesi dan perubahan status berjalan dalam satu transaksi.
-        DB::transaction(function () use ($request, $assignment, $charger, $errorLog, $idCharger, $idLog, $reason): void {
-            $statusResponse = $this->updateChargerStatus(
-                $request,
-                $idCharger,
-                'Maintenance',
-                'Status unit charger berhasil dialihkan ke mode Maintenance.'
-            );
-            if ($statusResponse->getStatusCode() >= 400) {
-                throw ValidationException::withMessages([
-                    'status' => $statusResponse->getData()->message ?? 'Status charger tidak dapat diperbarui.',
-                ]);
+        $affectedPort = $errorLog->id_session
+            ? ChargingSession::query()->where('id_session', $errorLog->id_session)->where('id_charger', $idCharger)->first()?->port
+            : null;
+        $portStatusBefore = $affectedPort?->status_port;
+
+        DB::transaction(function () use ($request, $assignment, $charger, $errorLog, $affectedPort, $portStatusBefore, $idCharger, $idLog, $reason): void {
+            if ($affectedPort) {
+                $affectedPort->update(['status_port' => 'Out of Order']);
+            } else {
+                $statusResponse = $this->updateChargerStatus(
+                    $request,
+                    $idCharger,
+                    'Maintenance',
+                    'Status unit charger berhasil dialihkan ke mode Maintenance.'
+                );
+                if ($statusResponse->getStatusCode() >= 400) {
+                    throw ValidationException::withMessages([
+                        'status' => $statusResponse->getData()->message ?? 'Status charger tidak dapat diperbarui.',
+                    ]);
+                }
             }
 
             // Perbarui status laporan gangguan dan rekam konteks tindak lanjut.
@@ -1373,17 +1387,19 @@ class OperatorController extends Controller
                 'id_user' => $request->user()->id_user,
                 'id_location' => $assignment->id_location,
                 'aksi' => 'tangani_gangguan_charger',
-                'entitas' => 'charger',
-                'id_entitas' => (string) $idCharger,
-                'data_sebelum' => ['status' => $charger->status_mesin, 'status_laporan' => $errorLog->status_tanganan],
-                'data_sesudah' => ['status' => 'Maintenance', 'status_laporan' => 'Sedang Ditangani'],
+                'entitas' => $affectedPort ? 'port' : 'charger',
+                'id_entitas' => (string) ($affectedPort?->id_port ?? $idCharger),
+                'data_sebelum' => ['status' => $portStatusBefore ?? $charger->status_mesin, 'status_laporan' => $errorLog->status_tanganan],
+                'data_sesudah' => ['status' => $affectedPort ? 'Out of Order' : 'Maintenance', 'status_laporan' => 'Sedang Ditangani'],
                 'alasan' => $reason,
             ]);
         });
 
         return response()->json([
             'status' => 'success',
-            'message' => 'Status unit charger berhasil dialihkan ke mode Maintenance.',
+            'message' => $affectedPort
+                ? 'Port yang dilaporkan berhasil dialihkan ke status Gangguan.'
+                : 'Status unit charger berhasil dialihkan ke mode Maintenance.',
         ]);
     }
 
@@ -1413,20 +1429,37 @@ class OperatorController extends Controller
             return response()->json(['message' => 'Laporan gangguan tidak ditemukan pada station penugasan.'], 404);
         }
 
-        DB::transaction(function () use ($request, $assignment, $errorLog, $idCharger, $idLog, $reason): void {
+        $affectedPort = $errorLog->id_session
+            ? ChargingSession::query()->where('id_session', $errorLog->id_session)->where('id_charger', $idCharger)->first()?->port
+            : null;
+
+        DB::transaction(function () use ($request, $assignment, $errorLog, $affectedPort, $idCharger, $idLog, $reason): void {
             DB::table('error_log')->where('id_log', $idLog)->update([
                 'status_tanganan' => 'Selesai',
                 'updated_at' => now(),
             ]);
 
+            $portStatusBefore = $affectedPort?->status_port;
+            if ($affectedPort && $portStatusBefore === 'Out of Order') {
+                $otherOpenReports = DB::table('error_log')
+                    ->join('charging_session', 'charging_session.id_session', '=', 'error_log.id_session')
+                    ->where('charging_session.id_port', $affectedPort->id_port)
+                    ->where('error_log.id_log', '<>', $idLog)
+                    ->where('error_log.status_tanganan', '<>', 'Selesai')
+                    ->exists();
+                if (! $otherOpenReports) {
+                    $affectedPort->update(['status_port' => 'Available']);
+                }
+            }
+
             AuditLog::create([
                 'id_user' => $request->user()->id_user,
                 'id_location' => $assignment->id_location,
                 'aksi' => 'selesaikan_gangguan_charger',
-                'entitas' => 'charger',
-                'id_entitas' => (string) $idCharger,
-                'data_sebelum' => ['status_laporan' => $errorLog->status_tanganan],
-                'data_sesudah' => ['status_laporan' => 'Selesai'],
+                'entitas' => $affectedPort ? 'port' : 'charger',
+                'id_entitas' => (string) ($affectedPort?->id_port ?? $idCharger),
+                'data_sebelum' => ['status' => $portStatusBefore, 'status_laporan' => $errorLog->status_tanganan],
+                'data_sesudah' => ['status' => $affectedPort?->fresh()->status_port ?? $charger->status_mesin, 'status_laporan' => 'Selesai'],
                 'alasan' => $reason,
             ]);
         });

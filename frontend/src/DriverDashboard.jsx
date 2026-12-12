@@ -69,7 +69,7 @@ import {
 } from "./api/chargingSessions";
 import { getPaymentDetail, getPaymentHistory } from "./api/payments";
 import { createInvoicePdf, invoicePdfName } from "./utils/invoicePdf";
-import { PHONE_MAX_DIGITS, PHONE_PATTERN, PHONE_VALIDATION_MESSAGE, normalizePhone } from "./utils/phone";
+import { DRIVER_PROFILE_PHONE_MAX_DIGITS, normalizePhone } from "./utils/phone";
 import { transactionKind, transactionStatusGroup } from "./utils/transactionHistory";
 import StationDetail from "./StationDetail";
 import StartCharging from "./StartCharging";
@@ -301,6 +301,7 @@ export default function DriverDashboard({
   const [sessionNotice, setSessionNotice] = useState("");
   const [malfunctionNotice, setMalfunctionNotice] = useState("");
   const [sessionEndNotice, setSessionEndNotice] = useState(null);
+  const [sessionEndMessage, setSessionEndMessage] = useState("");
   const malfunctionNoticeTimerRef = useRef(null);
   const [elapsed, setElapsed] = useState(0);
   const [selectedStationId, setSelectedStationId] = useState(null);
@@ -638,7 +639,9 @@ export default function DriverDashboard({
   /** Membuat handler input untuk memperbarui satu field profil. */
   const handleEditFieldChange = (field) => (e) => {
     const value =
-      field === "nomor_telepon" ? normalizePhone(e.target.value) : e.target.value;
+      field === "nomor_telepon"
+        ? normalizePhone(e.target.value, DRIVER_PROFILE_PHONE_MAX_DIGITS)
+        : e.target.value;
     setEditForm((prev) => ({ ...prev, [field]: value }));
   };
 
@@ -889,7 +892,7 @@ export default function DriverDashboard({
         String(item.id_location) === String(resumeChargingContext.stationId),
     );
     const timer = window.setTimeout(() => {
-      if (station && !isStationClosed(station)) {
+      if (station && !isStationClosed(station) && station.can_start) {
         setSelectedStationId(station.id_location);
         setStartPortId(resumeChargingContext.portId ?? null);
         setShowStartCharging(true);
@@ -1180,26 +1183,29 @@ export default function DriverDashboard({
   useEffect(() => {
     if (!activeSessionId) return;
     let cancelled = false;
+    let endingSession = false;
     /** Memeriksa progres sesi dari backend secara berkala. */
     const poll = () => {
+      if (endingSession) return;
       getActiveSession()
         .then((session) => {
           if (cancelled) return;
           setSessionSyncError("");
           if (!session) {
+            endingSession = true;
             setMalfunctionNotice("");
             const endedSessionId = activeSessionId;
-            setActiveSession(null);
-            setShowSessionStatus(false);
-            reloadStations();
-            fetchWallet();
-            fetchTransactionHistory();
             if (endedSessionId) {
               Promise.allSettled([
                 getChargingInvoice(endedSessionId),
                 getChargingSessionOperatorStopNotification(endedSessionId),
               ]).then(([invoiceResult, operatorStopResult]) => {
                 if (cancelled) return;
+                setActiveSession(null);
+                setShowSessionStatus(false);
+                reloadStations();
+                fetchWallet();
+                fetchTransactionHistory();
                 if (invoiceResult.status === "fulfilled") {
                   setInvoice(invoiceResult.value);
                 }
@@ -1207,7 +1213,8 @@ export default function DriverDashboard({
                   ? operatorStopResult.value
                   : null;
                 if (operatorStopNotification) {
-                  setSessionNotice(`${operatorStopNotification.judul}. ${operatorStopNotification.pesan}`);
+                  setSessionEndMessage(operatorStopNotification.pesan || "Sesi charging dihentikan oleh Operator.");
+                  setSessionEndNotice("operator-stopped");
                 } else if (invoiceResult.status === "fulfilled") {
                   setSessionNotice("Sesi charging selesai. Invoice digital berhasil diterbitkan.");
                 } else {
@@ -1215,6 +1222,11 @@ export default function DriverDashboard({
                 }
               });
             } else {
+              setActiveSession(null);
+              setShowSessionStatus(false);
+              reloadStations();
+              fetchWallet();
+              fetchTransactionHistory();
               setSessionNotice("Sesi charging selesai.");
             }
             return;
@@ -1229,6 +1241,7 @@ export default function DriverDashboard({
           ),
         );
     };
+    poll();
     const interval = setInterval(poll, 8000);
     return () => {
       cancelled = true;
@@ -1386,12 +1399,7 @@ export default function DriverDashboard({
     if (!activeSession || stoppingSession) return;
     setStoppingSession(true);
     setSessionError("");
-    setMalfunctionNotice("Laporan Terkirim");
     if (malfunctionNoticeTimerRef.current) window.clearTimeout(malfunctionNoticeTimerRef.current);
-    malfunctionNoticeTimerRef.current = window.setTimeout(() => {
-      setMalfunctionNotice("");
-      malfunctionNoticeTimerRef.current = null;
-    }, 4000);
     try {
       const interruptedInvoice = await interruptChargingSession(
         activeSession.id_session,
@@ -1404,15 +1412,14 @@ export default function DriverDashboard({
       setInterruptReason("");
       setInterruptPreset("");
       setView("home");
-      afterSessionSettled(interruptedInvoice)
-        .then(() => {
-          setMalfunctionNotice("");
-          setSessionError("Laporan gangguan terkirim.", "success");
-        })
-        .catch(() => {
-          setMalfunctionNotice("");
-          setSessionError("Laporan gangguan terkirim.", "success");
-        });
+      setMalfunctionNotice("Laporan Gangguan Berhasil Dikirimkan");
+      malfunctionNoticeTimerRef.current = window.setTimeout(() => {
+        setMalfunctionNotice("");
+        malfunctionNoticeTimerRef.current = null;
+      }, 4000);
+      void afterSessionSettled(interruptedInvoice).catch((refreshError) => {
+        console.error("Laporan terkirim, tetapi data sesi belum berhasil diperbarui:", refreshError);
+      });
     } catch (err) {
       setSessionError(
         extractErrorMessage(err, "Gagal memproses gangguan sesi charging."),
@@ -1739,6 +1746,7 @@ export default function DriverDashboard({
         ...port,
         kode_perangkat: charger.kode_perangkat,
         daya_kw: port.daya_maks_kw ?? charger.kap_tot_kw ?? 0,
+        station_unavailable: !station.can_start && portStatusLabel(port.status_port).text === "Tersedia",
         status:
           charger.status_mesin !== "Active"
             ? charger.status_mesin
@@ -1746,10 +1754,12 @@ export default function DriverDashboard({
         status_type: charger.status_mesin !== "Active" ? "charger" : "port",
       })),
     );
-  const technicalStatusLabel = (item) =>
-    item.status_type === "charger"
+  const technicalStatusLabel = (item) => {
+    if (item.station_unavailable) return { text: "Tidak dapat digunakan", tone: "warn" };
+    return item.status_type === "charger"
       ? chargerStatusLabel(item.status)
       : portStatusLabel(item.status);
+  };
 
   const firstName = user.nama.split(" ")[0];
 
@@ -3406,9 +3416,9 @@ export default function DriverDashboard({
                         inputMode="numeric"
                         value={editForm.nomor_telepon}
                         onChange={handleEditFieldChange("nomor_telepon")}
-                        maxLength={PHONE_MAX_DIGITS}
-                        pattern={PHONE_PATTERN}
-                        title={PHONE_VALIDATION_MESSAGE}
+                        maxLength={DRIVER_PROFILE_PHONE_MAX_DIGITS}
+                        pattern="[0-9]{8,13}"
+                        title="Nomor telepon 8 sampai 13 digit angka."
                         autoComplete="tel"
                         className="profile-edit-field"
                       />
@@ -3418,7 +3428,7 @@ export default function DriverDashboard({
                       </span>
                     )}
                     {isEditingProfile && (
-                      <small>{PHONE_VALIDATION_MESSAGE}</small>
+                      <small>Nomor telepon 8 sampai 13 digit angka.</small>
                     )}
                   </div>
                 </div>
@@ -3687,7 +3697,7 @@ export default function DriverDashboard({
                       <div className="settings-profile-detail-item">
                         <span className="settings-menu-label">Peran</span>
                         <span className="settings-profile-detail-value">
-                          {profile.peran}
+                          {capitalize(profile.peran)}
                         </span>
                       </div>
                       <div className="settings-profile-detail-item">
@@ -3708,7 +3718,7 @@ export default function DriverDashboard({
                           Nomor Telepon
                         </span>
                         {isEditingProfile ? (
-                          <input id="settings-edit-phone" type="tel" inputMode="numeric" className="profile-edit-field" value={editForm.nomor_telepon} onChange={handleEditFieldChange("nomor_telepon")} maxLength={PHONE_MAX_DIGITS} pattern={PHONE_PATTERN} title={PHONE_VALIDATION_MESSAGE} autoComplete="tel" />
+                          <input id="settings-edit-phone" type="tel" inputMode="numeric" className="profile-edit-field" value={editForm.nomor_telepon} onChange={handleEditFieldChange("nomor_telepon")} maxLength={DRIVER_PROFILE_PHONE_MAX_DIGITS} pattern="[0-9]{8,13}" title="Nomor telepon 8 sampai 13 digit angka." autoComplete="tel" />
                         ) : (
                           <span className="settings-profile-detail-value">{profile.nomor_telepon ?? "-"}</span>
                         )}
@@ -3812,14 +3822,17 @@ export default function DriverDashboard({
 
       {sessionEndNotice && (
         <div className="mapdash-modal-backdrop" role="presentation">
-          <div className={`mapdash-alert${sessionEndNotice === "completed" ? " is-success" : ""}`} role="alertdialog" aria-modal="true" aria-label={sessionEndNotice === "completed" ? "Sesi Charging Selesai" : "Sesi Charging Terhenti"}>
+          <div className={`mapdash-alert${sessionEndNotice === "completed" ? " is-success" : ""}`} role="alertdialog" aria-modal="true" aria-label={sessionEndNotice === "completed" ? "Sesi Charging Selesai" : sessionEndNotice === "operator-stopped" ? "Sesi Charging Dihentikan Operator" : "Sesi Charging Terhenti"}>
             <div className="mapdash-alert-icon" aria-hidden="true">✓</div>
-            <strong>{sessionEndNotice === "completed" ? "Sesi Charging Selesai" : "Sesi Charging Terhenti"}</strong>
-            <p>{sessionEndNotice === "completed" ? "Charging Berhasil" : "Charging Selesai"}</p>
+            <strong>{sessionEndNotice === "completed" ? "Sesi Charging Selesai" : sessionEndNotice === "operator-stopped" ? "Sesi Charging Dihentikan Operator" : "Sesi Charging Terhenti"}</strong>
+            <p>{sessionEndNotice === "completed" ? "Charging Berhasil" : sessionEndNotice === "operator-stopped" ? sessionEndMessage : "Charging Selesai"}</p>
             <button
               type="button"
               className="mapdash-alert-button"
-              onClick={() => setSessionEndNotice(null)}
+              onClick={() => {
+                setSessionEndNotice(null);
+                setSessionEndMessage("");
+              }}
             >
               OK
             </button>

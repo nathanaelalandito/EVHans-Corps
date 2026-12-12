@@ -165,4 +165,22 @@ class ChargingArrivalValidationTest extends TestCase
 
         $this->postJson('/api/charging-sessions/prepare', $payload)->assertOk();
     }
+
+    public function test_backend_rejects_direct_session_start_when_station_is_in_maintenance(): void
+    {
+        config(['charging.require_arrival' => true]);
+        [$location, $vehicle, $port] = $this->chargingFixture();
+        $location->update(['status_loc' => 'Maintenance']);
+
+        $payload = [
+            ...$this->preparePayload($location, $vehicle, $port),
+            'soc_awal' => 50,
+            'target_kwh' => 10,
+            'pin' => '123456',
+        ];
+
+        $this->postJson('/api/charging-sessions/start', $payload)
+            ->assertUnprocessable()
+            ->assertJsonPath('message', 'Station sedang tidak beroperasi.');
+    }
 }
