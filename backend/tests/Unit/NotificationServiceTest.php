@@ -49,8 +49,8 @@ class NotificationServiceTest extends TestCase
         $this->assertDatabaseHas('notifikasi', [
             'id_user' => $user->id_user,
             'tipe' => 'charging_dihentikan_operator',
-            'judul' => 'Charging dihentikan operator — Perawatan darurat',
-            'pesan' => 'Sesi Charging Terhenti Oleh Operator',
+            'judul' => 'Sesi Charging Telah Dihentikan Operator',
+            'pesan' => 'Alasan: Perawatan darurat.',
         ]);
     }
 

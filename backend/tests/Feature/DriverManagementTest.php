@@ -15,6 +15,7 @@ use App\Models\Topup;
 use App\Models\User;
 use App\Models\UserProfile;
 use App\Models\Vehicle;
+use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Laravel\Sanctum\Sanctum;
@@ -23,6 +24,18 @@ use Tests\TestCase;
 class DriverManagementTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_invoice_session_duration_excludes_recorded_pause_seconds(): void
+    {
+        $start = Carbon::parse('2026-12-12 10:00:00');
+        $session = new ChargingSession([
+            'waktu_mulai' => $start,
+            'waktu_selesai' => $start->copy()->addMinutes(10),
+            'total_jeda_detik' => 120,
+        ]);
+
+        $this->assertSame(480, $session->durasiAktualDetik());
+    }
 
     private function loginAs(User $user): void
     {
@@ -597,6 +610,10 @@ class DriverManagementTest extends TestCase
             ->assertJsonPath('data.biaya_aktual', $expectedTotal)
             ->json('data');
 
+        $paymentDetail = $this->getJson('/api/payments/'.$payment->id_payment)
+            ->assertOk()
+            ->json('data');
+
         $history = $this->getJson('/api/charging-sessions/history')
             ->assertOk()
             ->assertJsonCount(1, 'data')
@@ -623,6 +640,8 @@ class DriverManagementTest extends TestCase
         $this->assertSame('Selesai', $history['status']);
         $this->assertSame(10.0, (float) $invoice['energi_kwh']);
         $this->assertSame(10.0, (float) $history['energi_kwh']);
+        $this->assertGreaterThan(0, $invoice['durasi_detik']);
+        $this->assertSame($invoice['durasi_detik'], $paymentDetail['durasi_detik']);
         $this->assertSame(1, (int) $report['summary']['sesi_selesai']);
     }
 }

@@ -18,12 +18,10 @@ class NotificationService
 
     public function notifySessionStoppedByOperator($session, ?string $reason = null): void
     {
-        $title = 'Charging dihentikan operator';
-        if ($reason) {
-            $title .= ' — '.$reason;
-        }
+        $title = 'Sesi Charging Telah Dihentikan Operator';
+        $message = $reason ? "Alasan: {$reason}." : 'Sesi dihentikan oleh operator.';
 
-        $this->safeCreate($session->id_user, 'charging_dihentikan_operator', $title, 'Sesi Charging Terhenti Oleh Operator', $session->id_session, 'charging_session', "session_stopped_by_operator:{$session->id_session}");
+        $this->safeCreate($session->id_user, 'charging_dihentikan_operator', $title, $message, $session->id_session, 'charging_session', "session_stopped_by_operator:{$session->id_session}");
     }
 
     public function notifySessionFailed($session, string $status, int $actualCost, int $refund): void

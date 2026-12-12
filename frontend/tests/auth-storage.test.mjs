@@ -19,6 +19,15 @@ test('login and registration fields advertise correct browser autofill purposes'
   assert.doesNotMatch(registration, /admin\.ac\.id|ops\.ac\.id/);
 });
 
+test('login errors and expired-session notices auto-dismiss after five seconds', () => {
+  assert.match(welcome, /if \(!serverMessage\) return undefined;[\s\S]*?setServerMessage\(''\), 5000/);
+  assert.match(login, /if \(!serverMessage\) return undefined;[\s\S]*?setServerMessage\(''\), 5000/);
+  for (const source of [welcome, login]) {
+    assert.match(source, /if \(Object\.keys\(errors\)\.length === 0\) return undefined;[\s\S]*?setErrors\(\{\}\), 5000/);
+  }
+  assert.match(app, /if \(!authExpiredMessage\) return undefined;[\s\S]*?setAuthExpiredMessage\(''\), 5000/);
+});
+
 test('login and logout clear user-scoped storage while retaining hide-balance preference', () => {
   assert.match(auth, /clearUserScopedStorage\(\)/);
   assert.match(auth, /ev_active_vehicle/);

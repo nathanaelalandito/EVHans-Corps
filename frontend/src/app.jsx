@@ -28,6 +28,12 @@ export default function App() {
         return () => window.clearTimeout(timer);
     }, [registrationMessage]);
 
+    useEffect(() => {
+        if (!authExpiredMessage) return undefined;
+        const timer = window.setTimeout(() => setAuthExpiredMessage(''), 5000);
+        return () => window.clearTimeout(timer);
+    }, [authExpiredMessage]);
+
     // 1. STATE UNTUK MENYIMPAN DATA CHARGER YANG DIPILIH
     const [selectedCharger, setSelectedCharger] = useState(null);
     const [resumeChargingContext, setResumeChargingContext] = useState(null);
@@ -67,6 +73,7 @@ export default function App() {
 
     /** Menyimpan akun hasil login dan mengarahkan pengguna ke dashboard perannya. */
     const handleLoginSuccess = (userData) => {
+        setAuthExpiredMessage('');
         setUser(userData);
         setSelectedCharger(null);
         setResumeChargingContext(null);
@@ -99,6 +106,7 @@ export default function App() {
     /** Mengakhiri sesi API lalu mengembalikan aplikasi ke layar awal. */
     const handleLogout = async () => {
         await logout().catch(() => {});
+        setAuthExpiredMessage('');
         setUser(null);
         setCurrentPage('welcome');
         setSelectedCharger(null);

@@ -5,6 +5,11 @@ namespace Tests\Feature;
 use App\Models\User;
 use App\Models\UserProfile;
 use App\Models\Vehicle;
+use App\Models\Charger;
+use App\Models\ChargingSession;
+use App\Models\Location;
+use App\Models\Port;
+use App\Models\Tarif;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
@@ -124,7 +129,7 @@ class VehicleManagementTest extends TestCase
         ]))
             ->assertStatus(422)
             ->assertJsonValidationErrors(['nomor_polisi', 'tipe_konektor'])
-            ->assertJsonPath('errors.nomor_polisi.0', 'Format nomor polisi tidak valid (contoh: B 1234 EV).')
+            ->assertJsonPath('errors.nomor_polisi.0', 'Nomor polisi wajib berisi 1–2 huruf, 1–4 angka, dan 1–3 huruf belakang (contoh: B 1234 EV).')
             ->assertJsonPath('errors.tipe_konektor.0', 'Tipe konektor tidak valid.');
     }
 
@@ -180,6 +185,30 @@ class VehicleManagementTest extends TestCase
         ]);
     }
 
+    public function test_plate_must_have_trailing_letters_on_create_and_update(): void
+    {
+        $driver = $this->makeDriver('DRV0000000004');
+        $vehicle = $this->makeVehicle($driver, 'B1111AA');
+        Sanctum::actingAs($driver);
+
+        $this->postJson('/api/vehicles', $this->vehiclePayload([
+            'nomor_polisi' => 'AB 1234',
+        ]))
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['nomor_polisi']);
+
+        $this->putJson("/api/vehicles/{$vehicle->id_vehicle}", $this->vehiclePayload([
+            'nomor_polisi' => 'AB 1234',
+        ]))
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['nomor_polisi']);
+
+        $this->assertDatabaseHas('vehicle', [
+            'id_vehicle' => $vehicle->id_vehicle,
+            'nomor_polisi' => 'B1111AA',
+        ]);
+    }
+
     public function test_driver_cannot_update_or_delete_another_drivers_vehicle(): void
     {
         $driver = $this->makeDriver('DRV0000000001');
@@ -206,6 +235,46 @@ class VehicleManagementTest extends TestCase
             ->assertJsonPath('message', 'Kendaraan berhasil dihapus.');
 
         $this->assertDatabaseMissing('vehicle', ['id_vehicle' => $vehicle->id_vehicle]);
+    }
+
+    public function test_driver_cannot_delete_vehicle_referenced_by_charging_history(): void
+    {
+        $driver = $this->makeDriver('DRV0000000003');
+        $vehicle = $this->makeVehicle($driver, 'B7777CC');
+        $location = Location::create([
+            'nama_lokasi' => 'History Station', 'alamat' => 'Jl. Test',
+            'latitude' => -7.8, 'longitude' => 110.36, 'jam_buka' => '00:00',
+            'jam_tutup' => '23:59', 'status_loc' => 'Aktif',
+        ]);
+        $charger = Charger::create([
+            'id_location' => $location->id_location, 'kode_perangkat' => 'HISTORY-CHG',
+            'merek_model' => 'Test', 'kap_tot_kw' => 50, 'status_mesin' => 'Active',
+        ]);
+        $port = Port::create([
+            'id_charger' => $charger->id_charger, 'nomor_port' => 'Port 1',
+            'tipe_konektor' => 'ccs2', 'tipe_charging' => 'DC', 'daya_maks_kw' => 50,
+            'status_port' => 'Available',
+        ]);
+        $tariff = Tarif::create([
+            'id_location' => $location->id_location, 'harga_per_kwh' => 2500,
+            'biaya_minimum' => 0, 'biaya_parkir_flat' => 2000,
+            'periode_mulai' => now()->subDay(), 'periode_berakhir' => now()->addYear(),
+        ]);
+        $session = ChargingSession::create([
+            'id_user' => $driver->id_user, 'id_charger' => $charger->id_charger,
+            'id_port' => $port->id_port, 'id_tarif' => $tariff->id_tarif,
+            'id_vehicle' => $vehicle->id_vehicle, 'waktu_mulai' => now()->subMinutes(5),
+            'waktu_selesai' => now(), 'total_energi_kwh' => 2, 'status' => 'Selesai',
+            'soc_awal' => 20,
+        ]);
+        Sanctum::actingAs($driver);
+
+        $this->deleteJson("/api/vehicles/{$vehicle->id_vehicle}")
+            ->assertStatus(409)
+            ->assertJsonPath('message', 'Kendaraan tidak dapat dihapus karena masih memiliki riwayat charging.');
+
+        $this->assertDatabaseHas('vehicle', ['id_vehicle' => $vehicle->id_vehicle]);
+        $this->assertDatabaseHas('charging_session', ['id_session' => $session->id_session]);
     }
 
     public function test_non_driver_roles_cannot_access_vehicle_endpoints(): void

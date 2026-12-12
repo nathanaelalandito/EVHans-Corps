@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\ChargingSession;
 use App\Models\Vehicle;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
@@ -57,6 +58,12 @@ class VehicleController extends Controller
     {
         $vehicle = $request->user()->vehicles()->findOrFail($id);
 
+        if (ChargingSession::where('id_vehicle', $vehicle->id_vehicle)->exists()) {
+            return response()->json([
+                'message' => 'Kendaraan tidak dapat dihapus karena masih memiliki riwayat charging.',
+            ], 409);
+        }
+
         try {
             $vehicle->delete();
         } catch (QueryException $e) {
@@ -81,14 +88,14 @@ class VehicleController extends Controller
             'model' => ['required', 'string', 'max:50', 'regex:/^[A-Za-z0-9 ]+$/'],
             'nomor_polisi' => [
                 'required',
-                'regex:/^[A-Z]{1,2}\d{1,4}[A-Z]{0,3}$/',
+                'regex:/^[A-Z]{1,2}[0-9]{1,4}[A-Z]{1,3}$/',
                 Rule::unique('vehicle', 'nomor_polisi')->ignore($current?->id_vehicle, 'id_vehicle'),
             ],
             'tipe_konektor' => ['required', Rule::in(self::KONEKTOR)],
         ], [
             'merek.regex' => 'Merek hanya boleh berisi huruf dan angka.',
             'model.regex' => 'Model hanya boleh berisi huruf dan angka.',
-            'nomor_polisi.regex' => 'Format nomor polisi tidak valid (contoh: B 1234 EV).',
+            'nomor_polisi.regex' => 'Nomor polisi wajib berisi 1–2 huruf, 1–4 angka, dan 1–3 huruf belakang (contoh: B 1234 EV).',
             'nomor_polisi.unique' => 'Nomor polisi ini sudah terdaftar.',
             'tipe_konektor.in' => 'Tipe konektor tidak valid.',
         ]);
@@ -100,7 +107,7 @@ class VehicleController extends Controller
     private function present(Vehicle $v): array
     {
         $plat = $v->nomor_polisi;
-        if (preg_match('/^([A-Z]{1,2})(\d{1,4})([A-Z]{0,3})$/', $plat, $m)) {
+        if (preg_match('/^([A-Z]{1,2})(\d{1,4})([A-Z]{1,3})$/', $plat, $m)) {
             $plat = trim("{$m[1]} {$m[2]} {$m[3]}");
         }
 

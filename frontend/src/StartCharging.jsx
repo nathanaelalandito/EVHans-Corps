@@ -47,12 +47,20 @@ function errorMessage(err, fallback) {
     return fallback;
 }
 
+/** Menghitung sisa waktu lock berdasarkan waktu kedaluwarsa dari server. */
+function secondsUntil(timestamp) {
+    const expiresAt = Date.parse(timestamp);
+    return Number.isFinite(expiresAt)
+        ? Math.max(0, Math.ceil((expiresAt - Date.now()) / 1000))
+        : 0;
+}
+
 const STEP_NUMBER = { port: 1, plug: 2, battery: 3, amount: 4, estimate: 5, pin: 6, ready: 6 };
 
 // initialPortId: port yang sudah dipilih dari daftar station -> langsung ke langkah colok kabel.
 // onTopUp: dipanggil saat saldo tidak cukup (membuka modal Top Up di dashboard).
 /** Wizard driver untuk memilih port, mengestimasi biaya, dan memulai sesi charging. */
-export default function StartCharging({ station, vehicle, requireArrival = true, initialPortId = null, onClose, onStarted, onTopUp }) {
+export default function StartCharging({ station, vehicle, initialPortId = null, onClose, onStarted, onTopUp }) {
     const [step, setStep] = useState(initialPortId != null ? 'plug' : 'port');
     const [detail, setDetail] = useState(null);
     const [loadStatus, setLoadStatus] = useState('loading');
@@ -63,10 +71,34 @@ export default function StartCharging({ station, vehicle, requireArrival = true,
     const [pin, setPin] = useState('');
     const [showPinReset, setShowPinReset] = useState(false);
     const [pinResetNotice, setPinResetNotice] = useState('');
-    const [locationPayload, setLocationPayload] = useState(null);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState('');
+    const [pinLockUntil, setPinLockUntil] = useState(null);
+    const [pinLockCountdown, setPinLockCountdown] = useState(0);
     const [session, setSession] = useState(null);
+
+    useEffect(() => {
+        if (!pinLockUntil) return undefined;
+
+        let timer = null;
+        const updateCountdown = () => {
+            const remaining = secondsUntil(pinLockUntil);
+            setPinLockCountdown(remaining);
+            if (remaining === 0 && timer) {
+                window.clearInterval(timer);
+                timer = null;
+            }
+        };
+        const initialUpdate = window.setTimeout(updateCountdown, 0);
+        if (Date.parse(pinLockUntil) > Date.now()) {
+            timer = window.setInterval(updateCountdown, 1000);
+        }
+
+        return () => {
+            window.clearTimeout(initialUpdate);
+            if (timer) window.clearInterval(timer);
+        };
+    }, [pinLockUntil]);
 
     useEffect(() => {
         let cancelled = false;
@@ -143,33 +175,6 @@ export default function StartCharging({ station, vehicle, requireArrival = true,
     };
     const pinValid = /^\d{6}$/.test(pin);
 
-    /** Mengambil lokasi baru tepat saat server memvalidasi kedatangan. */
-    const getLocationPayload = () => {
-        if (!requireArrival) return {};
-        if (!navigator.geolocation) {
-            return Promise.reject(new Error('Perangkat ini tidak mendukung lokasi GPS.'));
-        }
-
-        return new Promise((resolve, reject) => {
-            navigator.geolocation.getCurrentPosition(
-                ({ coords, timestamp }) => resolve({
-                    latitude: coords.latitude,
-                    longitude: coords.longitude,
-                    location_accuracy_m: coords.accuracy,
-                    location_timestamp: Math.round(timestamp),
-                }),
-                (error) => reject(new Error(
-                    error.code === 1
-                        ? 'Izin lokasi diperlukan untuk memulai charging.'
-                        : error.code === 3
-                            ? 'Pengambilan lokasi terlalu lama. Coba lagi.'
-                            : 'Lokasi perangkat belum tersedia. Coba lagi di area terbuka.',
-                )),
-                { enableHighAccuracy: false, maximumAge: 0, timeout: 15000 },
-            );
-        });
-    };
-
     /** Berpindah tahap wizard sambil memperbarui state layar. */
     const goTo = (next) => {
         setError('');
@@ -183,12 +188,9 @@ export default function StartCharging({ station, vehicle, requireArrival = true,
         setBusy(true);
         setError('');
         try {
-            const location = await getLocationPayload();
-            setLocationPayload(location);
             const result = await prepareCharging({
                 id_port: activePortId, // Menggunakan id_port
                 id_vehicle: vehicle.id_vehicle,
-                ...location,
             });
             setPrep(result);
             setTargetKwh(String(kwhToReach(result.soc_awal >= 80 ? 100 : 80, result)));
@@ -226,26 +228,31 @@ export default function StartCharging({ station, vehicle, requireArrival = true,
     // Langkah 6: Otorisasi PIN & Mulai Sesi
     /** Memverifikasi PIN lalu meminta backend membuat sesi charging. */
     const handleStart = async () => {
-        if (!pinValid || busy) return;
+        if (!pinValid || busy || pinLockCountdown > 0) return;
         setBusy(true);
         setError('');
+        setPinLockUntil(null);
         try {
-            // Gunakan lokasi yang sudah diambil di tahap sebelumnya agar tidak
-            // meminta GPS lagi saat memasukkan PIN (hindari timeout berulang).
-            const location = locationPayload ?? (await getLocationPayload());
             const started = await startCharging({
                 id_port: activePortId,
                 id_vehicle: vehicle.id_vehicle,
                 soc_awal: prep.soc_awal,
                 target_kwh: estimate.target_kwh,
                 pin,
-                ...location,
             });
             setSession(started);
             setStep('ready');
         } catch (err) {
             const kode = err?.response?.data?.kode;
-            setError(errorMessage(err, 'Gagal memulai sesi charging. Periksa koneksi lalu coba lagi.'));
+            const lockUntil = err?.response?.data?.terkunci_sampai;
+            if (err?.response?.status === 423 && lockUntil) {
+                setPinLockUntil(lockUntil);
+                setPinLockCountdown(secondsUntil(lockUntil));
+                setError('');
+            } else {
+                setPinLockUntil(null);
+                setError(errorMessage(err, 'Gagal memulai sesi charging. Periksa koneksi lalu coba lagi.'));
+            }
             setPin('');
             if (kode === 'port_dipakai' || kode === 'konektor_tidak_cocok') {
                 backToPortStep();
@@ -558,6 +565,7 @@ export default function StartCharging({ station, vehicle, requireArrival = true,
                                 placeholder="••••••"
                                 aria-label="PIN dompet 6 digit"
                                 autoFocus
+                                disabled={busy || pinLockCountdown > 0}
                             />
                             {pinResetNotice && <p className="sd-muted" role="status">{pinResetNotice}</p>}
                             <button
@@ -567,6 +575,11 @@ export default function StartCharging({ station, vehicle, requireArrival = true,
                             >
                                 Lupa PIN?
                             </button>
+                            {pinLockUntil && pinLockCountdown > 0 && (
+                                <p className="sd-error" role="alert">
+                                    Terlalu banyak percobaan salah. Dompet dikunci selama {pinLockCountdown} detik.
+                                </p>
+                            )}
                             {error && <p className="sd-error" role="alert">{error}</p>}
                             </>}
                         </div>
@@ -639,7 +652,7 @@ export default function StartCharging({ station, vehicle, requireArrival = true,
                             <button className="sd-secondary" onClick={() => goTo('estimate')} disabled={busy}>
                                 Kembali
                             </button>
-                            <LoadingButton className="sd-primary sc-submit" type="button" onClick={handleStart} loading={busy} loadingText="Memulai…" disabled={!pinValid}>
+                            <LoadingButton className="sd-primary sc-submit" type="button" onClick={handleStart} loading={busy} loadingText="Memulai…" disabled={!pinValid || pinLockCountdown > 0}>
                                 Mulai Charging
                             </LoadingButton>
                         </>

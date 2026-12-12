@@ -57,6 +57,13 @@ test('401 clears auth and notifies App to return to welcome without a logout req
   assert.match(app, /setCurrentPage\('welcome'\)/);
 });
 
+test('invalid login credentials do not trigger the expired-session flow', () => {
+  const responseInterceptor = client.match(/api\.interceptors\.response\.use\([\s\S]*?\n\);/)?.[0] ?? '';
+
+  assert.match(responseInterceptor, /requestUrl\?\.endsWith\('\/login'\)/);
+  assert.match(responseInterceptor, /status === 401 && authorization && !isLoginRequest/);
+});
+
 test('active charging banner is identified as session status rather than a second bell', () => {
   assert.match(dashboard, /aria-label="Tampilkan status sesi aktif"/);
   assert.match(dashboard, /className="mapdash-notif mapdash-session-status" role="status"/);

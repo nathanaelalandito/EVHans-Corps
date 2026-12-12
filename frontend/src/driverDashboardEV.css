@@ -919,6 +919,15 @@
   background: #a8323a;
 }
 
+.mapdash-alert.is-success .mapdash-alert-icon {
+  background: var(--ev-success-soft);
+  color: var(--ev-success);
+}
+
+.mapdash-alert.is-success strong { color: var(--ev-success); }
+.mapdash-alert.is-success .mapdash-alert-button { background: var(--ev-success); }
+.mapdash-alert.is-success .mapdash-alert-button:hover { background: #167347; }
+
 .mapdash-location-notice button {
   min-height: 40px;
   border: 0;
@@ -1543,6 +1552,35 @@
   min-height: 48px;
 }
 
+.home-history-extra-filters {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.home-history-extra-filters label {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  color: var(--ev-text-muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.home-history-extra-filters select {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  padding: 0 36px 0 12px;
+  border: 1px solid var(--ev-border);
+  border-radius: var(--ev-radius-sm);
+  background: var(--ev-surface);
+  color: var(--ev-ink);
+  font: inherit;
+  font-size: 14px;
+}
+
 .home-session-card,
 .home-invoice-card {
   width: 100%;
@@ -1677,6 +1715,105 @@
 @media (max-width: 420px) {
   .home-history-filter-pair { grid-template-columns: minmax(0, 1fr); }
   .home-history-dates { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .home-history-extra-filters { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* Riwayat transaksi: heading di atas, lima filter seragam, pencarian di bawah. */
+.home-section-title-row.home-history-heading {
+  display: block;
+}
+
+.home-history-heading > div:first-child {
+  margin-bottom: 16px;
+}
+
+.home-history-controls {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  align-items: end;
+  gap: 10px;
+  width: 100%;
+}
+
+.home-history-filter-pair,
+.home-history-dates,
+.home-history-extra-filters {
+  display: contents;
+}
+
+.home-history-period-control,
+.home-history-dates label,
+.home-history-extra-filters label {
+  display: grid;
+  grid-template-rows: auto 42px;
+  align-content: end;
+  gap: 6px;
+  min-width: 0;
+  color: var(--ev-text-muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.home-history-controls .home-history-period-control > span,
+.home-history-controls .home-history-period-control > .home-history-period-select {
+  grid-column: 1 / -1;
+  grid-row: auto;
+}
+
+.home-history-period-select,
+.home-history-dates input,
+.home-history-extra-filters select {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  height: 42px;
+  min-height: 42px;
+  padding: 0 9px;
+  border: 1px solid var(--ev-border);
+  border-radius: var(--ev-radius-sm);
+  background: var(--ev-surface);
+  color: var(--ev-ink);
+  font: inherit;
+  font-size: 13px;
+}
+
+.home-history-period-select,
+.home-history-extra-filters select {
+  padding-right: 24px;
+}
+
+.home-history-controls .home-history-search,
+.home-history-controls .home-history-range-error {
+  grid-column: 1 / -1;
+  width: 100%;
+}
+
+.home-history-controls .home-history-search {
+  box-sizing: border-box;
+  min-height: 42px;
+}
+
+.home-history-controls .home-history-range-error {
+  margin: 0;
+}
+
+@media (max-width: 900px) {
+  .home-history-controls {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .home-history-controls {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 380px) {
+  .home-history-controls {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 /* Card Maps menyatukan judul, pencarian, filter, dan daftar station. */
@@ -2225,8 +2362,10 @@
 @media print {
   @page {
     size: A4;
-    margin: 14mm;
+    margin: 0;
   }
+
+  body { margin: 0 !important; }
 
   body * {
     visibility: hidden !important;
@@ -2250,19 +2389,20 @@
   }
 
   .invoice-detail-panel {
+    box-sizing: border-box !important;
     position: static !important;
     width: 100% !important;
     max-width: none !important;
     max-height: none !important;
     overflow: visible !important;
-    padding: 0 !important;
+    padding: 14mm !important;
     border: 0 !important;
     border-radius: 0 !important;
     box-shadow: none !important;
     animation: none !important;
   }
 
-  .invoice-detail-panel .settings-panel-header button,
+  .invoice-detail-panel > .settings-panel-header,
   .invoice-receipt-actions,
   .invoice-action-message {
     display: none !important;
@@ -2270,8 +2410,13 @@
 
   .invoice-receipt {
     border-color: #cfd8d2;
-    break-inside: avoid;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
   }
+
+  .invoice-receipt-section,
+  .invoice-receipt-total,
+  .invoice-receipt-footer { break-inside: avoid; }
 }
 
 /* PIN Keamanan di panel Pengaturan Driver */

@@ -3,12 +3,14 @@
 namespace Tests\Feature;
 
 use App\Models\Charger;
+use App\Models\Dompet;
 use App\Models\Location;
 use App\Models\Port;
 use App\Models\Tarif;
 use App\Models\User;
 use App\Models\Vehicle;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
@@ -124,6 +126,34 @@ class ChargingArrivalValidationTest extends TestCase
             ...$payload,
             'latitude' => -7.82,
         ])->assertUnprocessable()->assertJsonPath('kode', 'belum_sampai');
+    }
+
+    public function test_prepare_and_start_allow_missing_location_when_arrival_is_required(): void
+    {
+        config(['charging.require_arrival' => true]);
+        [$location, $vehicle, $port] = $this->chargingFixture();
+        $payload = $this->preparePayload($location, $vehicle, $port);
+        unset($payload['latitude'], $payload['longitude'], $payload['location_accuracy_m'], $payload['location_timestamp']);
+
+        $this->postJson('/api/charging-sessions/prepare', $payload)->assertOk();
+
+        Dompet::create([
+            'id_user' => $vehicle->id_user,
+            'saldo' => 100000,
+            'saldo_hold' => 0,
+            'pin_transaksi' => Hash::make('123456'),
+            'status_dompet' => 'Aktif',
+        ]);
+
+        $this->postJson('/api/charging-sessions/start', [
+            'id_port' => $port->id_port,
+            'id_vehicle' => $vehicle->id_vehicle,
+            'soc_awal' => 50,
+            'target_kwh' => 10,
+            'pin' => '123456',
+        ])
+            ->assertCreated()
+            ->assertJsonPath('message', 'Sesi charging dimulai. Saldo estimasi berhasil di-hold.');
     }
 
     public function test_arrival_metadata_is_not_required_when_admin_disables_arrival_check(): void

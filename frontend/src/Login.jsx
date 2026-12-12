@@ -10,6 +10,18 @@ export default function Login({ onBackToWelcome, onLoginSuccess }) {
     const [serverMessage, setServerMessage] = useState('');
     const [lockoutSeconds, setLockoutSeconds] = useState(0);
 
+    useEffect(() => {
+        if (!serverMessage) return undefined;
+        const timer = window.setTimeout(() => setServerMessage(''), 5000);
+        return () => window.clearTimeout(timer);
+    }, [serverMessage]);
+
+    useEffect(() => {
+        if (Object.keys(errors).length === 0) return undefined;
+        const timer = window.setTimeout(() => setErrors({}), 5000);
+        return () => window.clearTimeout(timer);
+    }, [errors]);
+
     /** Hitung mundur waktu tunggu saat terkena rate limit (lockout). */
     useEffect(() => {
         if (lockoutSeconds <= 0) return;

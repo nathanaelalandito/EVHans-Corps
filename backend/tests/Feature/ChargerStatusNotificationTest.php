@@ -13,6 +13,7 @@ use App\Models\Tarif;
 use App\Models\User;
 use App\Models\UserProfile;
 use App\Models\Vehicle;
+use App\Services\NotificationService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
@@ -27,6 +28,7 @@ class ChargerStatusNotificationTest extends TestCase
         if ($locationId) {
             StationOperator::create(['id_user' => $u->id_user, 'id_location' => $locationId]);
         }
+
         return $u;
     }
 
@@ -35,6 +37,7 @@ class ChargerStatusNotificationTest extends TestCase
         $u = User::create(['id_user' => $id, 'email' => "{$id}@ops.ac.id", 'password' => bcrypt('password'), 'peran' => 'operator', 'status_akun' => 'Aktif']);
         UserProfile::create(['id_user' => $u->id_user, 'nama_lengkap' => $id, 'nomor_telepon' => '081234567890', 'alamat' => 'Jl. Test', 'tanggal_lahir' => '1995-01-01']);
         StationOperator::create(['id_user' => $u->id_user, 'id_location' => $locationId]);
+
         return $u;
     }
 
@@ -43,6 +46,7 @@ class ChargerStatusNotificationTest extends TestCase
         $u = User::create(['id_user' => $id, 'email' => "{$id}@driver.ac.id", 'password' => bcrypt('password'), 'peran' => 'driver', 'status_akun' => 'Aktif']);
         UserProfile::create(['id_user' => $u->id_user, 'nama_lengkap' => $id, 'nomor_telepon' => '081234567890', 'alamat' => 'Jl. Test', 'tanggal_lahir' => '1995-01-01']);
         Dompet::create(['id_user' => $u->id_user, 'saldo' => 100000, 'saldo_hold' => 0, 'status_dompet' => 'Aktif']);
+
         return $u;
     }
 
@@ -52,6 +56,7 @@ class ChargerStatusNotificationTest extends TestCase
         $charger = Charger::create(['id_location' => $location->id_location, 'kode_perangkat' => 'CHG-A', 'merek_model' => 'Test', 'kap_tot_kw' => 50, 'status_mesin' => 'Active']);
         $port = Port::create(['id_charger' => $charger->id_charger, 'nomor_port' => 'Port 1', 'tipe_konektor' => 'ccs2', 'tipe_charging' => 'DC', 'daya_maks_kw' => 50, 'status_port' => 'Available']);
         $tarif = Tarif::create(['id_location' => $location->id_location, 'harga_per_kwh' => 2500, 'biaya_minimum' => 0, 'biaya_parkir_flat' => 2000, 'periode_mulai' => now()->subDay(), 'periode_berakhir' => now()->addYears(10)]);
+
         return [$location, $charger, $port, $tarif];
     }
 
@@ -116,8 +121,8 @@ class ChargerStatusNotificationTest extends TestCase
 
         Sanctum::actingAs($operator);
         $r = $this->putJson("/api/operator/chargers/{$charger->id_charger}", ['status_mesin' => 'Offline', 'alasan' => 'Maintenance']);
-        $cm = \App\Models\Charger::find($charger->id_charger);
-        app(\App\Services\NotificationService::class)->notifyChargerIssue($cm, 'Offline', 'Maintenance', []);
+        $cm = Charger::find($charger->id_charger);
+        app(NotificationService::class)->notifyChargerIssue($cm, 'Offline', 'Maintenance', []);
 
         $this->assertDatabaseHas('notifikasi', ['id_user' => $admin->id_user, 'tipe' => 'charger_gangguan']);
         $this->assertDatabaseHas('notifikasi', ['id_user' => $operator->id_user, 'tipe' => 'charger_gangguan']);
@@ -179,9 +184,21 @@ class ChargerStatusNotificationTest extends TestCase
             'status_tanganan' => 'Menunggu',
         ]);
         $this->assertDatabaseHas('notifikasi', [
+            'id_user' => $driver->id_user,
+            'tipe' => 'charging_gagal',
+        ]);
+        $this->assertDatabaseHas('notifikasi', [
+            'id_user' => $driver->id_user,
+            'tipe' => 'charger_gangguan',
+        ]);
+        $this->assertDatabaseHas('notifikasi', [
             'id_user' => $operator->id_user,
             'tipe' => 'charger_gangguan',
         ]);
+        $this->getJson('/api/notifications')
+            ->assertOk()
+            ->assertJsonFragment(['tipe' => 'charging_gagal'])
+            ->assertJsonFragment(['tipe' => 'charger_gangguan']);
 
         Sanctum::actingAs($operator);
         $this->getJson('/api/operator/notifications')
@@ -199,6 +216,6 @@ class ChargerStatusNotificationTest extends TestCase
 
     private function sessionId(User $driver): int
     {
-        return (int) \App\Models\ChargingSession::where('id_user', $driver->id_user)->value('id_session');
+        return (int) ChargingSession::where('id_user', $driver->id_user)->value('id_session');
     }
 }

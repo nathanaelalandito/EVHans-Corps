@@ -70,6 +70,27 @@ class ChargingSession extends Model
         return $this->hasOne(Payment::class, 'id_session', 'id_session');
     }
 
+    /** Durasi charging nyata di luar waktu jeda, dalam detik. */
+    public function durasiAktualDetik(): int
+    {
+        if (! $this->waktu_mulai) {
+            return 0;
+        }
+
+        $end = $this->waktu_selesai ?? now();
+        $startTimestamp = $this->waktu_mulai->getTimestamp();
+        $endTimestamp = max($startTimestamp, $end->getTimestamp());
+        $elapsed = $endTimestamp - $startTimestamp;
+        $paused = min($elapsed, (int) ($this->total_jeda_detik ?? 0));
+
+        if ($this->dijeda_pada) {
+            $pauseStart = max($startTimestamp, $this->dijeda_pada->getTimestamp());
+            $paused += max(0, $endTimestamp - $pauseStart);
+        }
+
+        return max(0, $elapsed - min($elapsed, $paused));
+    }
+
     /** Estimasi total (charging + parkir) yang di-hold saat sesi dimulai. */
     public function estimasiBiaya(): int
     {
