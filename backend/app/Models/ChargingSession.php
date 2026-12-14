@@ -61,13 +61,34 @@ class ChargingSession extends Model
     /** Kendaraan yang diisi pada sesi ini. */
     public function vehicle()
     {
-        return $this->belongsTo(Vehicle::class, 'id_vehicle', 'id_vehicle');
+        return $this->belongsTo(Vehicle::class, 'id_vehicle', 'id_vehicle')->withTrashed();
     }
 
     /** Transaksi pembayaran hasil penyelesaian sesi ini. */
     public function payment()
     {
         return $this->hasOne(Payment::class, 'id_session', 'id_session');
+    }
+
+    /** Durasi charging nyata di luar waktu jeda, dalam detik. */
+    public function durasiAktualDetik(): int
+    {
+        if (! $this->waktu_mulai) {
+            return 0;
+        }
+
+        $end = $this->waktu_selesai ?? now();
+        $startTimestamp = $this->waktu_mulai->getTimestamp();
+        $endTimestamp = max($startTimestamp, $end->getTimestamp());
+        $elapsed = $endTimestamp - $startTimestamp;
+        $paused = min($elapsed, (int) ($this->total_jeda_detik ?? 0));
+
+        if ($this->dijeda_pada) {
+            $pauseStart = max($startTimestamp, $this->dijeda_pada->getTimestamp());
+            $paused += max(0, $endTimestamp - $pauseStart);
+        }
+
+        return max(0, $elapsed - min($elapsed, $paused));
     }
 
     /** Estimasi total (charging + parkir) yang di-hold saat sesi dimulai. */

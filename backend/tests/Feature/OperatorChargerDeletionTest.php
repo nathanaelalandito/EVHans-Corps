@@ -84,7 +84,8 @@ class OperatorChargerDeletionTest extends TestCase
 
         $this->deleteJson("/api/operator/delchargers/{$charger->id_charger}")
             ->assertStatus(400)
-            ->assertJsonPath('message', 'Tidak dapat menghapus mesin karena masih memiliki port terdaftar. Hapus port terlebih dahulu.');
+            ->assertJsonPath('message', 'Tidak dapat menghapus charger karena masih ada port yang terhubung. Hapus port terlebih dahulu.')
+            ->assertJsonPath('messages', ['Tidak dapat menghapus charger karena masih ada port yang terhubung. Hapus port terlebih dahulu.']);
 
         $this->deleteJson("/api/operator/delports/{$port->id_port}")
             ->assertOk()
@@ -149,6 +150,12 @@ class OperatorChargerDeletionTest extends TestCase
             ->assertJsonPath('message', 'Port masih memiliki sesi charging aktif. Selesaikan sesi terlebih dahulu.');
 
         $this->assertDatabaseHas('ports', ['id_port' => $port->id_port]);
+
+        $this->deleteJson("/api/operator/delchargers/{$charger->id_charger}")
+            ->assertStatus(409)
+            ->assertJsonPath('messages.0', 'Tidak dapat menghapus charger karena masih ada sesi charging aktif.')
+            ->assertJsonPath('messages.1', 'Tidak dapat menghapus charger karena masih ada port yang terhubung. Hapus port terlebih dahulu.')
+            ->assertJsonPath('message', "Tidak dapat menghapus charger karena masih ada sesi charging aktif.\nTidak dapat menghapus charger karena masih ada port yang terhubung. Hapus port terlebih dahulu.");
     }
 
     public function test_operator_can_delete_charger_with_finished_sessions_and_error_logs(): void

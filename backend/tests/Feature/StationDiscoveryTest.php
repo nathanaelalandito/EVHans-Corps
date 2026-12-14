@@ -130,7 +130,7 @@ class StationDiscoveryTest extends TestCase
             ->assertJsonPath('data.0.tipe_konektor', ['CCS2']);
     }
 
-    public function test_driver_does_not_see_inactive_station(): void
+    public function test_driver_sees_inactive_station_but_cannot_use_it(): void
     {
         $this->seedStation('Alpha Charge', 'ccs2', 100, 2500);
         $this->seedStation('Station Nonaktif', 'ccs2', 100, 2500, 'Nonaktif');
@@ -139,7 +139,35 @@ class StationDiscoveryTest extends TestCase
         $this->getJson('/api/stations')
             ->assertOk()
             ->assertJsonFragment(['nama_lokasi' => 'Alpha Charge'])
-            ->assertJsonMissing(['nama_lokasi' => 'Station Nonaktif']);
+            ->assertJsonFragment([
+                'nama_lokasi' => 'Station Nonaktif',
+                'status' => 'Nonaktif',
+                'can_start' => false,
+                'port_tersedia' => 0,
+            ]);
+    }
+
+    public function test_driver_sees_maintenance_station_but_it_has_no_available_ports_for_new_sessions(): void
+    {
+        [$location] = $this->seedStation('Station Maintenance', 'ccs2', 100, 2500, 'Maintenance');
+        Sanctum::actingAs($this->makeDriver());
+
+        $this->getJson('/api/stations')
+            ->assertOk()
+            ->assertJsonFragment([
+                'nama_lokasi' => 'Station Maintenance',
+                'status' => 'Dalam Perawatan',
+                'can_start' => false,
+                'port_tersedia' => 0,
+                'jumlah_port' => 1,
+            ]);
+
+        $this->getJson("/api/stations/{$location->id_location}")
+            ->assertOk()
+            ->assertJsonPath('data.can_start', false)
+            ->assertJsonPath('data.port_tersedia', 0)
+            // Status Available menunjukkan kondisi fisik port; can_start tetap menentukan apakah sesi boleh dimulai.
+            ->assertJsonPath('data.chargers.0.ports.0.status_port', 'Available');
     }
 
     public function test_station_list_filters_by_connector(): void

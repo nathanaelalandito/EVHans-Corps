@@ -162,6 +162,12 @@
     background: var(--ev-success-soft);
 }
 
+.welcome-alert--error {
+    border-color: #f3c6cb;
+    color: var(--ev-danger);
+    background: var(--ev-danger-soft);
+}
+
 .btn-primary {
     width: 100%;
     min-height: var(--ev-touch-target);

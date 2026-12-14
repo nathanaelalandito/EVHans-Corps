@@ -77,8 +77,10 @@ export default function Registrasi({ onBackToWelcome, onRegistrationComplete }) 
                             onChange={handleChange}
                             required
                             placeholder="Nama Lengkap Kamu"
+                            aria-invalid={Boolean(errors.name)}
+                            aria-describedby={errors.name ? 'register-name-error' : undefined}
                         />
-                        {errors.name && <span className="error-text">{errors.name[0]}</span>}
+                        {errors.name && <span id="register-name-error" className="error-text">{errors.name[0]}</span>}
                     </div>
 
                     <div className="form-group">
@@ -91,8 +93,10 @@ export default function Registrasi({ onBackToWelcome, onRegistrationComplete }) 
                             required
                             autoComplete="email"
                             placeholder="nama@email.com"
+                            aria-invalid={Boolean(errors.email)}
+                            aria-describedby={errors.email ? 'register-email-error' : undefined}
                         />
-                        {errors.email && <span className="error-text">{errors.email[0]}</span>}
+                        {errors.email && <span id="register-email-error" className="error-text">{errors.email[0]}</span>}
                     </div>
 
                     <div className="form-group">
@@ -105,8 +109,10 @@ export default function Registrasi({ onBackToWelcome, onRegistrationComplete }) 
                             onChange={handleChange}
                             required
                             placeholder="Minimal 6 karakter"
+                            aria-invalid={Boolean(errors.password)}
+                            aria-describedby={errors.password ? 'register-password-error' : undefined}
                         />
-                        {errors.password && <span className="error-text">{errors.password[0]}</span>}
+                        {errors.password && <span id="register-password-error" className="error-text">{errors.password[0]}</span>}
                     </div>
 
                     <div className="form-group">
@@ -123,9 +129,11 @@ export default function Registrasi({ onBackToWelcome, onRegistrationComplete }) 
                             title={PHONE_VALIDATION_MESSAGE}
                             required
                             placeholder="08123456789"
+                            aria-invalid={Boolean(errors.nomor_telepon)}
+                            aria-describedby={errors.nomor_telepon ? 'register-phone-error' : undefined}
                         />
                         <small>{PHONE_VALIDATION_MESSAGE}</small>
-                        {errors.nomor_telepon && <span className="error-text">{errors.nomor_telepon[0]}</span>}
+                        {errors.nomor_telepon && <span id="register-phone-error" className="error-text">{errors.nomor_telepon[0]}</span>}
                     </div>
 
                     <div className="form-group">
@@ -137,8 +145,10 @@ export default function Registrasi({ onBackToWelcome, onRegistrationComplete }) 
                             required
                             rows="2"
                             placeholder="Alamat domisili saat ini"
+                            aria-invalid={Boolean(errors.alamat)}
+                            aria-describedby={errors.alamat ? 'register-alamat-error' : undefined}
                         />
-                        {errors.alamat && <span className="error-text">{errors.alamat[0]}</span>}
+                        {errors.alamat && <span id="register-alamat-error" className="error-text">{errors.alamat[0]}</span>}
                     </div>
 
                     <div className="form-group">
@@ -149,8 +159,10 @@ export default function Registrasi({ onBackToWelcome, onRegistrationComplete }) 
                             value={formData.tanggal_lahir}
                             onChange={handleChange}
                             required
+                            aria-invalid={Boolean(errors.tanggal_lahir)}
+                            aria-describedby={errors.tanggal_lahir ? 'register-tanggal-lahir-error' : undefined}
                         />
-                        {errors.tanggal_lahir && <span className="error-text">{errors.tanggal_lahir[0]}</span>}
+                        {errors.tanggal_lahir && <span id="register-tanggal-lahir-error" className="error-text">{errors.tanggal_lahir[0]}</span>}
                     </div>
 
                     <LoadingButton

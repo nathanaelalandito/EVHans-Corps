@@ -183,6 +183,9 @@ export default function StationDetail({ station, activeVehicle, onClose, onShowR
                                             <ul className="sd-ports">
                                                 {(charger.ports ?? []).map((port) => {
                                                     const portState = portStatusLabel(port.status_port);
+                                                    const visiblePortState = !station.can_start && portState.text === 'Tersedia'
+                                                        ? { text: 'Tidak dapat digunakan', tone: 'warn' }
+                                                        : portState;
                                                     return (
                                                         <li key={port.id_port} className="sd-port">
                                                             <div className="sd-port-main">
@@ -191,7 +194,7 @@ export default function StationDetail({ station, activeVehicle, onClose, onShowR
                                                                     {konektorLabel(port.tipe_konektor)} · {port.tipe_charging || 'Jenis arus belum tersedia'} · {port.daya_maks_kw ?? '—'} kW · {rupiah(port.tarif_per_kwh ?? station.tarif_per_kwh)}/kWh
                                                                 </span>
                                                             </div>
-                                                            <span className={`sd-badge ${portState.tone}`}>{portState.text}</span>
+                                                            <span className={`sd-badge ${visiblePortState.tone}`}>{visiblePortState.text}</span>
                                                         </li>
                                                     );
                                                 })}

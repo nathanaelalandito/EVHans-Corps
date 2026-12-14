@@ -77,6 +77,12 @@
 
 .error-text { display: block; margin-top: var(--ev-space-2); color: var(--ev-danger); font-size: var(--ev-text-xs); }
 
+/* Input yang memiliki validasi gagal mendapat border merah agar konsisten di semua kolom. */
+.form-group input[aria-invalid='true'],
+.form-group textarea[aria-invalid='true'] {
+    border-color: var(--ev-danger);
+}
+
 .alert {
     margin-top: var(--ev-space-5);
     padding: var(--ev-space-3) var(--ev-space-4);

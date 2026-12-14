@@ -17,6 +17,7 @@ import {
 import api from './api/client';
 import LoadingButton from './components/LoadingButton';
 import { findUnseenNotificationIds, hasUnreadCountIncreased } from './utils/notificationPolling';
+import { formatNotificationReference } from './utils/notificationReference';
 import './notificationsBell.css';
 
 const TYPE_META = {
@@ -722,13 +723,14 @@ export default function NotificationsBell({ toastOnNew = false, pollIntervalMs =
                                         const ItemIcon = meta.icon;
                                         const isUnread = !item.dibaca_pada;
                                         const isReading = String(readingId) === String(item.id_notifikasi);
+                                        const reference = formatNotificationReference(item);
                                         return (
                                             <button
                                                 key={item.id_notifikasi}
                                                 type="button"
                                                 className={`notifbell-item ${isUnread ? 'is-unread' : ''} ${isReading ? 'is-reading' : ''}`}
                                                 onClick={() => markRead(item.id_notifikasi)}
-                                                aria-label={`${isUnread ? 'Tandai dibaca' : 'Sudah dibaca'}: ${item.judul}`}
+                                                aria-label={`${isUnread ? 'Tandai dibaca' : 'Sudah dibaca'}: ${item.judul}${reference ? `. ${reference}` : ''}`}
                                             >
                                                 <span className={`notifbell-item-icon tone-${meta.tone}`}>
                                                     <ItemIcon aria-hidden="true" />
@@ -739,6 +741,7 @@ export default function NotificationsBell({ toastOnNew = false, pollIntervalMs =
                                                         {isUnread && <span className="notifbell-unread-dot" aria-hidden="true" />}
                                                     </span>
                                                     <span className="notifbell-item-message">{item.pesan}</span>
+                                                    {reference && <span className="notifbell-item-reference">{reference}</span>}
                                                     <span className="notifbell-item-meta">
                                                         <span className={`notifbell-type-pill tone-${meta.tone}`}>{meta.label}</span>
                                                         <span className="notifbell-item-date" title={item.created_at}>{formatNotificationTime(item.created_at)}</span>

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
     FaCheckCircle,
     FaChargingStation,
@@ -105,7 +106,7 @@ export default function MalfunctionReportModal({ log, onClose, onSetHandling }) 
         }
     };
 
-    return (
+    return createPortal((
         <div className="malfunction-modal-backdrop" role="presentation" onClick={onClose}>
             <section
                 className="malfunction-modal-card"
@@ -211,5 +212,5 @@ export default function MalfunctionReportModal({ log, onClose, onSetHandling }) 
                 {message && <p className={`malfunction-modal-message${messageTone === 'error' ? ' is-error' : ''}`} role={messageTone === 'error' ? 'alert' : 'status'}>{message}</p>}
             </section>
         </div>
-    );
+    ), document.body);
 }

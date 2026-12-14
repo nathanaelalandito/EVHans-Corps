@@ -1,4 +1,4 @@
-import api from './client';
+import api, { setExplicitLogoutInProgress } from './client';
 
 export const USER_UPDATED_EVENT = 'ev:user-updated';
 
@@ -29,10 +29,14 @@ export async function register(payload) {
 
 /** Meminta backend mengakhiri token dan selalu membersihkan sesi lokal. */
 export async function logout() {
+    setExplicitLogoutInProgress(true);
     try {
-        await api.post('/logout');
+        // Token logout yang sudah kedaluwarsa tetap berarti pengguna ingin keluar;
+        // jangan tampilkan pesan sesi habis untuk aksi logout yang disengaja.
+        await api.post('/logout', {}, { suppressAuthExpired: true });
     } finally {
         clearUserScopedStorage();
+        setExplicitLogoutInProgress(false);
     }
 }
 

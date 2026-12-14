@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use App\Models\UserProfile;
+use App\Models\AuditLog;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
@@ -78,5 +79,36 @@ class OperatorProfileTest extends TestCase
             'id_user' => $operator->id_user,
             'email' => 'operator@test.ac.id',
         ]);
+    }
+
+    public function test_admin_can_edit_operator_name_and_phone_from_the_operator_profile_endpoint(): void
+    {
+        $admin = User::create([
+            'id_user' => 'ADM0000000001',
+            'email' => 'admin@test.ac.id',
+            'password' => bcrypt('password'),
+            'peran' => 'admin',
+            'status_akun' => 'Aktif',
+        ]);
+        $operator = $this->makeOperator();
+        Sanctum::actingAs($admin);
+
+        $this->putJson("/api/operations/operators/{$operator->id_user}/profile", [
+            'nama_lengkap' => 'Nama Operator Baru',
+            'nomor_telepon' => '081234567890',
+        ])
+            ->assertOk()
+            ->assertJsonPath('message', 'Data operator berhasil diperbarui.')
+            ->assertJsonPath('data.nama_lengkap', 'Nama Operator Baru')
+            ->assertJsonPath('data.nomor_telepon', '081234567890');
+
+        $this->assertDatabaseHas('user_profile', [
+            'id_user' => $operator->id_user,
+            'nama_lengkap' => 'Nama Operator Baru',
+            'nomor_telepon' => '081234567890',
+        ]);
+        $this->assertSame(1, AuditLog::where('aksi', 'ubah_data_operator')
+            ->where('id_entitas', $operator->id_user)
+            ->count());
     }
 }

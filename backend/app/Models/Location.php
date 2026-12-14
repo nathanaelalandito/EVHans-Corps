@@ -19,6 +19,7 @@ class Location extends Model
     protected $casts = [
         'latitude' => 'float',
         'longitude' => 'float',
+        'auto_activate_when_ready' => 'boolean',
     ];
 
     /** Seluruh versi tarif yang pernah atau sedang berlaku di lokasi ini. */

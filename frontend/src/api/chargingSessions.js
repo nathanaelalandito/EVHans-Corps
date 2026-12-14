@@ -53,3 +53,9 @@ export async function getChargingInvoice(id) {
     const { data } = await api.get(`/charging-sessions/${id}/invoice`);
     return data.data ?? data;
 }
+
+/** Mengambil notifikasi khusus jika sesi dihentikan operator. */
+export async function getChargingSessionOperatorStopNotification(id) {
+    const { data } = await api.get(`/notifications/sessions/${id}/operator-stop`);
+    return data?.data ?? null;
+}

@@ -25,6 +25,7 @@ Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth:sanc
 Route::middleware('auth:sanctum')->group(function () {
     Route::get('/notifications', [NotificationController::class, 'index']);
     Route::get('/notifications/unread-count', [NotificationController::class, 'unreadCount']);
+    Route::get('/notifications/sessions/{session}/operator-stop', [NotificationController::class, 'operatorStoppedSession']);
     Route::put('/notifications/{notification}/read', [NotificationController::class, 'markRead']);
     Route::put('/notifications/read-all', [NotificationController::class, 'markAllRead']);
 });
@@ -63,6 +64,7 @@ Route::middleware('auth:sanctum')->group(function () {
 Route::middleware(['auth:sanctum', 'role:operator,admin'])->group(function () {
     Route::get('/operations/dashboard', [OperationsController::class, 'dashboard']);
     Route::get('/operations/reports', [OperationsController::class, 'reports']);
+    Route::get('/operations/reports/transactions', [OperationsController::class, 'reportTransactions']);
     Route::get('/operations/station-location-search', [OperationsController::class, 'searchStationLocations']);
     Route::post('/operations/stations', [OperationsController::class, 'createStation']);
     Route::post('/operations/stations/{station}/chargers', [OperationsController::class, 'createCharger']);

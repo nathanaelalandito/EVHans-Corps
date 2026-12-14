@@ -5,6 +5,7 @@ import './kelolaKendaraanEV.css';
 import LoadingButton from './components/LoadingButton';
 import { getVehicles, createVehicle, updateVehicle, deleteVehicle } from './api/vehicle';
 import { isVehicleTextValid, sanitizeVehicleText, VEHICLE_TEXT_MESSAGE } from './utils/vehicleText';
+import { isValidVehiclePlate, VEHICLE_PLATE_MESSAGE, VEHICLE_PLATE_PATTERN, normalizeVehiclePlate } from './utils/vehiclePlate';
 
 // Pilihan tipe konektor — value harus sama persis dengan enum di backend
 // (lihat migration `vehicle.tipe_konektor`).
@@ -24,8 +25,8 @@ const EMPTY_FORM = { merek: '', model: '', nomor_polisi: '', tipe_konektor: 'typ
 // Plat ditampilkan dengan spasi & huruf besar: "b1234ev" -> "B 1234 EV".
 /** Membersihkan dan memformat nomor polisi kendaraan saat diketik. */
 function formatPlat(raw) {
-    const p = String(raw || '').replace(/\s+/g, '').toUpperCase();
-    const m = p.match(/^([A-Z]{1,2})(\d{1,4})([A-Z]{0,3})$/);
+    const p = normalizeVehiclePlate(raw);
+    const m = p.match(/^([A-Z]{1,2})(\d{1,4})([A-Z]{1,3})$/);
     return m ? `${m[1]} ${m[2]} ${m[3]}`.trim() : p;
 }
 
@@ -157,6 +158,10 @@ export default function KelolaKendaraan({ onBack }) {
         setFormError('');
         if (!isVehicleTextValid(form.merek) || !isVehicleTextValid(form.model)) {
             setFormError(VEHICLE_TEXT_MESSAGE);
+            return;
+        }
+        if (!isValidVehiclePlate(form.nomor_polisi)) {
+            setFormError(VEHICLE_PLATE_MESSAGE);
             return;
         }
         setSubmitting(true);
@@ -377,8 +382,12 @@ export default function KelolaKendaraan({ onBack }) {
                                 onChange={handleFormChange('nomor_polisi')}
                                 placeholder="B 1234 EV"
                                 required
+                                maxLength={11}
+                                pattern={VEHICLE_PLATE_PATTERN}
+                                title={VEHICLE_PLATE_MESSAGE}
                                 autoCapitalize="characters"
                             />
+                            <small className="kk-field-hint">{VEHICLE_PLATE_MESSAGE}</small>
                         </label>
 
                         <fieldset className="kk-field kk-fieldset">

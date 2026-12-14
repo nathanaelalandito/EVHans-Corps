@@ -423,9 +423,9 @@ class ChargingSessionController extends Controller
 
         if ($finalStatus === 'Gagal' && $settled->charger) {
             try {
-                app(NotificationService::class)->notifyChargerIssue(
+                app(NotificationService::class)->notifyChargerIssueReported(
                     $settled->charger,
-                    'Out of Order',
+                    (string) $settled->id_session,
                     $data['alasan'] ?? null,
                     [$reporterId],
                 );
@@ -599,9 +599,10 @@ class ChargingSessionController extends Controller
             $wallet->saldo_hold = max(0, (int) $wallet->saldo_hold - $hold);
             $wallet->save();
 
-            // Port kembali tersedia; kalau gagal, tandai rusak supaya operator memeriksanya.
+            // Port kembali tersedia; status teknis (Maintenance/Gangguan) ditetapkan
+            // oleh Operator melalui validasi, bukan langsung saat driver melaporkan.
             if ($port) {
-                $port->status_port = $finalStatus === 'Gagal' ? 'Out of Order' : Port::AVAILABLE;
+                $port->status_port = Port::AVAILABLE;
                 $port->save();
             }
 
@@ -777,20 +778,16 @@ class ChargingSessionController extends Controller
     /** Verifikasi kedatangan di sisi server — jangan percaya klien saja. */
     private function arrivalLocationRules(): array
     {
-        $required = (bool) config('charging.require_arrival', true);
-        $coordinatePresence = $required ? 'required' : 'nullable';
-        $metadataPresence = $required ? 'required' : 'nullable';
-
         return [
-            'latitude' => [$coordinatePresence, 'numeric', 'between:-90,90'],
-            'longitude' => [$coordinatePresence, 'numeric', 'between:-180,180'],
+            'latitude' => ['nullable', 'numeric', 'between:-90,90'],
+            'longitude' => ['nullable', 'numeric', 'between:-180,180'],
             'location_accuracy_m' => [
-                $metadataPresence,
+                'nullable',
                 'numeric',
                 'min:0',
                 'max:'.(int) config('charging.arrival_max_accuracy_m', 150),
             ],
-            'location_timestamp' => [$metadataPresence, 'integer', 'min:0'],
+            'location_timestamp' => ['nullable', 'integer', 'min:0'],
         ];
     }
 
@@ -806,6 +803,7 @@ class ChargingSessionController extends Controller
         ];
     }
 
+    /** Verifikasi kedatangan jika klien mengirim data lokasi; tanpa data, pemeriksaan dilewati. */
     private function ensureArrived(
         Location $location,
         ?float $driverLat,
@@ -814,6 +812,10 @@ class ChargingSessionController extends Controller
         ?int $locationTimestamp,
     ): ?JsonResponse {
         if (! config('charging.require_arrival')) {
+            return null;
+        }
+
+        if ($driverLat === null && $driverLng === null && $accuracyM === null && $locationTimestamp === null) {
             return null;
         }
 
@@ -1123,6 +1125,7 @@ class ChargingSessionController extends Controller
                 'tipe_konektor' => Port::CONNECTOR_LABELS[$session->vehicle->tipe_konektor] ?? $session->vehicle->tipe_konektor,
             ],
             'energi_kwh' => $actualKwh,
+            'durasi_detik' => $session->durasiAktualDetik(),
             'tarif_per_kwh' => $session->tarif->harga_per_kwh,
             'biaya_charging' => $actualKwh > 0 ? $cost['biaya_charging'] : 0,
             'biaya_parkir' => $actualKwh > 0 ? $cost['biaya_parkir'] : (int) $session->tarif->biaya_parkir_flat,

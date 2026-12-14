@@ -130,6 +130,30 @@ export default function DompetDigital({ onBack }) {
     // Menandai rentang tanggal yang tidak valid: "Dari" melewati "Sampai".
     const filterRangeInvalid = Boolean(filterFrom && filterTo && filterFrom > filterTo);
 
+    // Countdown waktu kunci dompet (detik) saat PIN salah 3 kali.
+    const [pinLockCountdown, setPinLockCountdown] = useState(0);
+
+    useEffect(() => {
+        if (!wallet?.terkunci || !wallet?.terkunci_sampai) {
+            setPinLockCountdown(0);
+            return;
+        }
+        let timer = null;
+        const update = () => {
+            const now = new Date().getTime();
+            const until = new Date(wallet.terkunci_sampai).getTime();
+            const remaining = Math.max(0, Math.ceil((until - now) / 1000));
+            setPinLockCountdown(remaining);
+        };
+        update();
+        if (wallet.terkunci) {
+            timer = window.setInterval(update, 1000);
+        }
+        return () => {
+            if (timer) window.clearInterval(timer);
+        };
+    }, [wallet?.terkunci, wallet?.terkunci_sampai]);
+
     /** Memeriksa status PIN saat halaman dibuka dan menampilkan langkah yang sesuai. */
     const loadWalletGate = async () => {
         setStatus('loading');
@@ -442,10 +466,10 @@ export default function DompetDigital({ onBack }) {
 
                     {wallet?.terkunci && (
                         <div className="dmp-locked-banner">
-                            Dompet terkunci sementara karena terlalu banyak percobaan PIN salah.{' '}
-                            {wallet.terkunci_sampai
-                                ? `Coba lagi setelah ${formatWaktu(wallet.terkunci_sampai)}.`
-                                : 'Coba lagi nanti.'}
+                            Dompet terkunci sementara karena terlalu banyak percobaan PIN salah.
+                            {pinLockCountdown > 0
+                                ? ` Coba lagi dalam ${pinLockCountdown} detik.`
+                                : ` Coba lagi setelah ${formatWaktu(wallet.terkunci_sampai)}.`}
                         </div>
                     )}
 

@@ -95,6 +95,7 @@ class OperationsController extends Controller
             'to' => ['required', 'date_format:Y-m-d', 'after_or_equal:from'],
             'id_location' => ['nullable', 'integer', 'exists:location,id_location'],
             'id_charger' => ['nullable', 'integer', 'exists:charger,id_charger'],
+            'status_sesi' => ['nullable', Rule::in(['Pending', 'Berlangsung', 'Selesai', 'Gagal', 'Dibatalkan'])],
         ]);
         $allowedLocationIds = $this->accessibleLocationIds($request);
         if (isset($filters['id_location']) && $allowedLocationIds !== null && ! in_array((int) $filters['id_location'], $allowedLocationIds, true)) {
@@ -106,6 +107,7 @@ class OperationsController extends Controller
             ->whereDate('waktu_mulai', '<=', $filters['to'])
             ->when(isset($filters['id_charger']), fn ($query) => $query->where('id_charger', $filters['id_charger']))
             ->when(isset($filters['id_location']), fn ($query) => $query->whereHas('charger', fn ($chargerQuery) => $chargerQuery->where('id_location', $filters['id_location'])))
+            ->when(isset($filters['status_sesi']), fn ($query) => $query->where('status', $filters['status_sesi']))
             ->when($allowedLocationIds !== null, fn ($query) => $query->whereHas('charger', fn ($chargerQuery) => $chargerQuery->whereIn('id_location', $allowedLocationIds)));
 
         $paymentQuery = Payment::query()
@@ -115,12 +117,18 @@ class OperationsController extends Controller
             ->whereDate('waktu_pembayaran', '<=', $filters['to'])
             ->when(isset($filters['id_charger']), fn ($query) => $query->whereHas('session', fn ($session) => $session->where('id_charger', $filters['id_charger'])))
             ->when(isset($filters['id_location']), fn ($query) => $query->whereHas('session.charger', fn ($charger) => $charger->where('id_location', $filters['id_location'])))
+            ->when(isset($filters['status_sesi']), fn ($query) => $query->whereHas('session', fn ($session) => $session->where('status', $filters['status_sesi'])))
             ->when($allowedLocationIds !== null, fn ($query) => $query->whereHas('session.charger', fn ($charger) => $charger->whereIn('id_location', $allowedLocationIds)));
 
         $stationQuery = Location::query()
             ->with(['chargers.ports'])
             ->when(isset($filters['id_location']), fn ($query) => $query->where('id_location', $filters['id_location']))
             ->when(isset($filters['id_charger']), fn ($query) => $query->whereHas('chargers', fn ($charger) => $charger->where('id_charger', $filters['id_charger'])))
+            ->when(isset($filters['status_sesi']), fn ($query) => $query->whereHas('chargers.sessions', fn ($session) => $session
+                ->where('status', $filters['status_sesi'])
+                ->whereDate('waktu_mulai', '>=', $filters['from'])
+                ->whereDate('waktu_mulai', '<=', $filters['to'])
+                ->when(isset($filters['id_charger']), fn ($scopedSession) => $scopedSession->where('id_charger', $filters['id_charger']))))
             ->when($allowedLocationIds !== null, fn ($query) => $query->whereIn('id_location', $allowedLocationIds))
             ->orderBy('nama_lokasi')
             ->get();
@@ -134,6 +142,10 @@ class OperationsController extends Controller
             ->whereDate('error_log.waktu_terjadi', '<=', $filters['to'])
             ->when(isset($filters['id_charger']), fn ($query) => $query->where('error_log.id_charger', $filters['id_charger']))
             ->when(isset($filters['id_location']), fn ($query) => $query->where('charger.id_location', $filters['id_location']))
+            ->when(isset($filters['status_sesi']), fn ($query) => $query->whereExists(fn ($session) => $session->selectRaw('1')
+                ->from('charging_session')
+                ->whereColumn('charging_session.id_session', 'error_log.id_session')
+                ->where('charging_session.status', $filters['status_sesi'])))
             ->when($allowedLocationIds !== null, fn ($query) => $query->whereIn('charger.id_location', $allowedLocationIds))
             ->select(
                 'error_log.id_log',
@@ -202,6 +214,7 @@ class OperationsController extends Controller
                     $stationSessions = ChargingSession::query()
                         ->whereDate('waktu_mulai', '>=', $filters['from'])
                         ->whereDate('waktu_mulai', '<=', $filters['to'])
+                        ->when(isset($filters['status_sesi']), fn ($query) => $query->where('status', $filters['status_sesi']))
                         ->whereHas('charger', function ($chargerQuery) use ($station, $filters): void {
                             $chargerQuery->where('id_location', $station->id_location)
                                 ->when(isset($filters['id_charger']), fn ($query) => $query->where('id_charger', $filters['id_charger']));
@@ -213,6 +226,7 @@ class OperationsController extends Controller
                         ->where('status_pembayaran', 'Sukses')
                         ->whereDate('waktu_pembayaran', '>=', $filters['from'])
                         ->whereDate('waktu_pembayaran', '<=', $filters['to'])
+                        ->when(isset($filters['status_sesi']), fn ($query) => $query->whereHas('session', fn ($session) => $session->where('status', $filters['status_sesi'])))
                         ->whereHas('session.charger', function ($chargerQuery) use ($station, $filters): void {
                             $chargerQuery->where('id_location', $station->id_location)
                                 ->when(isset($filters['id_charger']), fn ($query) => $query->where('id_charger', $filters['id_charger']));
@@ -223,6 +237,7 @@ class OperationsController extends Controller
                         'nama_lokasi' => $station->nama_lokasi,
                         'status' => $station->status_loc,
                         'jumlah_charger' => $reportChargers->count(),
+                        'jumlah_port' => $reportChargers->flatMap->ports->count(),
                         'port_tersedia' => $station->status_loc === 'Aktif'
                             ? $reportChargers->where('status_mesin', 'Active')->flatMap->ports->where('status_port', Port::AVAILABLE)->count()
                             : 0,
@@ -233,6 +248,68 @@ class OperationsController extends Controller
                 })->values(),
             ],
         ]);
+    }
+
+    /** Menampilkan riwayat transaksi charging terpisah dari laporan agregat. */
+    public function reportTransactions(Request $request): JsonResponse
+    {
+        $this->ensureStaff($request);
+
+        $filters = $request->validate([
+            'from' => ['required', 'date_format:Y-m-d'],
+            'to' => ['required', 'date_format:Y-m-d', 'after_or_equal:from'],
+            'id_location' => ['nullable', 'integer', 'exists:location,id_location'],
+            'id_charger' => ['nullable', 'integer', 'exists:charger,id_charger'],
+            'status_sesi' => ['nullable', Rule::in(['Pending', 'Berlangsung', 'Selesai', 'Gagal', 'Dibatalkan'])],
+            'page' => ['sometimes', 'integer', 'min:1'],
+            'per_page' => ['sometimes', 'integer', 'min:1', 'max:100'],
+        ]);
+        $allowedLocationIds = $this->accessibleLocationIds($request);
+        if (isset($filters['id_location']) && $allowedLocationIds !== null && ! in_array((int) $filters['id_location'], $allowedLocationIds, true)) {
+            abort(403, 'Station berada di luar penugasan akun ini.');
+        }
+        if (isset($filters['id_charger']) && $allowedLocationIds !== null) {
+            $chargerInScope = Charger::where('id_charger', $filters['id_charger'])
+                ->whereIn('id_location', $allowedLocationIds)
+                ->exists();
+            if (! $chargerInScope) {
+                abort(403, 'Charger berada di luar penugasan akun ini.');
+            }
+        }
+
+        $transactions = Payment::query()
+            ->with(['session.user.profile', 'session.charger.location', 'session.port'])
+            ->where('jenis_pembayaran', 'charging')
+            ->whereDate('waktu_pembayaran', '>=', $filters['from'])
+            ->whereDate('waktu_pembayaran', '<=', $filters['to'])
+            ->whereHas('session', function ($query) use ($filters, $allowedLocationIds): void {
+                $query->when(isset($filters['id_charger']), fn ($session) => $session->where('id_charger', $filters['id_charger']))
+                    ->when(isset($filters['id_location']), fn ($session) => $session->whereHas('charger', fn ($charger) => $charger->where('id_location', $filters['id_location'])))
+                    ->when(isset($filters['status_sesi']), fn ($session) => $session->where('status', $filters['status_sesi']))
+                    ->when($allowedLocationIds !== null, fn ($session) => $session->whereHas('charger', fn ($charger) => $charger->whereIn('id_location', $allowedLocationIds)));
+            })
+            ->orderByDesc('waktu_pembayaran')
+            ->orderByDesc('id_payment')
+            ->paginate((int) ($filters['per_page'] ?? 25))
+            ->through(function (Payment $payment): array {
+                $session = $payment->session;
+                $charger = $session?->charger;
+
+                return [
+                    'id_payment' => $payment->id_payment,
+                    'waktu' => $payment->waktu_pembayaran?->toIso8601String(),
+                    'nama_driver' => $session?->user?->profile?->nama_lengkap ?? $session?->user?->email ?? 'Driver',
+                    'station' => $charger?->location?->nama_lokasi ?? '-',
+                    'charger' => $charger?->kode_perangkat ?? '-',
+                    'port' => $session?->port?->nomor_port ?? '-',
+                    'status_pembayaran' => $payment->status_pembayaran,
+                    'status_sesi' => $session?->status ?? '-',
+                    'energi_kwh' => (float) ($session?->total_energi_kwh ?? 0),
+                    'total_bayar' => (int) $payment->total_bayar,
+                ];
+            });
+
+        return response()->json(['data' => $transactions]);
     }
 
     /** Memvalidasi lalu memperbarui informasi dan status sebuah lokasi station. */
@@ -251,18 +328,39 @@ class OperationsController extends Controller
             'status_loc' => ['sometimes', Rule::in(['Aktif', 'Nonaktif', 'Maintenance', 'Gangguan'])],
             'fasilitas' => ['sometimes', 'nullable', 'string', 'max:1000'],
             'foto' => ['sometimes', 'file', 'image', 'mimes:jpg,jpeg,png', 'max:2048'],
-            'alasan' => ['required', 'string', 'min:5', 'max:500'],
+            'alasan' => ['required', 'string', 'min:4', 'max:500'],
+            'auto_activate_when_ready' => ['sometimes', 'boolean'],
+            'auto_activation_reason' => ['required_if:auto_activate_when_ready,true', 'nullable', 'string', 'min:4', 'max:500'],
         ];
         if ($request->user()->peran !== 'admin') {
             $rules = ['status_loc' => $rules['status_loc'], 'fasilitas' => $rules['fasilitas'], 'alasan' => $rules['alasan']];
         }
-        $data = $request->validate($rules);
+        $data = $request->validate($rules, [
+            'alasan.required' => 'Alasan perubahan wajib diisi.',
+            'alasan.min' => 'Alasan perubahan minimal 4 karakter.',
+            'foto.image' => 'Foto harus berformat JPG/PNG dan maksimal 2 MB.',
+            'foto.mimes' => 'Foto harus berformat JPG/PNG dan maksimal 2 MB.',
+            'foto.max' => 'Foto harus berformat JPG/PNG dan maksimal 2 MB.',
+            'auto_activation_reason.required_if' => 'Alasan perubahan wajib diisi.',
+            'auto_activation_reason.min' => 'Alasan perubahan minimal 4 karakter.',
+        ]);
+        if (array_key_exists('auto_activate_when_ready', $data)) {
+            $data['auto_activation_requested_by'] = $data['auto_activate_when_ready'] ? $request->user()->id_user : null;
+            if (! $data['auto_activate_when_ready']) {
+                $data['auto_activation_reason'] = null;
+            }
+        }
+        if (in_array($data['status_loc'] ?? null, ['Aktif', 'Nonaktif'], true)) {
+            $data['auto_activate_when_ready'] = false;
+            $data['auto_activation_requested_by'] = null;
+            $data['auto_activation_reason'] = null;
+        }
         // Station hanya dapat diaktifkan bila sekurangnya satu akun Operator aktif ditugaskan.
         if (($data['status_loc'] ?? null) === 'Aktif' && ! StationOperator::where('id_location', $station->id_location)
             ->whereHas('user', fn ($query) => $query->where('peran', 'operator')->where('status_akun', 'Aktif'))
             ->exists()) {
             throw ValidationException::withMessages([
-                'status_loc' => 'Station harus memiliki sekurangnya satu Operator aktif sebelum dapat diaktifkan.',
+                'status_loc' => 'Station aktif harus memiliki minimal satu Operator aktif.',
             ]);
         }
         $before = $station->only(['nama_lokasi', 'alamat', 'latitude', 'longitude', 'jam_buka', 'jam_tutup', 'status_loc', 'fasilitas', 'foto']);
@@ -287,6 +385,7 @@ class OperationsController extends Controller
         }
 
         $station->update($data);
+        app(\App\Services\StationAutoActivationService::class)->activateIfReady($station);
         if ($before !== $station->fresh()->only(array_keys($before))) {
             AuditLog::create([
                 'id_user' => $request->user()->id_user,
@@ -319,7 +418,12 @@ class OperationsController extends Controller
             'jam_buka' => ['required', 'date_format:H:i'],
             'jam_tutup' => ['required', 'date_format:H:i'],
             'status_loc' => ['required', Rule::in(['Aktif', 'Nonaktif', 'Maintenance', 'Gangguan'])], // Format Kapital
+            'auto_activate_when_ready' => ['sometimes', 'boolean'],
+            'auto_activation_reason' => ['required_if:auto_activate_when_ready,true', 'nullable', 'string', 'min:4', 'max:500'],
             'fasilitas' => ['sometimes', 'nullable', 'string', 'max:1000'],
+        ], [
+            'auto_activation_reason.required_if' => 'Alasan perubahan wajib diisi.',
+            'auto_activation_reason.min' => 'Alasan perubahan minimal 4 karakter.',
         ]);
 
         $station = DB::transaction(function () use ($data, $request): Location {
@@ -327,7 +431,11 @@ class OperationsController extends Controller
                 ->whereNotNull('kode_station')
                 ->selectRaw('MAX(CAST(SUBSTRING(kode_station, 7) AS UNSIGNED)) as last_code_number')
                 ->value('last_code_number');
+            $autoActivate = (bool) ($data['auto_activate_when_ready'] ?? false);
+            unset($data['auto_activate_when_ready']);
             $data['status_loc'] = 'Nonaktif';
+            $data['auto_activate_when_ready'] = $autoActivate;
+            $data['auto_activation_requested_by'] = $autoActivate ? $request->user()->id_user : null;
             $data['kode_station'] = sprintf('SPKLU-%04d', $lastCodeNumber + 1);
             $station = Location::create($data);
 
@@ -344,6 +452,8 @@ class OperationsController extends Controller
             return $station;
         });
 
+        app(\App\Services\StationAutoActivationService::class)->activateIfReady($station);
+
         app(NotificationService::class)->notifyStationCreated($station->fresh());
 
         return response()->json([
@@ -356,6 +466,7 @@ class OperationsController extends Controller
     public function searchStationLocations(Request $request): JsonResponse
     {
         $this->ensureAdmin($request);
+        $request->merge(['query' => trim((string) $request->input('query', ''))]);
         $data = $request->validate([
             'query' => ['required', 'string', 'min:3', 'max:200'],
             'near_lat' => ['sometimes', 'nullable', 'numeric', 'between:-90,90'],
@@ -369,16 +480,16 @@ class OperationsController extends Controller
             : '';
         $cacheKey = 'station-geocode:'.sha1(mb_strtolower($query).$cacheContext);
 
-        if (Cache::has($cacheKey)) {
-            return response()->json(['data' => Cache::get($cacheKey)]);
-        }
-
         $rateLimitKey = 'nominatim-geocode-global';
         if (RateLimiter::tooManyAttempts($rateLimitKey, 1)) {
             return response()->json(['message' => 'Tunggu sebentar sebelum mencari lokasi lagi.'], 429)
                 ->header('Retry-After', (string) RateLimiter::availableIn($rateLimitKey));
         }
         RateLimiter::hit($rateLimitKey, 1);
+
+        if (Cache::has($cacheKey)) {
+            return response()->json(['data' => Cache::get($cacheKey)]);
+        }
 
         try {
             $searchParams = [
@@ -489,6 +600,7 @@ class OperationsController extends Controller
 
             return $charger;
         });
+        app(\App\Services\StationAutoActivationService::class)->activateIfReady($station);
 
         return response()->json(['message' => 'Charger berhasil ditambahkan.', 'data' => $this->presentCharger($charger->fresh('ports'))], 201);
     }
@@ -517,6 +629,7 @@ class OperationsController extends Controller
 
             return $port;
         });
+        app(\App\Services\StationAutoActivationService::class)->activateIfReady(Location::findOrFail($charger->id_location));
 
         return response()->json(['message' => 'Port berhasil ditambahkan.', 'data' => $port], 201);
     }
@@ -582,6 +695,8 @@ class OperationsController extends Controller
             ]);
         }
 
+        app(\App\Services\StationAutoActivationService::class)->activateIfReady(Location::findOrFail($charger->id_location));
+
         return response()->json([
             'message' => 'Status unit charger berhasil diperbarui.',
             'data' => $this->presentCharger($charger->fresh('ports')),
@@ -642,6 +757,8 @@ class OperationsController extends Controller
             ]);
         }
 
+        app(\App\Services\StationAutoActivationService::class)->activateIfReady(Location::findOrFail($charger->id_location));
+
         return response()->json([
             'message' => 'Data teknis port berhasil diperbarui.',
             'data' => $port->fresh(),
@@ -663,6 +780,7 @@ class OperationsController extends Controller
         ]);
         $data['biaya_minimum'] = (int) ($data['biaya_minimum'] ?? 0);
         $tarif = app(TariffScheduleService::class)->create($station, $request->user(), $data);
+        app(\App\Services\StationAutoActivationService::class)->activateIfReady($station);
 
         return response()->json([
             'message' => 'Tarif baru berhasil disimpan.',
@@ -685,6 +803,7 @@ class OperationsController extends Controller
         $data['biaya_minimum'] = (int) ($data['biaya_minimum'] ?? $tarif->biaya_minimum ?? 0);
 
         $updatedTariff = app(TariffScheduleService::class)->reschedule($tarif, $request->user(), $data);
+        app(\App\Services\StationAutoActivationService::class)->activateIfReady($station);
 
         return response()->json(['message' => 'Jadwal tarif berhasil diperbarui.', 'data' => $updatedTariff]);
     }
@@ -706,13 +825,16 @@ class OperationsController extends Controller
 
         $data = $request->validate([
             'nama_lengkap' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'email', 'max:255', 'unique:users,email'],
+            'email' => ['required', 'email', 'regex:/^[a-z0-9][a-z0-9._-]*@ops\.ac\.id$/', 'max:255', 'unique:users,email'],
             'password' => ['required', 'string', 'min:8', 'regex:/^(?=.*[A-Za-z])(?=.*\d).+$/'],
             'nomor_telepon' => ['required', 'string', 'regex:/^[0-9]{8,15}$/'],
             'id_locations' => ['sometimes', 'array'],
             'id_locations.*' => ['integer', 'distinct', 'exists:location,id_location'],
         ], [
             'nomor_telepon.regex' => 'Nomor telepon 8 sampai 15 digit angka.',
+            'email.email' => 'Gunakan huruf, angka, titik, garis bawah, atau tanda hubung sebelum @ops.ac.id.',
+            'email.regex' => 'Gunakan huruf, angka, titik, garis bawah, atau tanda hubung sebelum @ops.ac.id.',
+            'email.unique' => 'Email Operator sudah terdaftar.',
         ]);
 
         $operator = DB::transaction(function () use ($data, $request): User {
@@ -757,6 +879,10 @@ class OperationsController extends Controller
             return $user->load('profile');
         });
 
+        foreach ($data['id_locations'] ?? [] as $locationId) {
+            app(\App\Services\StationAutoActivationService::class)->activateIfReady(Location::findOrFail($locationId));
+        }
+
         app(NotificationService::class)->notifyOperatorCreated($operator);
 
         return response()->json([
@@ -776,11 +902,11 @@ class OperationsController extends Controller
             'id_locations' => ['required', 'array'],
             'id_locations.*' => ['integer', 'distinct', 'exists:location,id_location'],
         ]);
-        DB::transaction(function () use ($data, $request, $user): void {
-            $before = StationOperator::where('id_user', $user->id_user)
-                ->pluck('id_location')
-                ->map(fn ($id) => (int) $id)
-                ->all();
+        $before = StationOperator::where('id_user', $user->id_user)
+            ->pluck('id_location')
+            ->map(fn ($id) => (int) $id)
+            ->all();
+        DB::transaction(function () use ($data, $request, $user, $before): void {
             StationOperator::where('id_user', $user->id_user)->delete();
             foreach ($data['id_locations'] as $locationId) {
                 StationOperator::create(['id_user' => $user->id_user, 'id_location' => $locationId]);
@@ -794,6 +920,10 @@ class OperationsController extends Controller
                 'data_sesudah' => ['id_locations' => $data['id_locations']],
             ]);
         });
+
+        foreach (array_unique(array_merge($before, $data['id_locations'])) as $locationId) {
+            app(\App\Services\StationAutoActivationService::class)->activateIfReady(Location::findOrFail($locationId));
+        }
 
         return response()->json([
             'message' => 'Penugasan station operator berhasil diperbarui.',
@@ -839,6 +969,8 @@ class OperationsController extends Controller
                 ]);
             }
         });
+
+        app(\App\Services\StationAutoActivationService::class)->activateIfReady($station);
 
         return response()->json(['message' => 'Daftar petugas station berhasil diperbarui.']);
     }
@@ -965,7 +1097,7 @@ class OperationsController extends Controller
             'aktor' => ['sometimes', 'string', 'max:100'],
             'entitas' => ['sometimes', 'string', 'max:80'],
             'from' => ['sometimes', 'date_format:Y-m-d'],
-            'to' => ['sometimes', 'date_format:Y-m-d'],
+            'to' => ['sometimes', 'date_format:Y-m-d', 'after_or_equal:from'],
             'search' => ['sometimes', 'string', 'max:100'],
         ]);
 
@@ -1151,6 +1283,9 @@ class OperationsController extends Controller
             'require_arrival' => ['required', 'boolean'],
             'default_battery_kwh' => ['required', 'numeric', 'min:10', 'max:200'],
             'simulation_speed' => ['required', 'numeric', 'min:1', 'max:3600'],
+        ], [
+            'simulation_speed.min' => 'Kecepatan simulasi harus berada pada rentang 1 sampai 3600.',
+            'simulation_speed.max' => 'Kecepatan simulasi harus berada pada rentang 1 sampai 3600.',
         ]);
 
         config(['charging.arrival_radius_m' => $data['arrival_radius_m']]);

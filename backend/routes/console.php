@@ -9,3 +9,4 @@ Artisan::command('inspire', function () {
 })->purpose('Display an inspiring quote');
 
 Schedule::command('topups:expire')->everyMinute()->withoutOverlapping();
+Schedule::command('stations:activate-ready')->everyMinute()->withoutOverlapping();
