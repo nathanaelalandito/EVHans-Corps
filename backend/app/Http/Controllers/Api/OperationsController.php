@@ -774,9 +774,11 @@ class OperationsController extends Controller
         $data = $request->validate([
             'harga_per_kwh' => ['required', 'integer', 'min:1000'],
             'biaya_minimum' => ['sometimes', 'nullable', 'integer', 'min:0'],
-            'biaya_parkir_flat' => ['required', 'integer', 'min:0'],
+            'biaya_parkir_flat' => ['required', 'integer', 'min:0', 'max:100000'],
             'mode' => ['required', Rule::in(['immediate', 'scheduled'])],
             'effective_at' => ['required_if:mode,scheduled', 'date', 'after:now'],
+        ], [
+            'biaya_parkir_flat.max' => 'Parkir flat maksimal Rp100.000 per sesi.',
         ]);
         $data['biaya_minimum'] = (int) ($data['biaya_minimum'] ?? 0);
         $tarif = app(TariffScheduleService::class)->create($station, $request->user(), $data);
@@ -797,8 +799,10 @@ class OperationsController extends Controller
         $data = $request->validate([
             'harga_per_kwh' => ['required', 'integer', 'min:1000'],
             'biaya_minimum' => ['sometimes', 'nullable', 'integer', 'min:0'],
-            'biaya_parkir_flat' => ['required', 'integer', 'min:0'],
+            'biaya_parkir_flat' => ['required', 'integer', 'min:0', 'max:100000'],
             'effective_at' => ['required', 'date', 'after:now'],
+        ], [
+            'biaya_parkir_flat.max' => 'Parkir flat maksimal Rp100.000 per sesi.',
         ]);
         $data['biaya_minimum'] = (int) ($data['biaya_minimum'] ?? $tarif->biaya_minimum ?? 0);
 
@@ -832,6 +836,8 @@ class OperationsController extends Controller
             'id_locations.*' => ['integer', 'distinct', 'exists:location,id_location'],
         ], [
             'nomor_telepon.regex' => 'Nomor telepon 8 sampai 15 digit angka.',
+            'password.min' => 'Password minimal 8 karakter dan harus mengandung huruf serta angka.',
+            'password.regex' => 'Password minimal 8 karakter dan harus mengandung huruf serta angka.',
             'email.email' => 'Gunakan huruf, angka, titik, garis bawah, atau tanda hubung sebelum @ops.ac.id.',
             'email.regex' => 'Gunakan huruf, angka, titik, garis bawah, atau tanda hubung sebelum @ops.ac.id.',
             'email.unique' => 'Email Operator sudah terdaftar.',
@@ -976,6 +982,7 @@ class OperationsController extends Controller
     }
 
     /** Memperbarui data kontak akun operator dari panel admin. */
+    /** Memvalidasi dan menyimpan profil Operator bersama jejak audit dalam satu transaksi. */
     public function updateOperator(Request $request, string $operator): JsonResponse
     {
         $this->ensureAdmin($request);
@@ -985,49 +992,55 @@ class OperationsController extends Controller
 
         $data = $request->validate([
             'nama_lengkap' => ['sometimes', 'required', 'string', 'max:255'],
-            'email' => ['sometimes', 'required', 'email', 'max:255', 'unique:users,email,'.$user->id_user.',id_user'],
+            'email' => ['sometimes', 'required', 'email', 'regex:/^[a-z0-9][a-z0-9._-]*@ops\.ac\.id$/', 'max:255', 'unique:users,email,'.$user->id_user.',id_user'],
             'nomor_telepon' => ['sometimes', 'required', 'string', 'regex:/^[0-9]{8,15}$/'],
             'alamat' => ['sometimes', 'nullable', 'string', 'max:255'],
         ], [
             'nomor_telepon.regex' => 'Nomor telepon 8 sampai 15 digit angka.',
+            'email.regex' => 'Email Operator harus menggunakan domain @ops.ac.id.',
+            'email.unique' => 'Email Operator sudah digunakan akun lain.',
         ]);
 
-        $before = [
-            'email' => $user->email,
-            'nama_lengkap' => $profile?->nama_lengkap,
-            'nomor_telepon' => $profile?->nomor_telepon,
-            'alamat' => $profile?->alamat,
-        ];
+        // Email, profil, dan audit disimpan bersama agar perubahan akun tidak tersimpan sebagian.
+        DB::transaction(function () use ($data, $profile, $request, $user): void {
+            $before = [
+                'email' => $user->email,
+                'nama_lengkap' => $profile?->nama_lengkap,
+                'nomor_telepon' => $profile?->nomor_telepon,
+                'alamat' => $profile?->alamat,
+            ];
 
-        if (array_key_exists('email', $data)) {
-            $user->email = $data['email'];
-            $user->save();
-        }
-
-        $profileData = array_intersect_key($data, array_flip(['nama_lengkap', 'nomor_telepon', 'alamat']));
-        if ($profileData !== []) {
-            if ($profile) {
-                $profile->update($profileData);
-            } else {
-                UserProfile::create(array_merge(['id_user' => $user->id_user], $profileData));
+            if (array_key_exists('email', $data)) {
+                $user->email = $data['email'];
+                $user->save();
             }
-        }
 
-        $after = [
-            'email' => $user->fresh()->email,
-            'nama_lengkap' => $user->fresh()->profile?->nama_lengkap,
-            'nomor_telepon' => $user->fresh()->profile?->nomor_telepon,
-            'alamat' => $user->fresh()->profile?->alamat,
-        ];
+            $profileData = array_intersect_key($data, array_flip(['nama_lengkap', 'nomor_telepon', 'alamat']));
+            if ($profileData !== []) {
+                if ($profile) {
+                    $profile->update($profileData);
+                } else {
+                    UserProfile::create(array_merge(['id_user' => $user->id_user], $profileData));
+                }
+            }
 
-        AuditLog::create([
-            'id_user' => $request->user()->id_user,
-            'aksi' => 'ubah_data_operator',
-            'entitas' => 'operator',
-            'id_entitas' => $user->id_user,
-            'data_sebelum' => $before,
-            'data_sesudah' => $after,
-        ]);
+            $updatedUser = $user->fresh(['profile']);
+            $after = [
+                'email' => $updatedUser->email,
+                'nama_lengkap' => $updatedUser->profile?->nama_lengkap,
+                'nomor_telepon' => $updatedUser->profile?->nomor_telepon,
+                'alamat' => $updatedUser->profile?->alamat,
+            ];
+
+            AuditLog::create([
+                'id_user' => $request->user()->id_user,
+                'aksi' => 'ubah_data_operator',
+                'entitas' => 'operator',
+                'id_entitas' => $user->id_user,
+                'data_sebelum' => $before,
+                'data_sesudah' => $after,
+            ]);
+        });
 
         return response()->json([
             'message' => 'Data operator berhasil diperbarui.',
@@ -1341,11 +1354,28 @@ class OperationsController extends Controller
         $this->ensureAdmin($request);
 
         $perPage = max(1, min((int) $request->query('per_page', 15), 50));
-        $query = User::where('peran', 'driver')->with('profile');
+        $sort = $request->validate([
+            'sort' => ['sometimes', Rule::in(['nama_lengkap', 'email', 'created_at', 'status_akun'])],
+            'direction' => ['sometimes', Rule::in(['asc', 'desc'])],
+        ]);
+        $sortKey = $sort['sort'] ?? 'created_at';
+        $direction = $sort['direction'] ?? 'desc';
+        $sortColumns = [
+            'nama_lengkap' => 'user_profile.nama_lengkap',
+            'email' => 'users.email',
+            'created_at' => 'users.created_at',
+            'status_akun' => 'users.status_akun',
+        ];
+
+        $query = User::query()
+            ->leftJoin('user_profile', 'user_profile.id_user', '=', 'users.id_user')
+            ->where('users.peran', 'driver')
+            ->select('users.*')
+            ->with('profile');
 
         if ($search = trim((string) $request->query('search', ''))) {
             $query->where(function ($q) use ($search) {
-                $q->where('email', 'like', "%{$search}%")
+                $q->where('users.email', 'like', "%{$search}%")
                     ->orWhereHas('profile', function ($profileQuery) use ($search) {
                         $profileQuery->where('nama_lengkap', 'like', "%{$search}%")
                             ->orWhere('nomor_telepon', 'like', "%{$search}%");
@@ -1357,7 +1387,10 @@ class OperationsController extends Controller
             $query->where('status_akun', $status);
         }
 
-        $drivers = $query->latest('created_at')->paginate($perPage);
+        $drivers = $query
+            ->orderBy($sortColumns[$sortKey], $direction)
+            ->orderBy('users.id_user')
+            ->paginate($perPage);
 
         return response()->json([
             'data' => $drivers->getCollection()->map(fn (User $user) => [
@@ -1503,7 +1536,16 @@ class OperationsController extends Controller
         $this->ensureAdmin($request);
 
         $perPage = max(1, min((int) $request->query('per_page', 15), 50));
-        $methods = MetodePembayaran::latest('id_metode')->paginate($perPage);
+        $sort = $request->validate([
+            'sort' => ['sometimes', Rule::in(['nama_metode', 'tipe_metode', 'biaya_layanan', 'status_metode', 'id_metode'])],
+            'direction' => ['sometimes', Rule::in(['asc', 'desc'])],
+        ]);
+        $sortKey = $sort['sort'] ?? 'id_metode';
+        $direction = $sort['direction'] ?? 'desc';
+        $methods = MetodePembayaran::query()
+            ->orderBy($sortKey, $direction)
+            ->orderBy('id_metode')
+            ->paginate($perPage);
 
         return response()->json([
             'data' => $methods->getCollection()
@@ -1792,6 +1834,7 @@ class OperationsController extends Controller
                 'status_akun' => $user->status_akun,
                 'nama_lengkap' => $user->profile?->nama_lengkap ?? $user->email,
                 'nomor_telepon' => $user->profile?->nomor_telepon,
+                'alamat' => $user->profile?->alamat,
             ])
             ->values()
             ->all();

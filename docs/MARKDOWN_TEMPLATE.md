@@ -101,7 +101,13 @@ Aturan bisnis Admin/Operator EVChargeHub:
 - Admin mengatur petugas dari detail station melalui tab Petugas: pencarian, pilihan banyak Operator aktif, pratinjau jumlah yang ditambah/dilepas, dan satu kali penyimpanan. Perubahan penugasan station tidak mengganti penugasan Operator di station lain.
 - Station aktif wajib memiliki minimal satu Operator aktif. Admin harus menambahkan pengganti atau menonaktifkan station sebelum melepas petugas terakhir.
 - Direktori Operator menampilkan penugasan sebagai informasi dan menyediakan jalan pintas ke station; perubahan penugasan dilakukan dari detail station.
-- Direktori Operator menyediakan pencarian nama, email, nomor telepon, dan station tugas serta filter status akun dan station. Kartu disusun dua kolom pada desktop, tiga kolom pada layar lebar, dan satu kolom pada layar kecil.
+- Direktori Operator memakai tabel yang konsisten dengan Kelola Driver, dengan kolom identitas, kontak, station tugas, status, dan aksi. Pencarian dan filter status/station tetap tersedia; sortir kolom, pagination 10 baris, dan jumlah baris yang sedang ditampilkan tersedia. Filter atau sortir baru mengembalikan daftar ke halaman pertama; tabel dapat digulir horizontal pada layar sempit.
+- Halaman Operator menggunakan Daftar Operator sebagai judul utama tanpa judul dan deskripsi halaman yang berulang. Jumlah akun dan tombol Tambah Operator berada pada baris judul daftar; tombol membuka formulir tepat di bawah judul. Jika pembuatan gagal, formulir tetap terbuka dan notifikasi kegagalan ditampilkan. Jika berhasil, formulir ditutup, daftar diperbarui, dan notifikasi keberhasilan ditampilkan pada halaman.
+- Admin dapat mengedit nama lengkap, email berdomain `@ops.ac.id`, nomor telepon, dan alamat Operator. Email harus unik dan perubahan profil dicatat di audit. Status akun dan penugasan station dikelola melalui aksi terpisah; tanggal lahir tidak diedit karena data pembuatan saat ini masih memakai nilai placeholder.
+- Form Edit Profil Operator menggunakan dua kolom seimbang pada desktop (nama/email, telepon/alamat), label alamat opsional tetap satu baris, dan berubah menjadi satu kolom pada layar kecil. Tombol simpan dan batal dikelompokkan rapat di bawah form.
+- Aksi tabel Atur station membuka dialog pemilih station dengan pencarian dan penanda Sudah ditugaskan/Belum ditugaskan untuk Operator tersebut. Memilih station hanya menentukan tujuan navigasi; Admin diarahkan ke detail station pada tab Petugas dan menyimpan perubahan penugasan di sana.
+- Tabel Kelola Driver dan Kelola Metode Bayar menyediakan sortir pada kolom informasi utama, pagination 10 baris, indikator kolom dan arah sortir, serta ringkasan jumlah baris. Kontrol halaman menonaktifkan aksi Sebelumnya/Berikutnya saat sudah di batas.
+- Modul Admin bernama Kelola Operator; judul direktori akunnya Daftar Operator.
 - Admin dan Operator yang ditugaskan dapat mengubah tarif secara langsung atau terjadwal.
 - Sesi aktif tetap memakai tarif yang tersimpan saat sesi dimulai.
 - Jadwal tarif yang belum berlaku dapat diubah atau dibatalkan oleh staf yang berwenang; jadwal yang bertabrakan ditolak.
@@ -165,10 +171,11 @@ Aturan UX Laporan Gangguan:
 
 Aturan UX Station & Charger:
 
-- Admin dapat mencari seluruh station; Operator hanya melihat station yang ditugaskan kepadanya.
-- Pencarian station mencocokkan nama dan alamat; filter status memakai status operasional station.
-- Daftar station membedakan jumlah unit operasional dari jumlah port yang tersedia. Port tersedia dihitung dari port `Available` pada unit berstatus `Active`.
-- Detail station dikelompokkan menjadi Ringkasan, Charger & Port, dan Tarif.
+- Daftar station menjadi tabel utama dengan pencarian kode/nama/alamat, filter status, sortir kolom, dan pagination 10 baris sesuai cakupan hak akses. Admin dapat mencari semua station; Operator hanya melihat station tugasnya.
+- Tabel station menampilkan status, jumlah charger aktif, port tersedia, dan jam operasional; jumlah Operator aktif hanya terlihat oleh Admin. Port tersedia dihitung dari port `Available` pada charger berstatus `Active`.
+- Aksi Detail memilih station dan menampilkan panel detail selebar area konten di bawah tabel. Admin dapat menambah station dari kepala tabel.
+- Tabel Charger dapat disortir; port dibuka sebagai tabel anak di bawah charger induknya dan menampilkan nomor port, konektor, mode, daya, status, dan aksi.
+- Detail station dikelompokkan menjadi Ringkasan, Petugas khusus Admin, Charger & Port, dan Tarif.
 - Ringkasan menunjukkan status station, unit operasional, port tersedia, jam operasional, serta status penugasan Operator bagi Admin.
 - Perubahan status menjelaskan pengaruhnya pada sesi aktif sebelum pengguna mengisi alasan dan menyimpan.
 - Ringkasan tarif menunjukkan nilai saat ini, nilai baru, waktu efektif, dan bahwa sesi aktif tetap menggunakan tarif saat sesi dimulai.
