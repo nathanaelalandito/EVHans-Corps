@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import './operatorAdminDashboard.css';
@@ -46,6 +46,7 @@ const OPERATOR_EMAIL_DOMAIN = '@ops.ac.id';
 const OPERATOR_EMAIL_LOCAL_PATTERN = /^[a-z0-9][a-z0-9._-]*$/;
 const OPERATOR_PASSWORD_PATTERN = /^(?=.*[A-Za-z])(?=.*\d).{8,}$/;
 const OPERATOR_PASSWORD_MESSAGE = 'Password minimal 8 karakter dan harus mengandung huruf serta angka.';
+const ADMIN_TABLE_PAGE_SIZE = 10;
 
 /** Memformat nominal rupiah untuk tampilan panel admin. */
 function rupiah(value) {
@@ -63,6 +64,47 @@ function formatDateTime(value) {
     const date = new Date(value);
     if (Number.isNaN(date.getTime())) return '-';
     return new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium', timeStyle: 'short' }).format(date);
+}
+
+/** Membuat header tabel yang bisa disortir dan menyatakan arah sortir ke pembaca layar. */
+function SortableTableHeader({ label, sortKey, sortState, onSort }) {
+    const active = sortState.key === sortKey;
+    const direction = active ? sortState.direction : null;
+
+    return (
+        <th aria-sort={direction === 'asc' ? 'ascending' : direction === 'desc' ? 'descending' : 'none'}>
+            <button type="button" className="ops-sort-button" onClick={() => onSort(sortKey)}>
+                <span>{label}</span>
+                <span className={`ops-sort-indicator${active ? ' is-active' : ''}`} aria-hidden="true">
+                    {direction === 'asc' ? '↑' : direction === 'desc' ? '↓' : '↕'}
+                </span>
+            </button>
+        </th>
+    );
+}
+
+/** Menampilkan jumlah baris dan kontrol halaman dengan pola yang sama pada semua tabel Admin. */
+function TablePagination({ page, total, pageSize, onPageChange, disabled = false }) {
+    const lastPage = Math.max(1, Math.ceil(total / pageSize));
+    const firstRow = total === 0 ? 0 : (page - 1) * pageSize + 1;
+    const lastRow = Math.min(page * pageSize, total);
+
+    if (total === 0) return null;
+
+    return (
+        <div className="ops-form-actions ops-pagination" aria-label="Navigasi halaman tabel">
+            <span className="ops-pagination-count">Menampilkan {firstRow}–{lastRow} dari {total}</span>
+            <button type="button" className="ops-button-secondary ops-compact-button" disabled={disabled || page <= 1} onClick={() => onPageChange(page - 1)}>Sebelumnya</button>
+            <span>Halaman {page} dari {lastPage}</span>
+            <button type="button" className="ops-button-secondary ops-compact-button" disabled={disabled || page >= lastPage} onClick={() => onPageChange(page + 1)}>Berikutnya</button>
+        </div>
+    );
+}
+
+/** Mengubah arah sortir untuk kolom aktif atau memulai sortir baru dari urutan naik. */
+function nextSortState(current, key, initialDirection = 'asc') {
+    if (current.key !== key) return { key, direction: initialDirection };
+    return { key, direction: current.direction === 'asc' ? 'desc' : 'asc' };
 }
 
 /** Memberi label tipe metode pembayaran yang dipakai pada alur Top Up. */
@@ -216,6 +258,8 @@ export default function OperatorAdminDashboard({ user, onLogout }) {
     const [selectedStationId, setSelectedStationId] = useState(null);
     const [stationSearch, setStationSearch] = useState('');
     const [stationStatusFilter, setStationStatusFilter] = useState('all');
+    const [stationPage, setStationPage] = useState(1);
+    const [stationSort, setStationSort] = useState({ key: 'kode_station', direction: 'asc' });
     const [stationDetailTab, setStationDetailTab] = useState('overview');
     const [stationCreationOpen, setStationCreationOpen] = useState(false);
     const [stationCreationStep, setStationCreationStep] = useState(1);
@@ -242,6 +286,8 @@ export default function OperatorAdminDashboard({ user, onLogout }) {
     const [editStationForm, setEditStationForm] = useState(null);
     const [editingStation, setEditingStation] = useState(false);
     const [editingChargerId, setEditingChargerId] = useState(null);
+    const [expandedChargerId, setExpandedChargerId] = useState(null);
+    const [chargerSort, setChargerSort] = useState({ key: 'kode_perangkat', direction: 'asc' });
     const [editingPortId, setEditingPortId] = useState(null);
     const [addingCharger, setAddingCharger] = useState(false);
     const [addingPortFor, setAddingPortFor] = useState(null);
@@ -253,13 +299,19 @@ export default function OperatorAdminDashboard({ user, onLogout }) {
     const [tarifForm, setTarifForm] = useState({ harga_per_kwh: '', biaya_minimum: '0', biaya_parkir_flat: '', mode: 'immediate', effective_at: '' });
     const [editingScheduledTarifId, setEditingScheduledTarifId] = useState(null);
     const [operatorForm, setOperatorForm] = useState({ nama_lengkap: '', email: '', password: '', nomor_telepon: '', id_locations: [] });
+    const [operatorFormOpen, setOperatorFormOpen] = useState(false);
     const [operatorSearch, setOperatorSearch] = useState('');
     const [operatorStatusFilter, setOperatorStatusFilter] = useState('all');
     const [operatorStationFilter, setOperatorStationFilter] = useState('all');
+    const [operatorPage, setOperatorPage] = useState(1);
+    const [operatorSort, setOperatorSort] = useState({ key: 'nama_lengkap', direction: 'asc' });
     const [operatorNotice, setOperatorNotice] = useState(null);
+    const [stationPickerOperator, setStationPickerOperator] = useState(null);
+    const [stationPickerSearch, setStationPickerSearch] = useState('');
+    const [stationPickerSelectedId, setStationPickerSelectedId] = useState('');
     const [operatorSubmitting, setOperatorSubmitting] = useState(false);
     const [operatorEditingId, setOperatorEditingId] = useState(null);
-    const [operatorEditForm, setOperatorEditForm] = useState({ nama_lengkap: '', nomor_telepon: '' });
+    const [operatorEditForm, setOperatorEditForm] = useState({ nama_lengkap: '', email: '', nomor_telepon: '', alamat: '' });
     const [operatorEditSaving, setOperatorEditSaving] = useState(false);
     const [feedback, setFeedbackState] = useState('');
     const [feedbackTone, setFeedbackTone] = useState('success');
@@ -268,7 +320,7 @@ export default function OperatorAdminDashboard({ user, onLogout }) {
     /** Menampilkan feedback gagal (merah) tanpa mengubah pesan menjadi sukses. */
     const setFeedbackError = (message) => setFeedback(message, 'error');
     const [driversData, setDriversData] = useState(null);
-    const [driverFilters, setDriverFilters] = useState({ search: '', status: 'all', page: 1 });
+    const [driverFilters, setDriverFilters] = useState({ search: '', status: 'all', page: 1, sort: 'created_at', direction: 'desc' });
     const [driversLoading, setDriversLoading] = useState(false);
     const [driversError, setDriversError] = useState('');
     const [selectedDriverId, setSelectedDriverId] = useState(null);
@@ -281,6 +333,8 @@ export default function OperatorAdminDashboard({ user, onLogout }) {
     const [driverStatusSaving, setDriverStatusSaving] = useState(false);
 
     const [paymentMethodsData, setPaymentMethodsData] = useState(null);
+    const [paymentPage, setPaymentPage] = useState(1);
+    const [paymentSort, setPaymentSort] = useState({ key: 'nama_metode', direction: 'asc' });
     const [paymentLoading, setPaymentLoading] = useState(false);
     const [paymentError, setPaymentError] = useState('');
     const [paymentFormOpen, setPaymentFormOpen] = useState(false);
@@ -355,11 +409,13 @@ export default function OperatorAdminDashboard({ user, onLogout }) {
             search: overrides.search ?? driverFilters.search,
             status: overrides.status ?? driverFilters.status,
             page: overrides.page ?? 1,
+            sort: overrides.sort ?? driverFilters.sort,
+            direction: overrides.direction ?? driverFilters.direction,
         };
         setDriversLoading(true);
         setDriversError('');
         try {
-            const params = { per_page: 8, page: filters.page };
+            const params = { per_page: ADMIN_TABLE_PAGE_SIZE, page: filters.page, sort: filters.sort, direction: filters.direction };
             if (filters.search.trim()) params.search = filters.search.trim();
             if (filters.status !== 'all') params.status = filters.status;
             setDriversData(await getDrivers(params));
@@ -368,7 +424,7 @@ export default function OperatorAdminDashboard({ user, onLogout }) {
         } finally {
             setDriversLoading(false);
         }
-    }, [driverFilters.search, driverFilters.status]);
+    }, [driverFilters.search, driverFilters.status, driverFilters.sort, driverFilters.direction]);
 
     /** Memuat detail Driver yang dipilih tanpa menutup daftar utama. */
     const openDriverDetail = async (id) => {
@@ -407,7 +463,7 @@ export default function OperatorAdminDashboard({ user, onLogout }) {
             setDriverStatusAction(null);
             setDriverStatusReason('');
             setFeedback(`Status akun Driver ${driver.nama_lengkap || driver.email} berhasil diubah menjadi ${nextStatus}.`);
-            await fetchDrivers({ page: driverFilters.page, search: driverFilters.search, status: driverFilters.status });
+            await fetchDrivers({ page: driverFilters.page, search: driverFilters.search, status: driverFilters.status, sort: driverFilters.sort, direction: driverFilters.direction });
             if (selectedDriverId === driver.id_user) await openDriverDetail(driver.id_user);
         } catch (err) {
             setDriverStatusError(errorMessage(err, 'Gagal mengubah status akun Driver.'));
@@ -417,11 +473,18 @@ export default function OperatorAdminDashboard({ user, onLogout }) {
     };
 
     /** Memuat semua metode pembayaran Top Up untuk panel Admin. */
-    const fetchPaymentMethods = async () => {
+    const fetchPaymentMethods = async (overrides = {}) => {
+        const page = overrides.page ?? paymentPage;
+        const sort = overrides.sort ?? paymentSort;
         setPaymentLoading(true);
         setPaymentError('');
         try {
-            setPaymentMethodsData(await getPaymentMethods({ per_page: 50 }));
+            setPaymentMethodsData(await getPaymentMethods({
+                per_page: ADMIN_TABLE_PAGE_SIZE,
+                page,
+                sort: sort.key,
+                direction: sort.direction,
+            }));
         } catch (err) {
             setPaymentError(errorMessage(err, 'Gagal memuat metode bayar.'));
         } finally {
@@ -494,6 +557,8 @@ export default function OperatorAdminDashboard({ user, onLogout }) {
 
         setPaymentSaving(true);
         setPaymentFormNotice(null);
+        const isCreatingMethod = !paymentEditingId;
+        const reloadPage = isCreatingMethod ? 1 : paymentPage;
         try {
             const response = paymentEditingId
                 ? await updatePaymentMethod(paymentEditingId, payload)
@@ -501,7 +566,8 @@ export default function OperatorAdminDashboard({ user, onLogout }) {
             setPaymentFormNotice({ type: 'success', message: response?.message || 'Metode pembayaran berhasil disimpan.' });
             setPaymentFormOpen(false);
             resetPaymentFields();
-            await fetchPaymentMethods();
+            if (isCreatingMethod) setPaymentPage(1);
+            await fetchPaymentMethods({ page: reloadPage });
         } catch (err) {
             setPaymentFormNotice({ type: 'error', message: errorMessage(err, 'Gagal menyimpan metode pembayaran.') });
         } finally {
@@ -673,10 +739,10 @@ export default function OperatorAdminDashboard({ user, onLogout }) {
     useEffect(() => {
         if (activeTab !== 'drivers') return undefined;
         const timeoutId = window.setTimeout(() => {
-            fetchDrivers({ page: 1, search: driverFilters.search, status: driverFilters.status });
+            fetchDrivers({ page: 1, search: driverFilters.search, status: driverFilters.status, sort: driverFilters.sort, direction: driverFilters.direction });
         }, driverFilters.search ? 100 : 0);
         return () => window.clearTimeout(timeoutId);
-    }, [activeTab, driverFilters.search, driverFilters.status, fetchDrivers]);
+    }, [activeTab, driverFilters.search, driverFilters.status, driverFilters.sort, driverFilters.direction, fetchDrivers]);
 
     useEffect(() => {
         if (!feedback) return undefined;
@@ -689,6 +755,16 @@ export default function OperatorAdminDashboard({ user, onLogout }) {
         const timeoutId = window.setTimeout(() => setOperatorNotice(null), 7000);
         return () => window.clearTimeout(timeoutId);
     }, [operatorNotice]);
+
+    useEffect(() => {
+        if (!stationPickerOperator) return undefined;
+        /** Menutup dialog pemilih station dengan tombol Escape. */
+        const closeOnEscape = (event) => {
+            if (event.key === 'Escape') setStationPickerOperator(null);
+        };
+        window.addEventListener('keydown', closeOnEscape);
+        return () => window.removeEventListener('keydown', closeOnEscape);
+    }, [stationPickerOperator]);
 
     useEffect(() => {
         if (paymentFormNotice?.type !== 'success') return undefined;
@@ -706,6 +782,47 @@ export default function OperatorAdminDashboard({ user, onLogout }) {
         });
     }, [data, stationSearch, stationStatusFilter]);
 
+    /** Menyortir daftar station berdasarkan kolom yang dipilih sebelum pagination. */
+    const sortedStations = useMemo(() => {
+        const compare = new Intl.Collator('id-ID', { sensitivity: 'base', numeric: true });
+        const getValue = (station) => {
+            if (stationSort.key === 'charger') return Number(station.charger_tersedia ?? 0);
+            if (stationSort.key === 'ports') return (station.chargers ?? [])
+                .filter((charger) => charger.status === 'Active')
+                .flatMap((charger) => charger.ports ?? [])
+                .filter((port) => port.status_port === 'Available').length;
+            if (stationSort.key === 'hours') return `${station.jam_buka ?? ''}-${station.jam_tutup ?? ''}`;
+            if (stationSort.key === 'operators') return (data?.operators ?? [])
+                .filter((operator) => operator.status_akun === 'Aktif' && (operator.id_locations ?? []).map(Number).includes(Number(station.id_location))).length;
+            return station[stationSort.key] ?? '';
+        };
+
+        return [...filteredStations].sort((left, right) => {
+            const leftValue = getValue(left);
+            const rightValue = getValue(right);
+            const result = typeof leftValue === 'number' && typeof rightValue === 'number'
+                ? leftValue - rightValue
+                : compare.compare(String(leftValue), String(rightValue));
+            return (stationSort.direction === 'desc' ? -result : result)
+                || compare.compare(String(left.kode_station ?? left.id_location), String(right.kode_station ?? right.id_location));
+        });
+    }, [filteredStations, stationSort, data]);
+    const stationLastPage = Math.max(1, Math.ceil(sortedStations.length / ADMIN_TABLE_PAGE_SIZE));
+    const visibleStationPage = Math.min(stationPage, stationLastPage);
+    const stationPageRows = sortedStations.slice((visibleStationPage - 1) * ADMIN_TABLE_PAGE_SIZE, visibleStationPage * ADMIN_TABLE_PAGE_SIZE);
+
+    useEffect(() => {
+        if (stationPage > stationLastPage) setStationPage(stationLastPage);
+    }, [stationPage, stationLastPage]);
+
+    /** Mengubah sortir daftar station dan kembali ke halaman pertama. */
+    const sortStations = (key) => {
+        setStationSort((current) => nextSortState(current, key));
+        setStationPage(1);
+        setSelectedStationId(null);
+        setStationDetailTab('overview');
+    };
+
     /** Mencari dan memfilter direktori Operator berdasarkan identitas, status, dan station tugas. */
     const filteredOperators = useMemo(() => {
         const query = operatorSearch.trim().toLocaleLowerCase('id-ID');
@@ -720,11 +837,91 @@ export default function OperatorAdminDashboard({ user, onLogout }) {
         });
     }, [data, operatorSearch, operatorStatusFilter, operatorStationFilter]);
 
+    /** Menyaring station yang tersedia pada dialog jalan pintas penugasan Operator. */
+    const filteredOperatorPickerStations = useMemo(() => {
+        const query = stationPickerSearch.trim().toLocaleLowerCase('id-ID');
+        return (data?.stations ?? []).filter((station) =>
+            `${station.kode_station ?? ''} ${station.nama_lokasi ?? ''} ${station.alamat ?? ''}`
+                .toLocaleLowerCase('id-ID')
+                .includes(query)
+        );
+    }, [data, stationPickerSearch]);
+
+    /** Menyortir hasil Operator yang sudah difilter sebelum membaginya ke halaman. */
+    const sortedOperators = useMemo(() => {
+        const compare = new Intl.Collator('id-ID', { sensitivity: 'base', numeric: true });
+        const getValue = (operator) => {
+            if (operatorSort.key === 'station') return (operator.nama_lokasi ?? []).join(', ') || 'Belum ditugaskan';
+            return operator[operatorSort.key] ?? '';
+        };
+
+        return [...filteredOperators].sort((left, right) => {
+            const result = compare.compare(String(getValue(left)), String(getValue(right)));
+            return (operatorSort.direction === 'desc' ? -result : result)
+                || compare.compare(String(left.id_user), String(right.id_user));
+        });
+    }, [filteredOperators, operatorSort]);
+    const operatorLastPage = Math.max(1, Math.ceil(sortedOperators.length / ADMIN_TABLE_PAGE_SIZE));
+    const visibleOperatorPage = Math.min(operatorPage, operatorLastPage);
+    const operatorPageRows = sortedOperators.slice((visibleOperatorPage - 1) * ADMIN_TABLE_PAGE_SIZE, visibleOperatorPage * ADMIN_TABLE_PAGE_SIZE);
+
+    useEffect(() => {
+        if (operatorPage > operatorLastPage) setOperatorPage(operatorLastPage);
+    }, [operatorPage, operatorLastPage]);
+
+    /** Mengubah sortir direktori Operator dan memulai kembali dari halaman pertama. */
+    const sortOperators = (key) => {
+        setOperatorSort((current) => nextSortState(current, key));
+        setOperatorPage(1);
+    };
+
+    /** Mengirim parameter sortir Driver ke backend dan memuat ulang daftar dari halaman pertama. */
+    const sortDrivers = (key) => {
+        setDriverFilters((current) => ({
+            ...current,
+            ...nextSortState({ key: current.sort, direction: current.direction }, key, key === 'created_at' ? 'desc' : 'asc'),
+            page: 1,
+        }));
+    };
+
+    /** Mengubah sortir metode pembayaran dan meminta ulang halaman pertama dari backend. */
+    const sortPaymentMethods = (key) => {
+        const next = nextSortState(paymentSort, key);
+        setPaymentSort(next);
+        setPaymentPage(1);
+        fetchPaymentMethods({ page: 1, sort: next });
+    };
+
     /** Menjaga panel detail mengikuti daftar hasil filter dan station yang dipilih. */
     const selectedStation = useMemo(
-        () => filteredStations.find((station) => station.id_location === selectedStationId) ?? filteredStations[0] ?? null,
-        [filteredStations, selectedStationId]
+        () => sortedStations.find((station) => station.id_location === selectedStationId) ?? sortedStations[(visibleStationPage - 1) * ADMIN_TABLE_PAGE_SIZE] ?? null,
+        [sortedStations, selectedStationId, visibleStationPage]
     );
+
+    /** Menyortir charger pada station terpilih tanpa mengubah pengelompokan port per unit. */
+    const sortedStationChargers = useMemo(() => {
+        const compare = new Intl.Collator('id-ID', { sensitivity: 'base', numeric: true });
+        const getValue = (charger) => {
+            if (chargerSort.key === 'ports') return charger.status === 'Active' ? (charger.ports ?? []).filter((port) => port.status_port === 'Available').length : 0;
+            if (chargerSort.key === 'daya') return Number(charger.kap_tot_kw ?? 0);
+            return charger[chargerSort.key] ?? '';
+        };
+
+        return [...(selectedStation?.chargers ?? [])].sort((left, right) => {
+            const leftValue = getValue(left);
+            const rightValue = getValue(right);
+            const result = typeof leftValue === 'number' && typeof rightValue === 'number'
+                ? leftValue - rightValue
+                : compare.compare(String(leftValue), String(rightValue));
+            return (chargerSort.direction === 'desc' ? -result : result)
+                || compare.compare(String(left.kode_perangkat), String(right.kode_perangkat));
+        });
+    }, [selectedStation, chargerSort]);
+
+    /** Mengubah sortir tabel charger dan mempertahankan port di bawah charger induknya. */
+    const sortStationChargers = (key) => {
+        setChargerSort((current) => nextSortState(current, key));
+    };
 
     /** Mendapatkan ID Operator aktif yang saat ini ditugaskan pada station terpilih. */
     const selectedStationOperatorIds = useMemo(
@@ -1198,7 +1395,28 @@ export default function OperatorAdminDashboard({ user, onLogout }) {
         setActiveTab('stations');
     };
 
-    /** Membuat akun operator dan menempatkannya pada station pilihan. */
+    /** Membuka dialog pemilih station tanpa mengubah penugasan Operator. */
+    const openOperatorStationPicker = (operator) => {
+        setStationPickerOperator(operator);
+        setStationPickerSearch('');
+        setStationPickerSelectedId('');
+    };
+
+    /** Mengarahkan Admin ke tab Petugas setelah memilih station tujuan. */
+    const continueToOperatorStation = () => {
+        if (!stationPickerOperator || !stationPickerSelectedId) return;
+        openStationPetugas(stationPickerSelectedId);
+        setStationPickerOperator(null);
+        setStationPickerSearch('');
+        setStationPickerSelectedId('');
+    };
+
+    /** Membuka atau menutup formulir pembuatan akun dari halaman Daftar Operator. */
+    const toggleOperatorForm = () => {
+        setOperatorFormOpen((isOpen) => !isOpen);
+    };
+
+    /** Membuat akun Operator; penugasannya tetap diatur dari detail station. */
     const submitOperator = async (e) => {
         e.preventDefault();
         setFeedback('');
@@ -1212,6 +1430,7 @@ export default function OperatorAdminDashboard({ user, onLogout }) {
                 ? `Akun Operator ${createdOperatorName} berhasil dibuat.`
                 : 'Akun Operator berhasil dibuat.';
             setOperatorForm({ nama_lengkap: '', email: '', password: '', nomor_telepon: '', id_locations: [] });
+            setOperatorFormOpen(false);
             setOperatorNotice({ type: 'success', message: successMessage });
 
             try {
@@ -1232,12 +1451,19 @@ export default function OperatorAdminDashboard({ user, onLogout }) {
         }
     };
 
+    /** Mengisi form edit dari profil Operator; email hanya menyimpan nama sebelum domain resmi. */
     const openOperatorEdit = (operator) => {
         setOperatorEditingId(operator.id_user);
-        setOperatorEditForm({ nama_lengkap: operator.nama_lengkap ?? '', nomor_telepon: operator.nomor_telepon ?? '' });
+        setOperatorEditForm({
+            nama_lengkap: operator.nama_lengkap ?? '',
+            email: normalizeOperatorEmailLocalPart(operator.email),
+            nomor_telepon: operator.nomor_telepon ?? '',
+            alamat: operator.alamat === 'Belum diisi' ? '' : operator.alamat ?? '',
+        });
         setOperatorNotice(null);
     };
 
+    /** Menyimpan data profil yang boleh dikelola Admin tanpa mengubah status atau penugasan. */
     const submitOperatorEdit = async (event, operator) => {
         event.preventDefault();
         setOperatorEditSaving(true);
@@ -1245,7 +1471,9 @@ export default function OperatorAdminDashboard({ user, onLogout }) {
         try {
             await updateOperatorProfile(operator.id_user, {
                 nama_lengkap: operatorEditForm.nama_lengkap.trim(),
+                email: buildOperatorEmail(operatorEditForm.email),
                 nomor_telepon: normalizeOperatorPhone(operatorEditForm.nomor_telepon),
+                alamat: operatorEditForm.alamat.trim() || null,
             });
             const dashboard = await getOperationsDashboard();
             setData(dashboard);
@@ -1297,7 +1525,7 @@ export default function OperatorAdminDashboard({ user, onLogout }) {
                 </button>
                 {isAdmin && (
                     <button className={activeTab === 'operators' ? 'active' : ''} onClick={() => setActiveTab('operators')}>
-                        <FaUsers aria-hidden="true" /> Operator
+                        <FaUsers aria-hidden="true" /> Kelola Operator
                     </button>
                 )}
                 {isAdmin && (
@@ -1453,41 +1681,55 @@ export default function OperatorAdminDashboard({ user, onLogout }) {
                             </form>
                         </section>
                     </main>
-                ) : <main className="ops-layout">
-                    <section className="ops-panel">
+                ) : <main className="ops-station-page">
+                    <section className="ops-panel ops-station-directory">
                         <div className="ops-panel-head">
-                            <h2>Station SPKLU</h2>
-                            <div className="ops-head-actions"><span>{filteredStations.length} dari {data.stations.length} lokasi</span>{isAdmin && <button className="ops-button-primary ops-compact-button" onClick={startStationCreation}><FaPlus aria-hidden="true" /> Tambah</button>}</div>
+                            <div><h2>Daftar Station</h2><p>Cari kode, nama, atau alamat; pilih Detail untuk melihat charger dan port.</p></div>
+                            <div className="ops-head-actions"><span>{filteredStations.length} dari {data.stations.length} station</span>{isAdmin && <button type="button" className="ops-button-primary" onClick={startStationCreation}><FaPlus aria-hidden="true" /> Tambah Station</button>}</div>
                         </div>
                         <div className="ops-station-filters">
                             <label className="ops-station-search">Cari station
-                                <input type="search" name="station-directory-search" autoComplete="off" value={stationSearch} onChange={(event) => setStationSearch(event.target.value)} placeholder="Nama atau alamat station" />
+                                <input type="search" name="station-directory-search" autoComplete="off" value={stationSearch} onChange={(event) => { setStationSearch(event.target.value); setStationPage(1); setSelectedStationId(null); setStationDetailTab('overview'); }} placeholder="Kode SPKLU, nama, atau alamat" />
                             </label>
                             <label>Status station
-                                <select value={stationStatusFilter} onChange={(event) => setStationStatusFilter(event.target.value)}>
+                                <select value={stationStatusFilter} onChange={(event) => { setStationStatusFilter(event.target.value); setStationPage(1); setSelectedStationId(null); setStationDetailTab('overview'); }}>
                                     <option value="all">Semua status</option>
                                     {STATION_STATUS.map((status) => <option key={status} value={status}>{readableStatus(status)}</option>)}
                                 </select>
                             </label>
                         </div>
-                        <div className="ops-station-list">
-                            {filteredStations.map((station) => (
-                                <button
-                                    key={station.id_location}
-                                    className={`ops-station-item ${selectedStation?.id_location === station.id_location ? 'active' : ''}`}
-                                    onClick={() => { setSelectedStationId(station.id_location); setStationDetailTab('overview'); }}
-                                >
-                                    <small className="ops-station-code">{station.kode_station}</small>
-                                    <strong>{station.nama_lokasi}</strong>
-                                    <span>{station.charger_tersedia}/{station.charger_total} unit operasional · {getStationPortSummary(station).available}/{getStationPortSummary(station).total} port tersedia</span>
-                                    <em className={`ops-status-pill ops-status-${String(station.status).toLowerCase()}`}>{station.status}</em>
-                                </button>
-                            ))}
-                            {filteredStations.length === 0 && <p className="ops-empty-state">Tidak ada station yang cocok dengan pencarian atau filter ini.</p>}
+                        <div className="ops-table-wrap">
+                            <table className="ops-table ops-station-table">
+                                <thead><tr>
+                                    <SortableTableHeader label="Station" sortKey="kode_station" sortState={stationSort} onSort={sortStations} />
+                                    <SortableTableHeader label="Status" sortKey="status" sortState={stationSort} onSort={sortStations} />
+                                    <SortableTableHeader label="Charger aktif" sortKey="charger" sortState={stationSort} onSort={sortStations} />
+                                    <SortableTableHeader label="Port tersedia" sortKey="ports" sortState={stationSort} onSort={sortStations} />
+                                    <SortableTableHeader label="Jam operasional" sortKey="hours" sortState={stationSort} onSort={sortStations} />
+                                    {isAdmin && <SortableTableHeader label="Operator aktif" sortKey="operators" sortState={stationSort} onSort={sortStations} />}
+                                    <th>Aksi</th>
+                                </tr></thead>
+                                <tbody>
+                                    {stationPageRows.length > 0 ? stationPageRows.map((station) => {
+                                        const portSummary = getStationPortSummary(station);
+                                        const isSelected = selectedStation?.id_location === station.id_location;
+                                        return <tr key={station.id_location} className={isSelected ? 'ops-station-row-selected' : ''}>
+                                            <td><strong>{station.kode_station}</strong><small>{station.nama_lokasi}</small><small>{station.alamat}</small></td>
+                                            <td><span className={`ops-status-pill ops-status-${String(station.status).toLowerCase()}`}>{readableStatus(station.status)}</span></td>
+                                            <td>{station.charger_tersedia ?? 0}/{station.charger_total ?? station.chargers?.length ?? 0}</td>
+                                            <td>{portSummary.available}/{portSummary.total}</td>
+                                            <td>{station.jam_buka}–{station.jam_tutup}</td>
+                                            {isAdmin && <td>{getAssignedOperatorCount(station.id_location)}</td>}
+                                            <td><button type="button" className="ops-button-secondary ops-compact-button" aria-pressed={isSelected} onClick={() => { setSelectedStationId(station.id_location); setStationDetailTab('overview'); requestAnimationFrame(() => document.getElementById('ops-station-detail-panel')?.scrollIntoView({ behavior: 'smooth', block: 'start' })); }}>Detail</button></td>
+                                        </tr>;
+                                    }) : <tr><td colSpan={isAdmin ? 7 : 6} className="ops-table-empty">Tidak ada station yang cocok. Ubah pencarian atau filter status.</td></tr>}
+                                </tbody>
+                            </table>
                         </div>
+                        <TablePagination page={visibleStationPage} total={sortedStations.length} pageSize={ADMIN_TABLE_PAGE_SIZE} onPageChange={(page) => { setStationPage(page); setSelectedStationId(null); setStationDetailTab('overview'); }} />
                     </section>
 
-                    <section className="ops-panel ops-detail">
+                    <section id="ops-station-detail-panel" className="ops-panel ops-detail">
                         {!selectedStation && <p className="ops-empty-state">Tidak ada station yang cocok. Ubah kata pencarian atau filter status untuk melihat detail station.</p>}
                         {selectedStation && (
                             <>
@@ -1610,53 +1852,66 @@ export default function OperatorAdminDashboard({ user, onLogout }) {
                                 </>}
 
                                 {stationDetailTab === 'chargers' && <>
-                                    <div className="ops-form-actions"><button className="ops-button-primary" type="button" onClick={() => setAddingCharger((open) => !open)}><FaPlus aria-hidden="true" /> Tambah Charger</button></div>
-                                    {addingCharger && <form className="ops-technical-form" onSubmit={submitNewCharger}><strong>Charger baru · {selectedStation.nama_lokasi}</strong><label>Kode unit<input name="kode_perangkat" required maxLength={12} placeholder="Contoh: CHG-001" /></label><label>Merek / model<input name="merek_model" required placeholder="Contoh: ABB Terra 184" /></label><label>Daya total (kW)<input name="kap_tot_kw" type="number" min="1" required placeholder="Contoh: 180" /></label><label>Alasan penambahan<input name="alasan" minLength={5} maxLength={500} required placeholder="Contoh: Penambahan charger awal untuk station baru" /></label><div className="ops-form-actions"><button className="ops-button-primary" type="submit">Simpan Charger</button><button className="ops-button-secondary" type="button" onClick={() => setAddingCharger(false)}>Batal</button></div></form>}
-                                    <div className="ops-charger-grid">
-                                    {selectedStation.chargers.map((charger) => (
-                                        <div className="ops-charger-card" key={charger.id_charger}>
-                                            <div className="ops-charger-heading">
-                                                <div><strong>{charger.kode_perangkat}</strong><span>{charger.merek_model} · {charger.kap_tot_kw} kW total</span></div>
-                                                <div className="ops-charger-actions">
-                                                    <select aria-label={`Status ${charger.kode_perangkat}`} value={charger.status} onChange={(e) => { setReasonText(''); setReasonAction({ kind: 'charger', item: charger, value: e.target.value }); }}>
-                                                        {CHARGER_STATUS.map((status) => <option key={status} value={status}>{readableStatus(status)}</option>)}
-                                                    </select>
-                                                    <button className="ops-button-secondary" type="button" onClick={() => setEditingChargerId(editingChargerId === charger.id_charger ? null : charger.id_charger)}><FaEdit aria-hidden="true" /> Data unit</button>
-                                                </div>
-                                            </div>
-                                            {editingChargerId === charger.id_charger && (
-                                                <form className="ops-technical-form" onSubmit={(e) => submitChargerDetails(e, charger)}>
-                                                    <label>Kode unit<input name="kode_perangkat" required defaultValue={charger.kode_perangkat} /></label>
-                                                    <label>Merek / model<input name="merek_model" required defaultValue={charger.merek_model} /></label>
-                                                    <label>Daya total (kW)<input name="kap_tot_kw" type="number" min="1" required defaultValue={charger.kap_tot_kw} /></label>
-                                                    <label>Alasan perubahan<input name="alasan" minLength="5" required placeholder="Jelaskan alasan perubahan data" /></label>
-                                                    <div className="ops-form-actions"><button className="ops-button-primary" type="submit">Simpan data unit</button><button className="ops-button-secondary" type="button" onClick={() => setEditingChargerId(null)}>Batal</button></div>
-                                                </form>
-                                            )}
-                                            <div className="ops-port-list">
-                                                <div className="ops-port-list-title"><strong>Port dan konektor</strong><span>{charger.ports?.length ?? 0} port</span><button className="ops-button-secondary" type="button" onClick={() => setAddingPortFor(addingPortFor === charger.id_charger ? null : charger.id_charger)}><FaPlus aria-hidden="true" /> Tambah Port</button></div>
-                                                {addingPortFor === charger.id_charger && <form className="ops-technical-form" onSubmit={(e) => submitNewPort(e, charger)}><label>Nomor port <span>(otomatis)</span><input value={nextPortNumber(charger.ports)} readOnly aria-readonly="true" /></label><label>Tipe konektor<select name="tipe_konektor"><option value="ccs2">CCS2</option><option value="type_2">Type 2</option><option value="chademo">CHAdeMO</option><option value="gbt">GB/T</option></select></label><label>Mode<select name="tipe_charging"><option value="DC">DC</option><option value="AC">AC</option></select></label><label>Daya maksimum (kW)<input name="daya_maks_kw" type="number" min="1" step="0.1" required /></label><label>Alasan penambahan<input name="alasan" minLength={5} maxLength={500} required placeholder="Alasan pencatatan port baru" /></label><div className="ops-form-actions"><button className="ops-button-primary" type="submit">Simpan Port</button><button className="ops-button-secondary" type="button" onClick={() => setAddingPortFor(null)}>Batal</button></div></form>}
-                                                {(charger.ports ?? []).map((port) => (
-                                                    <article className="ops-port-row" key={port.id_port}>
-                                                        <div><strong>{port.nomor_port} · {readableStatus(port.status_port)}</strong><span>{port.tipe_konektor} · {port.tipe_charging} · {port.daya_maks_kw} kW</span></div>
-                                                        {['Charging', 'Reserved'].includes(port.status_port) ? <span className="ops-status-pill">{readableStatus(port.status_port)} · dikelola sistem</span> : <select aria-label={`Status port ${port.nomor_port}`} value={port.status_port} onChange={(e) => { setReasonText(''); setReasonAction({ kind: 'port', item: port, value: e.target.value }); }}><option value="Available">Tersedia</option><option value="Out of Order">Gangguan</option><option value="Maintenance">Perawatan</option></select>}
-                                                        <button className="ops-button-secondary" type="button" onClick={() => setEditingPortId(editingPortId === port.id_port ? null : port.id_port)}>Edit</button>
-                                                        {editingPortId === port.id_port && (
-                                                            <form className="ops-technical-form ops-port-edit-form" onSubmit={(e) => submitPortDetails(e, port)}>
-                                                                <label>Nomor port<input name="nomor_port" required defaultValue={port.nomor_port} /></label>
-                                                                <label>Tipe konektor<select name="tipe_konektor" defaultValue={port.tipe_konektor}><option value="ccs2">CCS2</option><option value="type_2">Type 2</option><option value="chademo">CHAdeMO</option><option value="gbt">GB/T</option></select></label>
-                                                                <label>Mode<select name="tipe_charging" defaultValue={port.tipe_charging}><option value="AC">AC</option><option value="DC">DC</option></select></label>
-                                                                <label>Daya port (kW)<input name="daya_maks_kw" type="number" step="0.1" min="1" required defaultValue={port.daya_maks_kw} /></label>
-                                                                <label>Alasan perubahan<input name="alasan" minLength="5" required placeholder="Jelaskan alasan perubahan data" /></label>
-                                                                <div className="ops-form-actions"><button className="ops-button-primary" type="submit">Simpan data port</button><button className="ops-button-secondary" type="button" onClick={() => setEditingPortId(null)}>Batal</button></div>
-                                                            </form>
-                                                        )}
-                                                    </article>
-                                                ))}
-                                            </div>
-                                        </div>
-                                    ))}
+                                    <div className="ops-panel-head ops-charger-table-head">
+                                        <div><h3>Daftar Charger</h3><p>Port tetap dikelompokkan di bawah charger induknya.</p></div>
+                                        <button className="ops-button-primary" type="button" onClick={() => setAddingCharger((open) => !open)}><FaPlus aria-hidden="true" /> {addingCharger ? 'Tutup form' : 'Tambah Charger'}</button>
                                     </div>
+                                    {addingCharger && <form className="ops-technical-form" onSubmit={submitNewCharger}><strong>Charger baru · {selectedStation.nama_lokasi}</strong><label>Kode unit<input name="kode_perangkat" required maxLength={12} placeholder="Contoh: CHG-001" /></label><label>Merek / model<input name="merek_model" required placeholder="Contoh: ABB Terra 184" /></label><label>Daya total (kW)<input name="kap_tot_kw" type="number" min="1" required placeholder="Contoh: 180" /></label><label>Alasan penambahan<input name="alasan" minLength={5} maxLength={500} required placeholder="Contoh: Penambahan charger awal untuk station baru" /></label><div className="ops-form-actions"><button className="ops-button-primary" type="submit">Simpan Charger</button><button className="ops-button-secondary" type="button" onClick={() => setAddingCharger(false)}>Batal</button></div></form>}
+                                    {sortedStationChargers.length > 0 ? <div className="ops-table-wrap">
+                                        <table className="ops-table ops-charger-table">
+                                            <thead><tr>
+                                                <SortableTableHeader label="Charger" sortKey="kode_perangkat" sortState={chargerSort} onSort={sortStationChargers} />
+                                                <SortableTableHeader label="Daya" sortKey="daya" sortState={chargerSort} onSort={sortStationChargers} />
+                                                <SortableTableHeader label="Status" sortKey="status" sortState={chargerSort} onSort={sortStationChargers} />
+                                                <SortableTableHeader label="Port tersedia" sortKey="ports" sortState={chargerSort} onSort={sortStationChargers} />
+                                                <th>Aksi</th>
+                                            </tr></thead>
+                                            <tbody>{sortedStationChargers.map((charger) => {
+                                                const ports = charger.ports ?? [];
+                                                const availablePorts = charger.status === 'Active' ? ports.filter((port) => port.status_port === 'Available').length : 0;
+                                                const isExpanded = expandedChargerId === charger.id_charger;
+                                                const editedPort = ports.find((port) => port.id_port === editingPortId);
+                                                return <Fragment key={charger.id_charger}>
+                                                    <tr>
+                                                        <td><strong>{charger.kode_perangkat}</strong><small>{charger.merek_model}</small></td>
+                                                        <td>{charger.kap_tot_kw} kW</td>
+                                                        <td><select aria-label={`Status ${charger.kode_perangkat}`} value={charger.status} onChange={(e) => { setReasonText(''); setReasonAction({ kind: 'charger', item: charger, value: e.target.value }); }}>{CHARGER_STATUS.map((status) => <option key={status} value={status}>{readableStatus(status)}</option>)}</select></td>
+                                                        <td>{availablePorts}/{ports.length}</td>
+                                                        <td><div className="ops-form-actions ops-charger-table-actions">
+                                                            <button className="ops-button-secondary ops-compact-button" type="button" onClick={() => { setExpandedChargerId(charger.id_charger); setEditingChargerId((current) => current === charger.id_charger ? null : charger.id_charger); }}>{editingChargerId === charger.id_charger ? 'Tutup edit' : 'Data unit'}</button>
+                                                            <button className="ops-button-secondary ops-compact-button" type="button" aria-expanded={isExpanded} onClick={() => setExpandedChargerId((current) => current === charger.id_charger ? null : charger.id_charger)}>{isExpanded ? 'Tutup port' : `Lihat ${ports.length} port`}</button>
+                                                        </div></td>
+                                                    </tr>
+                                                    {isExpanded && <tr className="ops-charger-expanded-row"><td colSpan="5"><div className="ops-charger-expanded">
+                                                        {editingChargerId === charger.id_charger && <form className="ops-technical-form" onSubmit={(e) => submitChargerDetails(e, charger)}>
+                                                            <label>Kode unit<input name="kode_perangkat" required defaultValue={charger.kode_perangkat} /></label>
+                                                            <label>Merek / model<input name="merek_model" required defaultValue={charger.merek_model} /></label>
+                                                            <label>Daya total (kW)<input name="kap_tot_kw" type="number" min="1" required defaultValue={charger.kap_tot_kw} /></label>
+                                                            <label>Alasan perubahan<input name="alasan" minLength="5" required placeholder="Jelaskan alasan perubahan data" /></label>
+                                                            <div className="ops-form-actions"><button className="ops-button-primary" type="submit">Simpan data unit</button><button className="ops-button-secondary" type="button" onClick={() => setEditingChargerId(null)}>Batal</button></div>
+                                                        </form>}
+                                                        <div className="ops-panel-head ops-port-table-head"><div><h4>Port dan konektor</h4><p>{ports.length} port · {availablePorts} tersedia</p></div><button className="ops-button-secondary" type="button" onClick={() => setAddingPortFor((current) => current === charger.id_charger ? null : charger.id_charger)}><FaPlus aria-hidden="true" /> {addingPortFor === charger.id_charger ? 'Tutup form' : 'Tambah Port'}</button></div>
+                                                        {addingPortFor === charger.id_charger && <form className="ops-technical-form" onSubmit={(e) => submitNewPort(e, charger)}><label>Nomor port <span>(otomatis)</span><input value={nextPortNumber(ports)} readOnly aria-readonly="true" /></label><label>Tipe konektor<select name="tipe_konektor"><option value="ccs2">CCS2</option><option value="type_2">Type 2</option><option value="chademo">CHAdeMO</option><option value="gbt">GB/T</option></select></label><label>Mode<select name="tipe_charging"><option value="DC">DC</option><option value="AC">AC</option></select></label><label>Daya maksimum (kW)<input name="daya_maks_kw" type="number" min="1" step="0.1" required /></label><label>Alasan penambahan<input name="alasan" minLength={5} maxLength={500} required placeholder="Alasan pencatatan port baru" /></label><div className="ops-form-actions"><button className="ops-button-primary" type="submit">Simpan Port</button><button className="ops-button-secondary" type="button" onClick={() => setAddingPortFor(null)}>Batal</button></div></form>}
+                                                        {ports.length > 0 ? <div className="ops-table-wrap ops-port-table-wrap"><table className="ops-table ops-port-table"><thead><tr><th>Port</th><th>Konektor</th><th>Mode</th><th>Daya</th><th>Status</th><th>Aksi</th></tr></thead><tbody>
+                                                            {ports.map((port) => <tr key={port.id_port}>
+                                                                <td><strong>{port.nomor_port}</strong></td><td>{readableStatus(port.tipe_konektor)}</td><td>{port.tipe_charging}</td><td>{port.daya_maks_kw} kW</td>
+                                                                <td>{['Charging', 'Reserved'].includes(port.status_port) ? <span className="ops-status-pill">{readableStatus(port.status_port)} · sistem</span> : <select aria-label={`Status port ${port.nomor_port}`} value={port.status_port} onChange={(e) => { setReasonText(''); setReasonAction({ kind: 'port', item: port, value: e.target.value }); }}><option value="Available">Tersedia</option><option value="Out of Order">Gangguan</option><option value="Maintenance">Perawatan</option></select>}</td>
+                                                                <td><button className="ops-button-secondary ops-compact-button" type="button" onClick={() => setEditingPortId((current) => current === port.id_port ? null : port.id_port)}>{editingPortId === port.id_port ? 'Tutup edit' : 'Edit'}</button></td>
+                                                            </tr>)}
+                                                        </tbody></table></div> : <p className="ops-empty-state">Belum ada port pada charger ini.</p>}
+                                                        {editedPort && <form className="ops-technical-form" onSubmit={(e) => submitPortDetails(e, editedPort)}>
+                                                            <label>Nomor port<input name="nomor_port" required defaultValue={editedPort.nomor_port} /></label>
+                                                            <label>Tipe konektor<select name="tipe_konektor" defaultValue={editedPort.tipe_konektor}><option value="ccs2">CCS2</option><option value="type_2">Type 2</option><option value="chademo">CHAdeMO</option><option value="gbt">GB/T</option></select></label>
+                                                            <label>Mode<select name="tipe_charging" defaultValue={editedPort.tipe_charging}><option value="AC">AC</option><option value="DC">DC</option></select></label>
+                                                            <label>Daya port (kW)<input name="daya_maks_kw" type="number" step="0.1" min="1" required defaultValue={editedPort.daya_maks_kw} /></label>
+                                                            <label>Alasan perubahan<input name="alasan" minLength="5" required placeholder="Jelaskan alasan perubahan data" /></label>
+                                                            <div className="ops-form-actions"><button className="ops-button-primary" type="submit">Simpan data port</button><button className="ops-button-secondary" type="button" onClick={() => setEditingPortId(null)}>Batal</button></div>
+                                                        </form>}
+                                                    </div></td></tr>}
+                                                </Fragment>;
+                                            })}</tbody>
+                                        </table>
+                                    </div> : <p className="ops-empty-state">Belum ada charger di station ini.</p>}
                                 </>}
                             </>
                         )}
@@ -1718,43 +1973,72 @@ export default function OperatorAdminDashboard({ user, onLogout }) {
             {/* TAB 3: KELOLA OPERATOR & HAK AKSES (FR45, FR46, FR47) */}
             {activeTab === 'operators' && isAdmin && (
                 <section className="ops-panel">
-                    <div className="ops-panel-head">
-                        <h2>Kelola Akun & Hak Akses Operator</h2>
-                        <span>{data.operators.length} akun terdaftar</span>
-                    </div>
-                    <form className="ops-form ops-operator-form" autoComplete="off" onSubmit={submitOperator}>
-                        <div className="ops-form-title"><strong>Buat akun Operator</strong><span>Setelah akun dibuat, tetapkan petugas dari Detail Station → Petugas.</span></div>
+                    {/* Daftar Operator memakai tabel agar pola pengelolaan akun konsisten dengan Kelola Driver. */}
+                    <section className="ops-operator-directory">
+                        <div className="ops-panel-head ops-operator-directory-head">
+                            <div><h2>Daftar Operator</h2><p>Cari akun berdasarkan nama, kontak, status, atau station tugas.</p></div>
+                            <div className="ops-head-actions">
+                                <span>{filteredOperators.length} dari {data.operators.length} Operator</span>
+                                <button type="button" className="ops-button-primary" onClick={toggleOperatorForm} aria-expanded={operatorFormOpen}>
+                                    <FaPlus aria-hidden="true" /> {operatorFormOpen ? 'Tutup formulir' : 'Tambah Operator'}
+                                </button>
+                            </div>
+                        </div>
                         {operatorNotice && <div className={`ops-operator-notice ops-operator-notice--dismissible is-${operatorNotice.type}`} role={operatorNotice.type === 'error' ? 'alert' : 'status'}><span>{operatorNotice.message}</span><button type="button" className="ops-notice-close" aria-label="Tutup pemberitahuan akun Operator" onClick={() => setOperatorNotice(null)}><FaTimes aria-hidden="true" /></button></div>}
-                        <div className="ops-operator-fields">
-                            <label>Nama lengkap<input placeholder="Nama Operator" value={operatorForm.nama_lengkap} onChange={(e) => setOperatorForm((p) => ({ ...p, nama_lengkap: e.target.value }))} required /></label>
-                            <label>Email Operator<div className="ops-email-input"><input required type="text" inputMode="email" name="new-operator-email-admin" autoComplete="off" autoCapitalize="none" spellCheck={false} maxLength={64} pattern="[a-z0-9][a-z0-9._-]*" title="Gunakan huruf, angka, titik, garis bawah, atau tanda hubung." placeholder="nama.pengguna" value={operatorForm.email} onChange={(e) => setOperatorForm((p) => ({ ...p, email: e.target.value }))} /><span>{OPERATOR_EMAIL_DOMAIN}</span></div><small>Gunakan huruf, angka, titik, garis bawah, atau tanda hubung.</small></label>
-                            <label>Password awal<input placeholder="Minimal 8 karakter, huruf dan angka" type="password" name="new-operator-password-admin" autoComplete="new-password" minLength="8" pattern="(?=.*[A-Za-z])(?=.*[0-9]).{8,}" title={OPERATOR_PASSWORD_MESSAGE} value={operatorForm.password} onChange={(e) => setOperatorForm((p) => ({ ...p, password: e.target.value }))} required /><small>{OPERATOR_PASSWORD_MESSAGE}</small></label>
-                            <label>Nomor telepon<input type="tel" inputMode="numeric" pattern={PHONE_PATTERN} maxLength={PHONE_MAX_DIGITS} title={PHONE_VALIDATION_MESSAGE} placeholder="08xxxxxxxxxx" value={operatorForm.nomor_telepon} onChange={(e) => setOperatorForm((p) => ({ ...p, nomor_telepon: normalizeOperatorPhone(e.target.value) }))} required /></label><small>{PHONE_VALIDATION_MESSAGE}</small>
-                        </div>
-                        <button type="submit" className="ops-button-primary" disabled={operatorSubmitting}>{operatorSubmitting ? 'Membuat akun...' : 'Buat akun Operator'}</button>
-                    </form>
-
-                    <section className="ops-operator-directory"><div className="ops-panel-head"><div><h3>Operator terdaftar</h3><p>Cari akun berdasarkan nama, kontak, status, atau station tugas.</p></div><span>{filteredOperators.length} dari {data.operators.length} Operator</span></div>
+                        {operatorFormOpen && <form id="ops-create-operator-form" className="ops-form ops-operator-form" autoComplete="off" onSubmit={submitOperator}>
+                            <div className="ops-form-title"><strong>Buat akun Operator</strong><span>Setelah akun dibuat, tetapkan petugas dari Detail Station → Petugas.</span></div>
+                            <div className="ops-operator-fields">
+                                <label>Nama lengkap<input placeholder="Nama Operator" value={operatorForm.nama_lengkap} onChange={(e) => setOperatorForm((p) => ({ ...p, nama_lengkap: e.target.value }))} required /></label>
+                                <label>Email Operator<div className="ops-email-input"><input required type="text" inputMode="email" name="new-operator-email-admin" autoComplete="off" autoCapitalize="none" spellCheck={false} maxLength={64} pattern="[a-z0-9][a-z0-9._-]*" title="Gunakan huruf, angka, titik, garis bawah, atau tanda hubung." placeholder="nama.pengguna" value={operatorForm.email} onChange={(e) => setOperatorForm((p) => ({ ...p, email: e.target.value }))} /><span>{OPERATOR_EMAIL_DOMAIN}</span></div><small>Gunakan huruf, angka, titik, garis bawah, atau tanda hubung.</small></label>
+                                <label>Password awal<input placeholder="Minimal 8 karakter, huruf dan angka" type="password" name="new-operator-password-admin" autoComplete="new-password" minLength="8" pattern="(?=.*[A-Za-z])(?=.*[0-9]).{8,}" title={OPERATOR_PASSWORD_MESSAGE} value={operatorForm.password} onChange={(e) => setOperatorForm((p) => ({ ...p, password: e.target.value }))} required /><small>{OPERATOR_PASSWORD_MESSAGE}</small></label>
+                                <label>Nomor telepon<input type="tel" inputMode="numeric" pattern={PHONE_PATTERN} maxLength={PHONE_MAX_DIGITS} title={PHONE_VALIDATION_MESSAGE} placeholder="08xxxxxxxxxx" value={operatorForm.nomor_telepon} onChange={(e) => setOperatorForm((p) => ({ ...p, nomor_telepon: normalizeOperatorPhone(e.target.value) }))} required /><small>{PHONE_VALIDATION_MESSAGE}</small></label>
+                            </div>
+                            <div className="ops-form-actions">
+                                <button type="button" className="ops-button-secondary" disabled={operatorSubmitting} onClick={() => setOperatorFormOpen(false)}>Batal</button>
+                                <button type="submit" className="ops-button-primary" disabled={operatorSubmitting}>{operatorSubmitting ? 'Membuat akun...' : 'Buat akun Operator'}</button>
+                            </div>
+                        </form>}
                         <div className="ops-operator-directory-tools">
-                            <label className="ops-operator-search"><span>Cari Operator</span><div><FaSearch aria-hidden="true" /><input type="search" name="operator-directory-search" autoComplete="off" value={operatorSearch} onChange={(event) => setOperatorSearch(event.target.value)} placeholder="Nama, email, atau nomor telepon" aria-label="Cari Operator" /></div></label>
-                            <label>Status akun<select value={operatorStatusFilter} onChange={(event) => setOperatorStatusFilter(event.target.value)}><option value="all">Semua status</option><option value="Aktif">Aktif</option><option value="Nonaktif">Nonaktif</option></select></label>
-                            <label>Station tugas<select value={operatorStationFilter} onChange={(event) => setOperatorStationFilter(event.target.value)}><option value="all">Semua station</option><option value="unassigned">Belum ditugaskan</option>{data.stations.map((station) => <option key={station.id_location} value={String(station.id_location)}>{station.kode_station} · {station.nama_lokasi}</option>)}</select></label>
+                            <label className="ops-operator-search"><span>Cari Operator</span><div><FaSearch aria-hidden="true" /><input type="search" name="operator-directory-search" autoComplete="off" value={operatorSearch} onChange={(event) => { setOperatorSearch(event.target.value); setOperatorPage(1); }} placeholder="Nama, email, atau nomor telepon" aria-label="Cari Operator" /></div></label>
+                            <label>Status akun<select value={operatorStatusFilter} onChange={(event) => { setOperatorStatusFilter(event.target.value); setOperatorPage(1); }}><option value="all">Semua status</option><option value="Aktif">Aktif</option><option value="Nonaktif">Nonaktif</option></select></label>
+                            <label>Station tugas<select value={operatorStationFilter} onChange={(event) => { setOperatorStationFilter(event.target.value); setOperatorPage(1); }}><option value="all">Semua station</option><option value="unassigned">Belum ditugaskan</option>{data.stations.map((station) => <option key={station.id_location} value={String(station.id_location)}>{station.kode_station} · {station.nama_lokasi}</option>)}</select></label>
                         </div>
-                        <div className="ops-operator-list">
-                            {filteredOperators.map((operator) => {
-                                return <article key={operator.id_user} className="ops-operator-row">
-                                    <div className="ops-operator-identity"><strong>{operator.nama_lengkap}</strong><span>{operator.email} · {operator.nomor_telepon || 'Nomor belum tersedia'}</span><p>{operator.nama_lokasi?.join(', ') || 'Belum ditugaskan'}</p></div>
-                                    <span className={`ops-status-pill ops-status-${String(operator.status_akun).toLowerCase()}`}>{operator.status_akun}</span>
-                                    <div className="ops-operator-actions"><button type="button" className="ops-button-secondary" onClick={() => operatorEditingId === operator.id_user ? setOperatorEditingId(null) : openOperatorEdit(operator)}>{operatorEditingId === operator.id_user ? 'Tutup edit profil' : 'Edit profil'}</button><button type="button" className="ops-button-secondary" disabled={!data.stations.length} onClick={() => openStationPetugas(operator.id_locations?.[0] ?? data.stations[0]?.id_location)}>Kelola lewat Station</button><button type="button" className="ops-button-secondary" onClick={() => toggleOperatorStatus(operator)}>{operator.status_akun === 'Aktif' ? 'Nonaktifkan' : 'Aktifkan'}</button></div>
-                                    {operatorEditingId === operator.id_user && <form className="ops-form ops-operator-edit-form" onSubmit={(event) => submitOperatorEdit(event, operator)}>
-                                        <label>Nama lengkap<input required maxLength={255} value={operatorEditForm.nama_lengkap} onChange={(event) => setOperatorEditForm((form) => ({ ...form, nama_lengkap: event.target.value }))} /></label>
-                                        <label>Nomor telepon<input required type="tel" inputMode="numeric" pattern={PHONE_PATTERN} maxLength={PHONE_MAX_DIGITS} title={PHONE_VALIDATION_MESSAGE} value={operatorEditForm.nomor_telepon} onChange={(event) => setOperatorEditForm((form) => ({ ...form, nomor_telepon: normalizeOperatorPhone(event.target.value) }))} /><small>{PHONE_VALIDATION_MESSAGE}</small></label>
-                                        <div className="ops-form-actions"><button type="submit" className="ops-button-primary" disabled={operatorEditSaving}>{operatorEditSaving ? 'Menyimpan…' : 'Simpan perubahan'}</button><button type="button" className="ops-button-secondary" disabled={operatorEditSaving} onClick={() => setOperatorEditingId(null)}>Batal</button></div>
-                                    </form>}
-                                </article>;
-                            })}
-                            {filteredOperators.length === 0 && <div className="ops-empty-state"><FaUsers aria-hidden="true" /><strong>Operator tidak ditemukan</strong><p>Ubah kata pencarian atau filter untuk melihat akun Operator lain.</p></div>}
+                        <div className="ops-table-wrap">
+                            <table className="ops-table">
+                                <thead><tr>
+                                    <SortableTableHeader label="Operator" sortKey="nama_lengkap" sortState={operatorSort} onSort={sortOperators} />
+                                    <SortableTableHeader label="Kontak" sortKey="email" sortState={operatorSort} onSort={sortOperators} />
+                                    <SortableTableHeader label="Station tugas" sortKey="station" sortState={operatorSort} onSort={sortOperators} />
+                                    <SortableTableHeader label="Status" sortKey="status_akun" sortState={operatorSort} onSort={sortOperators} />
+                                    <th>Aksi</th>
+                                </tr></thead>
+                                <tbody>
+                                    {operatorPageRows.length > 0 ? operatorPageRows.map((operator) => (
+                                        <Fragment key={operator.id_user}>
+                                            <tr>
+                                                <td><strong>{operator.nama_lengkap || 'Nama belum diisi'}</strong><small>{operator.id_user}</small></td>
+                                                <td>{operator.email}<small>{operator.nomor_telepon || 'Nomor telepon belum tersedia'}</small></td>
+                                                <td>{operator.nama_lokasi?.length ? operator.nama_lokasi.join(', ') : <span className="ops-status-pill ops-unassigned-pill">Belum ditugaskan</span>}</td>
+                                                <td><span className={`ops-status-pill ops-status-${String(operator.status_akun).toLowerCase()}`}>{operator.status_akun}</span></td>
+                                                <td><div className="ops-form-actions ops-operator-table-actions">
+                                                    <button type="button" className="ops-button-secondary ops-compact-button" onClick={() => operatorEditingId === operator.id_user ? setOperatorEditingId(null) : openOperatorEdit(operator)}>{operatorEditingId === operator.id_user ? 'Tutup edit' : 'Edit profil'}</button>
+                                                    <button type="button" className="ops-button-secondary ops-compact-button" disabled={!data.stations.length} onClick={() => openOperatorStationPicker(operator)}>Atur station</button>
+                                                    <button type="button" className="ops-button-secondary ops-compact-button" onClick={() => toggleOperatorStatus(operator)}>{operator.status_akun === 'Aktif' ? 'Nonaktifkan' : 'Aktifkan'}</button>
+                                                </div></td>
+                                            </tr>
+                                            {operatorEditingId === operator.id_user && <tr className="ops-operator-edit-row"><td colSpan="5"><form className="ops-form ops-operator-edit-form" autoComplete="off" onSubmit={(event) => submitOperatorEdit(event, operator)}>
+                                                <label>Nama lengkap<input required maxLength={255} value={operatorEditForm.nama_lengkap} onChange={(event) => setOperatorEditForm((form) => ({ ...form, nama_lengkap: event.target.value }))} /></label>
+                                                <label>Email Operator<div className="ops-email-input"><input required type="text" inputMode="email" name={`edit-operator-email-${operator.id_user}`} autoComplete="off" autoCapitalize="none" spellCheck={false} maxLength={64} pattern="[a-z0-9][a-z0-9._-]*" title="Gunakan huruf, angka, titik, garis bawah, atau tanda hubung." value={operatorEditForm.email} onChange={(event) => setOperatorEditForm((form) => ({ ...form, email: normalizeOperatorEmailLocalPart(event.target.value) }))} /><span>{OPERATOR_EMAIL_DOMAIN}</span></div><small>Perubahan email akan mengubah alamat untuk login.</small></label>
+                                                <label>Nomor telepon<input required type="tel" inputMode="numeric" pattern={PHONE_PATTERN} maxLength={PHONE_MAX_DIGITS} title={PHONE_VALIDATION_MESSAGE} value={operatorEditForm.nomor_telepon} onChange={(event) => setOperatorEditForm((form) => ({ ...form, nomor_telepon: normalizeOperatorPhone(event.target.value) }))} /><small>{PHONE_VALIDATION_MESSAGE}</small></label>
+                                                <label className="ops-operator-address-edit"><span className="ops-operator-field-label">Alamat <small>(opsional)</small></span><textarea rows="2" maxLength={255} value={operatorEditForm.alamat} onChange={(event) => setOperatorEditForm((form) => ({ ...form, alamat: event.target.value }))} placeholder="Alamat Operator atau kosongkan bila belum tersedia" /></label>
+                                                <div className="ops-form-actions"><button type="submit" className="ops-button-primary" disabled={operatorEditSaving}>{operatorEditSaving ? 'Menyimpan…' : 'Simpan perubahan'}</button><button type="button" className="ops-button-secondary" disabled={operatorEditSaving} onClick={() => setOperatorEditingId(null)}>Batal</button></div>
+                                            </form></td></tr>}
+                                        </Fragment>
+                                    )) : <tr><td colSpan="5" className="ops-table-empty">Operator tidak ditemukan. Ubah kata pencarian atau filter untuk melihat akun lain.</td></tr>}
+                                </tbody>
+                            </table>
                         </div>
+                        <TablePagination page={visibleOperatorPage} total={sortedOperators.length} pageSize={ADMIN_TABLE_PAGE_SIZE} onPageChange={setOperatorPage} />
                     </section>
                 </section>
             )}
@@ -1783,7 +2067,13 @@ export default function OperatorAdminDashboard({ user, onLogout }) {
                         <>
                             <div className="ops-table-wrap">
                                 <table className="ops-table">
-                                    <thead><tr><th>Driver</th><th>Kontak</th><th>Terdaftar</th><th>Status</th><th>Aksi</th></tr></thead>
+                                    <thead><tr>
+                                        <SortableTableHeader label="Driver" sortKey="nama_lengkap" sortState={{ key: driverFilters.sort, direction: driverFilters.direction }} onSort={sortDrivers} />
+                                        <SortableTableHeader label="Kontak" sortKey="email" sortState={{ key: driverFilters.sort, direction: driverFilters.direction }} onSort={sortDrivers} />
+                                        <SortableTableHeader label="Terdaftar" sortKey="created_at" sortState={{ key: driverFilters.sort, direction: driverFilters.direction }} onSort={sortDrivers} />
+                                        <SortableTableHeader label="Status" sortKey="status_akun" sortState={{ key: driverFilters.sort, direction: driverFilters.direction }} onSort={sortDrivers} />
+                                        <th>Aksi</th>
+                                    </tr></thead>
                                     <tbody>
                                         {(driversData?.data ?? []).length > 0 ? driversData.data.map((driver) => (
                                             <tr key={driver.id_user}>
@@ -1798,13 +2088,16 @@ export default function OperatorAdminDashboard({ user, onLogout }) {
                                 </table>
                             </div>
 
-                            {(driversData?.meta?.last_page ?? 1) > 1 && (
-                                <div className="ops-form-actions ops-pagination">
-                                    <button type="button" className="ops-button-secondary ops-compact-button" disabled={driversLoading || driversData.meta.current_page <= 1} onClick={() => { const page = driversData.meta.current_page - 1; setDriverFilters((filters) => ({ ...filters, page })); fetchDrivers({ page }); }}>Sebelumnya</button>
-                                    <span>Halaman {driversData.meta.current_page} dari {driversData.meta.last_page}</span>
-                                    <button type="button" className="ops-button-secondary ops-compact-button" disabled={driversLoading || driversData.meta.current_page >= driversData.meta.last_page} onClick={() => { const page = driversData.meta.current_page + 1; setDriverFilters((filters) => ({ ...filters, page })); fetchDrivers({ page }); }}>Berikutnya</button>
-                                </div>
-                            )}
+                            <TablePagination
+                                page={driversData?.meta?.current_page ?? 1}
+                                total={driversData?.meta?.total ?? 0}
+                                pageSize={driversData?.meta?.per_page ?? ADMIN_TABLE_PAGE_SIZE}
+                                disabled={driversLoading}
+                                onPageChange={(page) => {
+                                    setDriverFilters((filters) => ({ ...filters, page }));
+                                    fetchDrivers({ page, sort: driverFilters.sort, direction: driverFilters.direction });
+                                }}
+                            />
                         </>
                     )}
 
@@ -1914,7 +2207,13 @@ export default function OperatorAdminDashboard({ user, onLogout }) {
                     ) : (
                         <div className="ops-table-wrap">
                             <table className="ops-table">
-                                <thead><tr><th>Metode</th><th>Tipe</th><th>Biaya layanan</th><th>Status</th><th>Aksi</th></tr></thead>
+                                <thead><tr>
+                                    <SortableTableHeader label="Metode" sortKey="nama_metode" sortState={paymentSort} onSort={sortPaymentMethods} />
+                                    <SortableTableHeader label="Tipe" sortKey="tipe_metode" sortState={paymentSort} onSort={sortPaymentMethods} />
+                                    <SortableTableHeader label="Biaya layanan" sortKey="biaya_layanan" sortState={paymentSort} onSort={sortPaymentMethods} />
+                                    <SortableTableHeader label="Status" sortKey="status_metode" sortState={paymentSort} onSort={sortPaymentMethods} />
+                                    <th>Aksi</th>
+                                </tr></thead>
                                 <tbody>
                                     {(paymentMethodsData?.data ?? []).length > 0 ? paymentMethodsData.data.map((method) => (
                                         <tr key={method.id_metode}>
@@ -1929,6 +2228,16 @@ export default function OperatorAdminDashboard({ user, onLogout }) {
                             </table>
                         </div>
                     )}
+                    <TablePagination
+                        page={paymentMethodsData?.meta?.current_page ?? paymentPage}
+                        total={paymentMethodsData?.meta?.total ?? 0}
+                        pageSize={paymentMethodsData?.meta?.per_page ?? ADMIN_TABLE_PAGE_SIZE}
+                        disabled={paymentLoading}
+                        onPageChange={(page) => {
+                            setPaymentPage(page);
+                            fetchPaymentMethods({ page });
+                        }}
+                    />
                     <p className="ops-data-note">Metode nonaktif tidak muncul pada pilihan Top Up Driver. Transaksi pending yang sudah dibuat tetap dapat diselesaikan atau kedaluwarsa secara normal.</p>
                 </section>
             )}
@@ -2104,6 +2413,35 @@ export default function OperatorAdminDashboard({ user, onLogout }) {
             )}
             </div>
             </div>
+            {/* Dialog ini hanya memilih tujuan navigasi; penugasan disimpan pada tab Petugas station. */}
+            {stationPickerOperator && (
+                <div className="ops-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setStationPickerOperator(null); }}>
+                    <section className="ops-reason-modal ops-station-picker-modal" role="dialog" aria-modal="true" aria-labelledby="ops-station-picker-title">
+                        <button type="button" className="ops-modal-close" aria-label="Tutup pemilih station" onClick={() => setStationPickerOperator(null)}><FaTimes aria-hidden="true" /></button>
+                        <span className="ops-eyebrow">PENUGASAN OPERATOR</span>
+                        <h2 id="ops-station-picker-title">Pilih Station</h2>
+                        <p>Pilih station untuk membuka tab Petugas. Perubahan penugasan dilakukan dan disimpan dari halaman station.</p>
+                        <div className="ops-station-picker-operator"><span>Operator</span><strong>{stationPickerOperator.nama_lengkap || stationPickerOperator.email}</strong></div>
+                        <label className="ops-station-picker-search">Cari station
+                            <div><FaSearch aria-hidden="true" /><input type="search" value={stationPickerSearch} onChange={(event) => setStationPickerSearch(event.target.value)} placeholder="Kode atau nama station" aria-label="Cari station berdasarkan kode atau nama" /></div>
+                        </label>
+                        <div className="ops-station-picker-list" role="group" aria-label="Daftar station">
+                            {filteredOperatorPickerStations.length ? filteredOperatorPickerStations.map((station) => {
+                                const isAssigned = (stationPickerOperator.id_locations ?? []).map(Number).includes(Number(station.id_location));
+                                const isSelected = String(stationPickerSelectedId) === String(station.id_location);
+                                return <button key={station.id_location} type="button" className={`ops-station-picker-option${isSelected ? ' is-selected' : ''}`} aria-pressed={isSelected} onClick={() => setStationPickerSelectedId(String(station.id_location))}>
+                                    <span className="ops-station-picker-option-copy"><strong>{station.kode_station || `Station ${station.id_location}`}</strong><span>{station.nama_lokasi}</span></span>
+                                    <span className="ops-station-picker-option-status">
+                                        <span className={`ops-status-pill ${isAssigned ? 'ops-status-aktif' : 'ops-unassigned-pill'}`}>{isAssigned ? 'Sudah ditugaskan' : 'Belum ditugaskan'}</span>
+                                        <small>{readableStatus(station.status)}</small>
+                                    </span>
+                                </button>;
+                            }) : <p className="ops-empty-state">Tidak ada station yang cocok dengan pencarian.</p>}
+                        </div>
+                        <div className="ops-form-actions"><button type="button" className="ops-button-secondary" onClick={() => setStationPickerOperator(null)}>Batal</button><button type="button" className="ops-button-primary" disabled={!stationPickerSelectedId} onClick={continueToOperatorStation}>Buka Petugas Station</button></div>
+                    </section>
+                </div>
+            )}
             {driverStatusAction && (
                 <div className="ops-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setDriverStatusAction(null); }}>
                     <form className="ops-reason-modal" role="dialog" aria-modal="true" aria-labelledby="ops-driver-status-title" onSubmit={submitDriverStatus}>
