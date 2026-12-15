@@ -774,9 +774,11 @@ class OperationsController extends Controller
         $data = $request->validate([
             'harga_per_kwh' => ['required', 'integer', 'min:1000'],
             'biaya_minimum' => ['sometimes', 'nullable', 'integer', 'min:0'],
-            'biaya_parkir_flat' => ['required', 'integer', 'min:0'],
+            'biaya_parkir_flat' => ['required', 'integer', 'min:0', 'max:100000'],
             'mode' => ['required', Rule::in(['immediate', 'scheduled'])],
             'effective_at' => ['required_if:mode,scheduled', 'date', 'after:now'],
+        ], [
+            'biaya_parkir_flat.max' => 'Parkir flat maksimal Rp100.000 per sesi.',
         ]);
         $data['biaya_minimum'] = (int) ($data['biaya_minimum'] ?? 0);
         $tarif = app(TariffScheduleService::class)->create($station, $request->user(), $data);
@@ -797,8 +799,10 @@ class OperationsController extends Controller
         $data = $request->validate([
             'harga_per_kwh' => ['required', 'integer', 'min:1000'],
             'biaya_minimum' => ['sometimes', 'nullable', 'integer', 'min:0'],
-            'biaya_parkir_flat' => ['required', 'integer', 'min:0'],
+            'biaya_parkir_flat' => ['required', 'integer', 'min:0', 'max:100000'],
             'effective_at' => ['required', 'date', 'after:now'],
+        ], [
+            'biaya_parkir_flat.max' => 'Parkir flat maksimal Rp100.000 per sesi.',
         ]);
         $data['biaya_minimum'] = (int) ($data['biaya_minimum'] ?? $tarif->biaya_minimum ?? 0);
 
@@ -832,6 +836,8 @@ class OperationsController extends Controller
             'id_locations.*' => ['integer', 'distinct', 'exists:location,id_location'],
         ], [
             'nomor_telepon.regex' => 'Nomor telepon 8 sampai 15 digit angka.',
+            'password.min' => 'Password minimal 8 karakter dan harus mengandung huruf serta angka.',
+            'password.regex' => 'Password minimal 8 karakter dan harus mengandung huruf serta angka.',
             'email.email' => 'Gunakan huruf, angka, titik, garis bawah, atau tanda hubung sebelum @ops.ac.id.',
             'email.regex' => 'Gunakan huruf, angka, titik, garis bawah, atau tanda hubung sebelum @ops.ac.id.',
             'email.unique' => 'Email Operator sudah terdaftar.',

@@ -96,9 +96,11 @@ class OperatorController extends Controller
         $data = $request->validate([
             'harga_per_kwh' => 'required|integer|min:1000',
             'biaya_minimum' => 'sometimes|nullable|integer|min:0',
-            'biaya_parkir_flat' => 'required|integer|min:0',
+            'biaya_parkir_flat' => 'required|integer|min:0|max:100000',
             'mode' => 'required|in:immediate,scheduled',
             'effective_at' => 'required_if:mode,scheduled|date|after:now',
+        ], [
+            'biaya_parkir_flat.max' => 'Parkir flat maksimal Rp100.000 per sesi.',
         ]);
         $data['biaya_minimum'] = (int) ($data['biaya_minimum'] ?? 0);
         $tariff = app(TariffScheduleService::class)->create(
@@ -120,8 +122,10 @@ class OperatorController extends Controller
         $data = $request->validate([
             'harga_per_kwh' => 'required|integer|min:1000',
             'biaya_minimum' => 'sometimes|nullable|integer|min:0',
-            'biaya_parkir_flat' => 'required|integer|min:0',
+            'biaya_parkir_flat' => 'required|integer|min:0|max:100000',
             'effective_at' => 'required|date|after:now',
+        ], [
+            'biaya_parkir_flat.max' => 'Parkir flat maksimal Rp100.000 per sesi.',
         ]);
         $data['biaya_minimum'] = (int) ($data['biaya_minimum'] ?? $scheduledTariff->biaya_minimum ?? 0);
         $updatedTariff = app(TariffScheduleService::class)->reschedule($scheduledTariff, $request->user(), $data);

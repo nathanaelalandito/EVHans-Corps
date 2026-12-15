@@ -66,4 +66,25 @@ class TariffMinimumValidationTest extends TestCase
         ])->assertCreated()
             ->assertJsonPath('data.harga_per_kwh', 1000);
     }
+
+    public function test_valid_tariff_and_parking_flat_amounts_are_saved_exactly(): void
+    {
+        $this->loginAsAdmin();
+        $station = $this->makeStation();
+
+        $response = $this->postJson("/api/operations/stations/{$station->id_location}/tarifs", [
+            'harga_per_kwh' => 2500,
+            'biaya_minimum' => 0,
+            'biaya_parkir_flat' => 5000,
+            'mode' => 'immediate',
+        ])->assertCreated()
+            ->assertJsonPath('data.harga_per_kwh', 2500)
+            ->assertJsonPath('data.biaya_parkir_flat', 5000);
+
+        $this->assertDatabaseHas('tarif', [
+            'id_tarif' => $response->json('data.id_tarif'),
+            'harga_per_kwh' => 2500,
+            'biaya_parkir_flat' => 5000,
+        ]);
+    }
 }
